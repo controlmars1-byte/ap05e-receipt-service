@@ -4,7 +4,7 @@ const http = require('http');
 const crypto = require('crypto');
 
 const SERVICE = 'ap05e-receipt-service';
-const WORKERS = ['GROK_AGENT_3', 'DOT_CHIEF', 'GEMINI', 'ASTRA', 'GROK_BUILD', 'GROK_AGENT_6', 'MASTER_GROK'];
+const WORKERS = ['GROK_AGENT_3', 'DOT_CHIEF', 'DOT_TWO', 'DOT_THREE', 'GEMINI', 'ASTRA', 'GROK_BUILD', 'GROK_AGENT_6', 'MASTER_GROK'];
 const ACTIONS = ['clock-on', 'heartbeat', 'clock-off'];
 const MAX_BODY = 16 * 1024;
 const MAX_RECEIPTS = 500;

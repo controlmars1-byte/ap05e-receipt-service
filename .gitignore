@@ -1,0 +1,5 @@
+.env
+.env.*
+*.token
+*.private.*
+node_modules/

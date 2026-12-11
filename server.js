@@ -1,0 +1,129 @@
+'use strict';
+// AP-05E receipt service. Zero dependencies. Tokens come ONLY from environment variables.
+const http = require('http');
+const crypto = require('crypto');
+
+const SERVICE = 'ap05e-receipt-service';
+const WORKERS = ['GROK_AGENT_3', 'DOT_CHIEF', 'GEMINI', 'ASTRA', 'GROK_BUILD', 'GROK_AGENT_6', 'MASTER_GROK'];
+const ACTIONS = ['clock-on', 'heartbeat', 'clock-off'];
+const MAX_BODY = 16 * 1024;
+const MAX_RECEIPTS = 500;
+const MAX_SKEW_MS = 5 * 60 * 1000;
+const EMERGENCY_PREFIX = 'AP-05E';
+
+const receipts = [];            // newest last
+const runs = new Map();         // key worker|task -> { attempt, run_id, state: 'on'|'off', keys:Set }
+const latestByWorker = {};      // worker -> last receipt (public-safe subset)
+
+function tokenFor(worker) { const t = process.env['TOKEN_' + worker]; return t && t.length >= 16 ? t : null; }
+function safeEq(a, b) {
+  const ha = crypto.createHash('sha256').update(String(a)).digest();
+  const hb = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+// Returns the worker identity that owns the presented token, or null.
+function identify(req) {
+  const h = req.headers['authorization'] || '';
+  const m = /^Bearer\s+(.+)$/i.exec(h);
+  if (!m) return null;
+  let found = null;
+  for (const w of WORKERS) { const t = tokenFor(w); if (t && safeEq(m[1].trim(), t)) found = w; }
+  return found;
+}
+function normWorker(x) { return String(x || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
+
+function send(res, code, obj, extra) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) }, extra || {}));
+  res.end(body);
+}
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > MAX_BODY) { reject(Object.assign(new Error('body too large'), { code: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch (e) { reject(Object.assign(new Error('invalid JSON'), { code: 400 })); } });
+    req.on('error', reject);
+  });
+}
+
+function handleReceipt(res, id, body, forceFast) {
+  if (!id) return send(res, 401, { ok: false, error: 'missing or invalid bearer token' });
+  const errs = [];
+  const worker = normWorker(body.worker);
+  if (!worker) errs.push('worker required');
+  if (!ACTIONS.includes(body.action)) errs.push('action must be clock-on|heartbeat|clock-off');
+  for (const f of ['task', 'lane', 'run_id']) if (typeof body[f] !== 'string' || !body[f].trim() || body[f].length > 120) errs.push(f + ' required (string <=120)');
+  if (!Number.isInteger(body.attempt) || body.attempt < 1 || body.attempt > 1000) errs.push('attempt must be integer >=1');
+  if (body.note !== undefined && (typeof body.note !== 'string' || body.note.length > 500)) errs.push('note must be string <=500');
+  if (body.ts !== undefined && !Number.isFinite(Date.parse(body.ts))) errs.push('ts must be ISO time');
+  if (errs.length) return send(res, 400, { ok: false, error: 'validation failed', details: errs });
+  if (worker !== id) return send(res, 403, { ok: false, error: 'token does not belong to claimed worker' });
+
+  const fast = forceFast || body.fast_path === true;
+  const task = body.task.trim();
+  if (fast && !task.toUpperCase().startsWith(EMERGENCY_PREFIX)) return send(res, 400, { ok: false, error: 'fast_path only for ' + EMERGENCY_PREFIX + '-prefixed tasks' });
+  if (body.ts && Math.abs(Date.now() - Date.parse(body.ts)) > MAX_SKEW_MS) return send(res, 409, { ok: false, error: 'stale receipt (ts outside 5 min window)' });
+
+  const key = worker + '|' + task;
+  const run = runs.get(key);
+  const dupKey = [body.action, body.run_id, body.attempt].join('|');
+  if (run) {
+    if (body.attempt < run.attempt) return send(res, 409, { ok: false, error: 'stale receipt (older attempt)' });
+    if (body.attempt === run.attempt && run.run_id === body.run_id && run.keys.has(dupKey) && body.action !== 'heartbeat') return send(res, 409, { ok: false, error: 'duplicate receipt' });
+  }
+  let cur = run;
+  if (body.action === 'clock-on') {
+    if (cur && cur.state === 'on' && body.attempt === cur.attempt && body.run_id === cur.run_id) return send(res, 409, { ok: false, error: 'duplicate receipt' });
+    cur = { attempt: body.attempt, run_id: body.run_id, state: 'on', keys: new Set() };
+    runs.set(key, cur);
+  } else {
+    if (!cur || cur.run_id !== body.run_id || cur.attempt !== body.attempt) return send(res, 409, { ok: false, error: 'no matching clock-on for this worker/task/run_id/attempt' });
+    if (cur.state !== 'on') return send(res, 409, { ok: false, error: 'stale receipt (run already clocked off)' });
+    if (body.action === 'clock-off') cur.state = 'off';
+  }
+  cur.keys.add(dupKey);
+
+  const rec = {
+    receipt_id: 'rcpt_' + crypto.randomBytes(8).toString('hex'),
+    worker, action: body.action, task, lane: body.lane.trim(), run_id: body.run_id, attempt: body.attempt,
+    note: body.note || '', fast_path: fast, accepted_at: new Date().toISOString()
+  };
+  receipts.push(rec); if (receipts.length > MAX_RECEIPTS) receipts.shift();
+  latestByWorker[worker] = { task: rec.task, lane: rec.lane, action: rec.action, receipt_id: rec.receipt_id, accepted_at: rec.accepted_at, fast_path: rec.fast_path };
+  return send(res, 200, { ok: true, receipt_id: rec.receipt_id, worker, action: rec.action, task, fast_path: fast, accepted_at: rec.accepted_at });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  try {
+    if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
+    if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, service: SERVICE, ts: new Date().toISOString() }, CORS);
+    if (req.method === 'GET' && path === '/status') {
+      const workers = {}; for (const w of WORKERS) if (latestByWorker[w]) workers[w] = latestByWorker[w];
+      return send(res, 200, { ok: true, service: SERVICE, ts: new Date().toISOString(), workers }, CORS);
+    }
+    if (req.method === 'GET' && path === '/receipts') {
+      if (!identify(req)) return send(res, 401, { ok: false, error: 'missing or invalid bearer token' }, CORS);
+      const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit'), 10) || 100, 1), MAX_RECEIPTS);
+      return send(res, 200, { ok: true, receipts: receipts.slice(-limit).reverse() }, CORS);
+    }
+    if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {
+      const id = identify(req);
+      if (!id) return send(res, 401, { ok: false, error: 'missing or invalid bearer token' });
+      const body = await readJson(req);
+      return handleReceipt(res, id, body && typeof body === 'object' ? body : {}, path === '/receipt/emergency');
+    }
+    return send(res, 404, { ok: false, error: 'not found' });
+  } catch (e) {
+    return send(res, e.code === 413 || e.code === 400 ? e.code : 500, { ok: false, error: e.code ? e.message : 'internal error' });
+  }
+});
+
+if (require.main === module) {
+  const port = process.env.PORT || 10000;
+  server.listen(port, '0.0.0.0', () => console.log(SERVICE + ' listening on ' + port + ' (workers with tokens: ' + WORKERS.filter(tokenFor).length + ')'));
+}
+module.exports = { server };

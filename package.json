@@ -1,0 +1,10 @@
+{
+  "name": "ap05e-receipt-service",
+  "version": "1.0.0",
+  "description": "Zero-dependency worker-bound receipt service for AP-05E (#236)",
+  "main": "server.js",
+  "private": true,
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}

@@ -14,7 +14,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
 (async () => {
   // fresh schema
   const { Client } = require('pg'); const admin = new Client({ connectionString: DB }); await admin.connect();
-  await admin.query('DROP TABLE IF EXISTS hub_events, hub_tasks, hub_leaderboard, hub_cooldowns, hub_heartbeats CASCADE');
+  await admin.query('DROP TABLE IF EXISTS hub_events, hub_tasks, hub_leaderboard, hub_cooldowns, hub_heartbeats, hub_run_bots, hub_role_controls, hub_report_history CASCADE');
   const st = await hub.init(DB); assert.ok(st.connected && st.migrated, 'db init ' + JSON.stringify(st));
   await hub.migrate(); // idempotent re-run
   await new Promise(r => server.listen(0, r));
@@ -166,6 +166,100 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     [c, j] = await call('POST', '/receipt', 'DOT_CHIEF', r); assert.strictEqual(c, 403, 'still no impersonation');
     [c, j] = await call('GET', '/status'); assert.strictEqual(c, 200); assert.strictEqual(j.workers.MASTER_GROK.action, 'heartbeat');
     [c, j] = await call('GET', '/hub/state'); assert.strictEqual(c, 200); assert.ok(j.db.connected);
+  });
+
+
+  await test('EXT: additive tables exist, existing tables untouched, schema re-run idempotent', async () => {
+    const cols = async tb => (await q("SELECT column_name FROM information_schema.columns WHERE table_name=$1 ORDER BY ordinal_position", [tb])).rows.map(r => r.column_name);
+    assert.deepStrictEqual(await cols('hub_run_bots'), ['id', 'mode', 'active', 'triggered_by', 'expires_at', 'payload', 'created_at']);
+    assert.deepStrictEqual(await cols('hub_role_controls'), ['role_key', 'holder', 'acting_chief', 'mode', 'expires_at', 'updated_by', 'payload', 'updated_at']);
+    assert.deepStrictEqual(await cols('hub_report_history'), ['id', 'external_id', 'source', 'agent', 'task_id', 'title', 'summary', 'recorded_at', 'payload', 'imported_by', 'created_at']);
+    assert.deepStrictEqual(await cols('hub_events'), ['event_id', 'ts', 'type', 'agent', 'task_id', 'payload'], 'hub_events columns unchanged');
+    assert.deepStrictEqual(await cols('hub_tasks').then(c => c.length), 23, 'hub_tasks columns unchanged');
+    const { rows: [{ def }] } = await q("SELECT pg_get_constraintdef(oid) def FROM pg_constraint WHERE conrelid='hub_events'::regclass AND contype='c'");
+    assert.ok(!/RUN_BOTS_UPDATED|ROLE_CONTROL_UPDATED/.test(def), 'hub_events CHECK not widened');
+    const idx = (await q("SELECT indexname FROM pg_indexes WHERE tablename IN ('hub_run_bots','hub_report_history')")).rows.map(r => r.indexname);
+    assert.ok(idx.includes('hub_run_bots_created_idx') && idx.includes('hub_report_history_recorded_idx'));
+    await hub.migrate(); await hub.migrate();
+  });
+
+  await test('EXT: /hub/run-bots GET empty, POST requires auth, validates, inserts, history <=25, event write never breaks', async () => {
+    let [c, j] = await call('GET', '/hub/run-bots'); assert.strictEqual(c, 200); assert.strictEqual(j.ok, true); assert.strictEqual(j.current, null); assert.deepStrictEqual(j.history, []);
+    assert.strictEqual((await call('POST', '/hub/run-bots', null, {}))[0], 401);
+    assert.strictEqual((await call('POST', '/hub/run-bots', 'ASTRA', { active: 'yes' }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/run-bots', 'ASTRA', { expires_at: 'not-a-date' }))[0], 400);
+    [c, j] = await call('POST', '/hub/run-bots', 'MASTER_GROK', {}); assert.strictEqual(c, 200);
+    assert.strictEqual(j.ok, true); assert.strictEqual(j.agent, 'MASTER_GROK');
+    assert.strictEqual(j.run_bots.mode, 'run_bots'); assert.strictEqual(j.run_bots.active, true); assert.strictEqual(j.run_bots.triggered_by, 'MASTER_GROK'); assert.deepStrictEqual(j.run_bots.payload, {});
+    [c, j] = await call('POST', '/hub/run-bots', 'DOT_CHIEF', { mode: 'autopilot', triggered_by: 'phone', expires_at: '2030-01-01T00:00:00Z', payload: { from: 'phone-app', n: 1 } });
+    assert.strictEqual(c, 200); assert.strictEqual(j.run_bots.mode, 'autopilot'); assert.strictEqual(j.run_bots.triggered_by, 'phone'); assert.deepStrictEqual(j.run_bots.payload, { from: 'phone-app', n: 1 });
+    for (let i = 0; i < 30; i++) await call('POST', '/hub/run-bots', 'ASTRA', { mode: 'stop', active: false, payload: { i } });
+    [c, j] = await call('GET', '/hub/run-bots'); assert.strictEqual(j.history.length, 25);
+    assert.strictEqual(j.current.mode, 'stop'); assert.strictEqual(j.current.active, false); assert.strictEqual(String(j.current.id), String(j.history[0].id));
+    assert.strictEqual((await q('SELECT COUNT(*)::int n FROM hub_run_bots')).rows[0].n, 32);
+  });
+
+  await test('EXT: /hub/roles GET/POST upsert on role_key, ordered, validation, CORS', async () => {
+    let [c, j] = await call('GET', '/hub/roles'); assert.strictEqual(c, 200); assert.deepStrictEqual(j.roles, []);
+    assert.strictEqual((await call('POST', '/hub/roles', null, { role_key: 'master_chief', holder: 'X' }))[0], 401);
+    assert.strictEqual((await call('POST', '/hub/roles', 'MASTER_GROK', { holder: 'X' }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles', 'MASTER_GROK', { role_key: 'r' }))[0], 400);
+    [c, j] = await call('POST', '/hub/roles', 'MASTER_GROK', { role_key: 'master_chief', holder: 'MASTER_GROK', acting_chief: 'DOT_CHIEF', mode: 'daily', expires_at: '2030-01-01T00:00:00Z', payload: { note: 'a' } });
+    assert.strictEqual(c, 200); assert.strictEqual(j.agent, 'MASTER_GROK'); assert.strictEqual(j.role.role_key, 'master_chief'); assert.strictEqual(j.role.updated_by, 'MASTER_GROK'); assert.deepStrictEqual(j.role.payload, { note: 'a' });
+    await call('POST', '/hub/roles', 'DOT_CHIEF', { role_key: 'a_role', holder: 'GEMINI' });
+    [c, j] = await call('POST', '/hub/roles', 'DOT_CHIEF', { role_key: 'master_chief', holder: 'DOT_CHIEF' });
+    assert.strictEqual(j.role.holder, 'DOT_CHIEF'); assert.strictEqual(j.role.acting_chief, null); assert.strictEqual(j.role.updated_by, 'DOT_CHIEF'); assert.deepStrictEqual(j.role.payload, {});
+    [c, j] = await call('GET', '/hub/roles'); assert.deepStrictEqual(j.roles.map(r => r.role_key), ['a_role', 'master_chief']);
+    assert.strictEqual((await q('SELECT COUNT(*)::int n FROM hub_role_controls')).rows[0].n, 2);
+    const o = await fetch(base + '/hub/roles'); assert.strictEqual(o.headers.get('access-control-allow-origin'), '*');
+  });
+
+  await test('EXT: /hub/reports/import upsert by external_id, plain insert without, atomic batch, GET paging/order/limits', async () => {
+    let [c, j] = await call('GET', '/hub/reports'); assert.strictEqual(c, 200); assert.strictEqual(j.total, 0); assert.deepStrictEqual(j.reports, []);
+    assert.strictEqual((await call('POST', '/hub/reports/import', null, { records: [] }))[0], 401);
+    assert.strictEqual((await call('POST', '/hub/reports/import', 'MASTER_GROK', { records: [] }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/reports/import', 'MASTER_GROK', { records: [{ title: 'ok' }, 'bad'] }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/reports/import', 'MASTER_GROK', { records: [{ title: 'ok' }, { recorded_at: 'nope' }] }))[0], 400);
+    assert.strictEqual((await q('SELECT COUNT(*)::int n FROM hub_report_history')).rows[0].n, 0, 'failed batch inserted nothing');
+    const recs = []; for (let i = 1; i <= 120; i++) recs.push({ external_id: 'legacy-' + i, agent: 'DOT_CHIEF', task_id: 'BL-' + i, title: 'Report ' + i, summary: 'sum ' + i, recorded_at: new Date(Date.UTC(2026, 11, 1, 0, i)).toISOString(), extra_legacy_field: { k: i } });
+    [c, j] = await call('POST', '/hub/reports/import', 'MASTER_GROK', { records: recs }); assert.strictEqual(c, 200);
+    assert.deepStrictEqual([j.ok, j.agent, j.processed, j.total], [true, 'MASTER_GROK', 120, 120]);
+    [c, j] = await call('POST', '/hub/reports/import', 'GEMINI', { records: recs.slice(0, 10).map(r => Object.assign({}, r, { summary: 'updated' })) });
+    assert.deepStrictEqual([j.processed, j.total], [10, 120], 're-import is idempotent');
+    assert.strictEqual((await q("SELECT COUNT(*)::int n FROM hub_report_history WHERE summary='updated' AND imported_by='GEMINI'")).rows[0].n, 10);
+    [c, j] = await call('POST', '/hub/reports/import', 'MASTER_GROK', { external_id: '  ', title: 'single no id', summary: 'x' }); assert.deepStrictEqual([j.processed, j.total], [1, 121]);
+    [c, j] = await call('POST', '/hub/reports/import', 'MASTER_GROK', { title: 'single no id', summary: 'x' }); assert.strictEqual(j.total, 122, 'no external_id -> plain insert (no dedupe)');
+    [c, j] = await call('POST', '/hub/reports/import', 'MASTER_GROK', { external_id: 'legacy-5', title: 'Report 5' });
+    assert.strictEqual(j.total, 122);
+    const r5 = (await q("SELECT * FROM hub_report_history WHERE external_id='legacy-5'")).rows[0];
+    assert.strictEqual(r5.recorded_at.toISOString(), new Date(Date.UTC(2026, 11, 1, 0, 5)).toISOString(), 'recorded_at preserved when not supplied on re-import');
+    assert.deepStrictEqual(r5.payload, { external_id: 'legacy-5', title: 'Report 5' });
+    const r7 = (await q("SELECT * FROM hub_report_history WHERE external_id='legacy-7'")).rows[0]; assert.deepStrictEqual(r7.payload.extra_legacy_field, { k: 7 }); assert.strictEqual(r7.source, 'legacy_agent_desk');
+    [c, j] = await call('GET', '/hub/reports'); assert.strictEqual(j.reports.length, 100); assert.strictEqual(j.total, 122);
+    [c, j] = await call('GET', '/hub/reports?limit=9999'); assert.strictEqual(j.reports.length, 122 > 500 ? 500 : 122);
+    [c, j] = await call('GET', '/hub/reports?limit=5&offset=2'); assert.strictEqual(j.reports.length, 5);
+    [c, j] = await call('GET', '/hub/reports?limit=abc&offset=-4'); assert.strictEqual(j.reports.length, 100);
+    [c, j] = await call('GET', '/hub/reports?limit=3'); const ts = j.reports.map(r => new Date(r.recorded_at).getTime()); assert.ok(ts[0] >= ts[1] && ts[1] >= ts[2], 'ordered recorded_at DESC');
+    [c, j] = await call('POST', '/hub/reports/import', 'MASTER_GROK', [{ external_id: 'arr-1', title: 'bare array' }]); assert.strictEqual(j.total, 123);
+  });
+
+  await test('EXT: /hub/state keeps every existing key and adds run_bots, roles, report_history_count; agents still reported', async () => {
+    const [c, j] = await call('GET', '/hub/state'); assert.strictEqual(c, 200); assert.strictEqual(j.ok, true);
+    for (const k of ['counts', 'agents', 'tasks', 'podium', 'swept']) assert.ok(k in j.hub, 'existing key ' + k);
+    for (const k of ['db', 'rules', 'ts']) assert.ok(k in j, 'existing top key ' + k);
+    assert.strictEqual(j.hub.run_bots.mode, 'stop'); assert.strictEqual(j.hub.roles.length, 2); assert.strictEqual(j.hub.report_history_count, 123);
+    assert.strictEqual(j.hub.agents.length, 9);
+    const [, st] = await call('GET', '/status'); assert.ok(st.ok && st.workers);
+    assert.strictEqual((await call('GET', '/hub/nope'))[0], 404);
+  });
+
+  await test('EXT: audit events RUN_BOTS_UPDATED / ROLE_CONTROL_UPDATED are logged automatically if the hub_events type CHECK is ever widened (test DB only)', async () => {
+    assert.strictEqual(await events('RUN_BOTS_UPDATED'), 0, 'currently skipped safely under the frozen CHECK');
+    const { rows: [{ conname }] } = await q("SELECT conname FROM pg_constraint WHERE conrelid='hub_events'::regclass AND contype='c'");
+    await q('ALTER TABLE hub_events DROP CONSTRAINT ' + conname);
+    assert.strictEqual((await call('POST', '/hub/run-bots', 'MASTER_GROK', { mode: 'run_bots' }))[0], 200);
+    assert.strictEqual((await call('POST', '/hub/roles', 'MASTER_GROK', { role_key: 'zz', holder: 'H' }))[0], 200);
+    assert.strictEqual(await events('RUN_BOTS_UPDATED'), 1); assert.strictEqual(await events('ROLE_CONTROL_UPDATED'), 1);
   });
 
   server.close(); await hub.close(); await admin.end();

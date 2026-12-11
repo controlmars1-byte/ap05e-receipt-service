@@ -83,3 +83,42 @@ CREATE TABLE IF NOT EXISTS hub_heartbeats (
   last_task_id       text,
   pings_in_window    integer NOT NULL DEFAULT 0
 );
+
+-- ===== Additive tables (Hub V2 extension: Run Bots, role controls, legacy report history) =====
+-- Strictly additive: no existing table, constraint, trigger or index above is altered.
+CREATE TABLE IF NOT EXISTS hub_run_bots (
+  id            BIGSERIAL PRIMARY KEY,
+  mode          TEXT NOT NULL DEFAULT 'run_bots',   -- e.g. run_bots | autopilot | stop
+  active        BOOLEAN NOT NULL DEFAULT true,
+  triggered_by  TEXT NOT NULL,
+  expires_at    TIMESTAMPTZ,
+  payload       JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hub_run_bots_created_idx ON hub_run_bots (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS hub_role_controls (
+  role_key      TEXT PRIMARY KEY,
+  holder        TEXT NOT NULL,
+  acting_chief  TEXT,
+  mode          TEXT,
+  expires_at    TIMESTAMPTZ,
+  updated_by    TEXT NOT NULL,
+  payload       JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS hub_report_history (
+  id            BIGSERIAL PRIMARY KEY,
+  external_id   TEXT UNIQUE,
+  source        TEXT NOT NULL DEFAULT 'legacy_agent_desk',
+  agent         TEXT,
+  task_id       TEXT,
+  title         TEXT,
+  summary       TEXT,
+  recorded_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  payload       JSONB NOT NULL DEFAULT '{}'::jsonb,
+  imported_by   TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hub_report_history_recorded_idx ON hub_report_history (recorded_at DESC);

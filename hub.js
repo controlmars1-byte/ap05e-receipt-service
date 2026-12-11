@@ -256,13 +256,16 @@ async function deadLetter() {
 }
 async function state(workers) {
   const swept = await sweepNow();
-  const [tasks, hb, counts, tp, bp] = await Promise.all([
+  const [tasks, hb, counts, tp, bp, rb, roles, rh] = await Promise.all([
     pool.query(`SELECT task_id, title, task_family, kind, priority, difficulty, status, assigned_to, protected, triage_owner, claimed_by,
         lease_expires_at, attempt_count, completed_by, reviewed_by, points_awarded, updated_at FROM hub_tasks
         WHERE status IN ('open','claimed','completed','dead_letter') ORDER BY priority DESC, created_at LIMIT 200`),
     pool.query(`SELECT agent, last_persisted_at, last_task_id, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats`),
     pool.query(`SELECT status, COUNT(*)::int AS n FROM hub_tasks GROUP BY status`),
-    podium('tasks'), podium('blockers')]);
+    podium('tasks'), podium('blockers'),
+    pool.query('SELECT * FROM hub_run_bots ORDER BY created_at DESC, id DESC LIMIT 1'),
+    pool.query('SELECT * FROM hub_role_controls ORDER BY role_key'),
+    pool.query('SELECT COUNT(*)::int AS n FROM hub_report_history')]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r]));
   const agents = workers.map(w => {
     const h = hbBy[w]; const claims = tasks.rows.filter(t => t.status === 'claimed' && t.claimed_by === w).map(t => t.task_id);
@@ -272,7 +275,105 @@ async function state(workers) {
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id) };
   });
   return { counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
-    podium: { tasks: tp, blockers: bp }, swept };
+    podium: { tasks: tp, blockers: bp }, swept,
+    run_bots: rb.rows[0] || null, roles: roles.rows, report_history_count: rh.rows[0].n };
+}
+
+
+// ---- Additive extension: Run Bots, role controls, legacy report history ----
+// Best-effort audit event. hub_events has a CHECK on type that is deliberately NOT altered (existing tables are frozen);
+// the insert runs in a SAVEPOINT so a rejected type never aborts the surrounding write.
+async function evSoft(c, type, agent, payload) {
+  await c.query('SAVEPOINT ev_soft');
+  try { await ev(c, type, agent, null, payload); await c.query('RELEASE SAVEPOINT ev_soft'); return true; }
+  catch (e) { await c.query('ROLLBACK TO SAVEPOINT ev_soft'); await c.query('RELEASE SAVEPOINT ev_soft'); return false; }
+}
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const optStr = (v, max) => (v === undefined || v === null || v === '') ? null : String(v).slice(0, max);
+function optTs(v, field) {
+  if (v === undefined || v === null || v === '') return null;
+  const d = new Date(typeof v === 'number' && v < 1e12 ? v * 1000 : v);
+  if (isNaN(d.getTime())) throw new HubError(400, 'VALIDATION', field + ' is not a valid timestamp');
+  return d.toISOString();
+}
+
+async function getRunBots() {
+  const [cur, hist] = await Promise.all([
+    pool.query('SELECT * FROM hub_run_bots ORDER BY created_at DESC, id DESC LIMIT 1'),
+    pool.query('SELECT * FROM hub_run_bots ORDER BY created_at DESC, id DESC LIMIT 25')]);
+  return { current: cur.rows[0] || null, history: hist.rows };
+}
+async function postRunBots(agent, b) {
+  const mode = b.mode === undefined || b.mode === null || b.mode === '' ? 'run_bots' : String(b.mode).trim().slice(0, 40);
+  if (!mode) throw new HubError(400, 'VALIDATION', 'mode must be a non-empty string');
+  if (b.active !== undefined && typeof b.active !== 'boolean') throw new HubError(400, 'VALIDATION', 'active must be boolean');
+  const expires = optTs(b.expires_at, 'expires_at');
+  const triggeredBy = optStr(b.triggered_by, 120) || agent;
+  const payload = isObj(b.payload) ? b.payload : {};
+  return tx(async c => {
+    const { rows: [row] } = await c.query(`INSERT INTO hub_run_bots (mode, active, triggered_by, expires_at, payload)
+        VALUES ($1,$2,$3,$4,$5::jsonb) RETURNING *`, [mode, b.active !== false, triggeredBy, expires, JSON.stringify(payload)]);
+    await evSoft(c, 'RUN_BOTS_UPDATED', agent, { run_bots_id: row.id, mode, active: row.active });
+    return row;
+  });
+}
+
+async function getRoles() { return (await pool.query('SELECT * FROM hub_role_controls ORDER BY role_key')).rows; }
+async function postRole(agent, b) {
+  const roleKey = typeof b.role_key === 'string' ? b.role_key.trim() : '';
+  if (!roleKey || roleKey.length > 120) throw new HubError(400, 'VALIDATION', 'role_key required (<=120)');
+  const holder = typeof b.holder === 'string' ? b.holder.trim().slice(0, 120) : '';
+  if (!holder) throw new HubError(400, 'VALIDATION', 'holder required');
+  const expires = optTs(b.expires_at, 'expires_at');
+  const payload = isObj(b.payload) ? b.payload : {};
+  return tx(async c => {
+    const { rows: [row] } = await c.query(`INSERT INTO hub_role_controls (role_key, holder, acting_chief, mode, expires_at, updated_by, payload, updated_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb, now())
+        ON CONFLICT (role_key) DO UPDATE SET holder = EXCLUDED.holder, acting_chief = EXCLUDED.acting_chief, mode = EXCLUDED.mode,
+          expires_at = EXCLUDED.expires_at, updated_by = EXCLUDED.updated_by, payload = EXCLUDED.payload, updated_at = now()
+        RETURNING *`, [roleKey, holder, optStr(b.acting_chief, 120), optStr(b.mode, 60), expires, agent, JSON.stringify(payload)]);
+    await evSoft(c, 'ROLE_CONTROL_UPDATED', agent, { role_key: roleKey, holder, acting_chief: row.acting_chief, mode: row.mode });
+    return row;
+  });
+}
+
+async function getReports(limit, offset) {
+  const [t, r] = await Promise.all([
+    pool.query('SELECT COUNT(*)::int AS n FROM hub_report_history'),
+    pool.query('SELECT * FROM hub_report_history ORDER BY recorded_at DESC, id DESC LIMIT $1 OFFSET $2', [limit, offset])]);
+  return { total: t.rows[0].n, reports: r.rows };
+}
+const MAX_IMPORT_RECORDS = 5000;
+const IMPORT_MAX_BODY = 4 * 1024 * 1024;
+async function importReports(agent, body) {
+  const records = Array.isArray(body) ? body : Array.isArray(body && body.records) ? body.records : (isObj(body) && Object.keys(body).length ? [body] : []);
+  if (!records.length) throw new HubError(400, 'VALIDATION', 'records[] (or a single record object) required');
+  if (records.length > MAX_IMPORT_RECORDS) throw new HubError(413, 'TOO_MANY', 'max ' + MAX_IMPORT_RECORDS + ' records per call');
+  const prepared = records.map((rec, i) => {
+    if (!isObj(rec)) throw new HubError(400, 'VALIDATION', 'record ' + i + ' must be an object');
+    const ext = rec.external_id === undefined || rec.external_id === null ? '' : String(rec.external_id).trim();
+    return { ext: ext || null, source: optStr(rec.source, 80) || 'legacy_agent_desk', agent: optStr(rec.agent, 120), task_id: optStr(rec.task_id, 120),
+      title: optStr(rec.title, 1000), summary: rec.summary === undefined || rec.summary === null ? null : String(rec.summary),
+      recorded_at: optTs(rec.recorded_at, 'record ' + i + ' recorded_at'),
+      payload: JSON.stringify(isObj(rec.payload) ? rec.payload : rec) }; // keep the full legacy record when no explicit payload
+  });
+  return tx(async c => {
+    for (const p of prepared) {
+      const vals = [p.source, p.agent, p.task_id, p.title, p.summary, p.recorded_at, p.payload, agent];
+      if (p.ext) {
+        await c.query(`INSERT INTO hub_report_history (external_id, source, agent, task_id, title, summary, recorded_at, payload, imported_by)
+            VALUES ($9,$1,$2,$3,$4,$5, COALESCE($6::timestamptz, now()), $7::jsonb, $8)
+            ON CONFLICT (external_id) DO UPDATE SET source = EXCLUDED.source, agent = EXCLUDED.agent, task_id = EXCLUDED.task_id,
+              title = EXCLUDED.title, summary = EXCLUDED.summary, recorded_at = COALESCE($6::timestamptz, hub_report_history.recorded_at),
+              payload = EXCLUDED.payload, imported_by = EXCLUDED.imported_by`, [...vals, p.ext]);
+      } else {
+        await c.query(`INSERT INTO hub_report_history (source, agent, task_id, title, summary, recorded_at, payload, imported_by)
+            VALUES ($1,$2,$3,$4,$5, COALESCE($6::timestamptz, now()), $7::jsonb, $8)`, vals);
+      }
+    }
+    const { rows: [{ n }] } = await c.query('SELECT COUNT(*)::int AS n FROM hub_report_history');
+    return { processed: prepared.length, total: n };
+  });
 }
 
 // ---- HTTP ----
@@ -294,10 +395,29 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         if (!need(res)) return true;
         return send(res, 200, { ok: true, triage_owner: TRIAGE_OWNER, tasks: await deadLetter() }, CORS), true;
       }
+      if (req.method === 'GET' && p === '/hub/run-bots') {
+        if (!need(res)) return true;
+        return send(res, 200, Object.assign({ ok: true }, await getRunBots()), CORS), true;
+      }
+      if (req.method === 'GET' && p === '/hub/roles') {
+        if (!need(res)) return true;
+        return send(res, 200, { ok: true, roles: await getRoles() }, CORS), true;
+      }
+      if (req.method === 'GET' && p === '/hub/reports') {
+        if (!need(res)) return true;
+        const li = parseInt(url.searchParams.get('limit'), 10), oi = parseInt(url.searchParams.get('offset'), 10);
+        const limit = Number.isFinite(li) ? Math.min(Math.max(li, 1), 500) : 100, offset = Number.isFinite(oi) ? Math.max(oi, 0) : 0;
+        return send(res, 200, Object.assign({ ok: true }, await getReports(limit, offset)), CORS), true;
+      }
       if (req.method !== 'POST') return send(res, 404, { ok: false, error: 'not found' }), true;
       const agent = identify(req);
       if (!agent) return send(res, 401, { ok: false, error: 'missing or invalid bearer token' }, CORS), true;
       if (!need(res)) return true;
+      if (p === '/hub/reports/import') {
+        if (!need(res)) return true;
+        const imp = await readJson(req, IMPORT_MAX_BODY);
+        return send(res, 200, Object.assign({ ok: true, agent }, await importReports(agent, imp)), CORS), true;
+      }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
       const tid = typeof b.task_id === 'string' ? b.task_id.trim() : '';
       let out;
@@ -312,6 +432,8 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
           out = await heartbeat(agent, tid || null);
           return send(res, out.persisted ? 200 : 202, Object.assign({ ok: true, agent }, out), CORS), true;
         }
+        case '/hub/run-bots': return send(res, 200, { ok: true, agent, run_bots: await postRunBots(agent, b) }, CORS), true;
+        case '/hub/roles': return send(res, 200, { ok: true, agent, role: await postRole(agent, b) }, CORS), true;
         case '/hub/tasks': if (!CHIEFS.includes(agent)) throw new HubError(403, 'FORBIDDEN', 'only MASTER_GROK or DOT_CHIEF can create tasks'); out = await createTask(agent, b); break;
         case '/hub/requeue': if (!CHIEFS.includes(agent)) throw new HubError(403, 'FORBIDDEN', 'only DOT_CHIEF or MASTER_GROK can requeue'); if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await requeue(agent, tid); break;
         default: return send(res, 404, { ok: false, error: 'not found' }), true;

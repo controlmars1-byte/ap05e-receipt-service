@@ -1,5 +1,6 @@
 'use strict';
 const assert = require('assert');
+process.env.RESUME_WINDOW_MS = '1'; // strict mode for legacy assertions
 for (const w of ['GROK_AGENT_3','DOT_CHIEF','MASTER_GROK']) process.env['TOKEN_' + w] = 'test-token-' + w + '-0123456789';
 const { server } = require('./server');
 server.listen(0, async () => {

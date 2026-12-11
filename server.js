@@ -10,6 +10,12 @@ const MAX_BODY = 16 * 1024;
 const MAX_RECEIPTS = 500;
 const MAX_SKEW_MS = 5 * 60 * 1000;
 const EMERGENCY_PREFIX = 'AP-05E';
+// Receipt state is in memory, so a redeploy/restart forgets clock-ons. Within this window after process start,
+// an authenticated heartbeat for a run this process has never seen re-attaches the run (marked resumed:true)
+// instead of 409, so long-running loops (e.g. Master Grok's 3-min cycle) survive a deploy. Auth is unchanged.
+const RESUME_WINDOW_MS = parseInt(process.env.RESUME_WINDOW_MS, 10) || 10 * 60 * 1000;
+const STARTED_AT = Date.now();
+const hub = require('./hub');
 
 const receipts = [];            // newest last
 const runs = new Map();         // key worker|task -> { attempt, run_id, state: 'on'|'off', keys:Set }
@@ -74,6 +80,11 @@ function handleReceipt(res, id, body, forceFast) {
     if (body.attempt === run.attempt && run.run_id === body.run_id && run.keys.has(dupKey) && body.action !== 'heartbeat') return send(res, 409, { ok: false, error: 'duplicate receipt' });
   }
   let cur = run;
+  let resumed = false;
+  if (!cur && body.action === 'heartbeat' && Date.now() - STARTED_AT < RESUME_WINDOW_MS) {
+    cur = { attempt: body.attempt, run_id: body.run_id, state: 'on', keys: new Set() };
+    runs.set(key, cur); resumed = true;
+  }
   if (body.action === 'clock-on') {
     if (cur && cur.state === 'on' && body.attempt === cur.attempt && body.run_id === cur.run_id) return send(res, 409, { ok: false, error: 'duplicate receipt' });
     cur = { attempt: body.attempt, run_id: body.run_id, state: 'on', keys: new Set() };
@@ -90,10 +101,13 @@ function handleReceipt(res, id, body, forceFast) {
     worker, action: body.action, task, lane: body.lane.trim(), run_id: body.run_id, attempt: body.attempt,
     note: body.note || '', fast_path: fast, accepted_at: new Date().toISOString()
   };
+  if (resumed) rec.resumed = true;
   receipts.push(rec); if (receipts.length > MAX_RECEIPTS) receipts.shift();
   latestByWorker[worker] = { task: rec.task, lane: rec.lane, action: rec.action, receipt_id: rec.receipt_id, accepted_at: rec.accepted_at, fast_path: rec.fast_path };
-  return send(res, 200, { ok: true, receipt_id: rec.receipt_id, worker, action: rec.action, task, fast_path: fast, accepted_at: rec.accepted_at });
+  return send(res, 200, { ok: true, receipt_id: rec.receipt_id, worker, action: rec.action, task, fast_path: fast, accepted_at: rec.accepted_at, ...(resumed ? { resumed: true } : {}) });
 }
+
+const hubRoute = hub.makeRouter({ identify, send, readJson, CORS, WORKERS });
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -110,6 +124,7 @@ const server = http.createServer(async (req, res) => {
       const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit'), 10) || 100, 1), MAX_RECEIPTS);
       return send(res, 200, { ok: true, receipts: receipts.slice(-limit).reverse() }, CORS);
     }
+    if (await hubRoute(req, res, path, url)) return;
     if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {
       const id = identify(req);
       if (!id) return send(res, 401, { ok: false, error: 'missing or invalid bearer token' });
@@ -125,5 +140,6 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   const port = process.env.PORT || 10000;
   server.listen(port, '0.0.0.0', () => console.log(SERVICE + ' listening on ' + port + ' (workers with tokens: ' + WORKERS.filter(tokenFor).length + ')'));
+  hub.init(process.env.DATABASE_URL).then(d => console.log('hub v2 postgres: configured=' + d.configured + ' connected=' + d.connected + ' migrated=' + d.migrated + (d.error ? ' error=' + d.error : '')));
 }
-module.exports = { server };
+module.exports = { server, hub, WORKERS };

@@ -2,4 +2,3 @@
 .env.*
 *.token
 *.private.*
-node_modules/

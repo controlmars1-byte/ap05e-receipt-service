@@ -1,0 +1,85 @@
+-- Black Label AI Hub V2 schema (idempotent). Postgres 13+ (Neon or Render Postgres).
+-- Rules: row-locked exclusive claims + 90s leases, 3-claim cap, append-only event log with
+-- single-transaction materialized state, batched heartbeats, dead-letter after 3 failed attempts,
+-- 10-minute per-agent post-completion cooldown.
+
+CREATE TABLE IF NOT EXISTS hub_tasks (
+  task_id           text PRIMARY KEY CHECK (length(task_id) BETWEEN 1 AND 120),
+  title             text NOT NULL DEFAULT '',
+  task_family       text NOT NULL DEFAULT '',   -- '' = no family (cooldown by task_id only)
+  kind              text NOT NULL DEFAULT 'task' CHECK (kind IN ('task','blocker')),
+  priority          boolean NOT NULL DEFAULT false,
+  difficulty        smallint NOT NULL DEFAULT 1 CHECK (difficulty BETWEEN 1 AND 3),
+  status            text NOT NULL DEFAULT 'open'
+                    CHECK (status IN ('open','claimed','completed','reviewed','dead_letter')),
+  assigned_to       text,              -- if set, only this agent may claim
+  protected         boolean NOT NULL DEFAULT false, -- protected tasks never change assigned_to
+  triage_owner      text,              -- DOT_CHIEF when dead-lettered
+  claimed_by        text,
+  claimed_at        timestamptz,
+  lease_expires_at  timestamptz,
+  attempt_count     integer NOT NULL DEFAULT 0,
+  completed_by      text,
+  completed_at      timestamptz,
+  reviewed_by       text,
+  reviewed_at       timestamptz,
+  points_awarded    integer,
+  last_error        text,
+  created_by        text,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hub_tasks_open_idx    ON hub_tasks (status, priority DESC, created_at);
+CREATE INDEX IF NOT EXISTS hub_tasks_claimed_idx ON hub_tasks (claimed_by) WHERE status = 'claimed';
+CREATE INDEX IF NOT EXISTS hub_tasks_lease_idx   ON hub_tasks (lease_expires_at) WHERE status = 'claimed';
+
+-- Append-only event log. UPDATE/DELETE/TRUNCATE are rejected by trigger.
+CREATE TABLE IF NOT EXISTS hub_events (
+  event_id   bigserial PRIMARY KEY,
+  ts         timestamptz NOT NULL DEFAULT now(),
+  type       text NOT NULL CHECK (type IN ('TASK_CREATED','TASK_CLAIMED','LEASE_RENEWED','LEASE_EXPIRED',
+               'TASK_FAILED','TASK_COMPLETED','REVIEW_SIGNED_OFF','REVIEW_REJECTED','TASK_DEAD_LETTERED',
+               'TASK_REQUEUED','HEARTBEAT_BATCHED')),
+  agent      text,
+  task_id    text,
+  payload    jsonb NOT NULL DEFAULT '{}'::jsonb
+);
+CREATE INDEX IF NOT EXISTS hub_events_task_idx ON hub_events (task_id, event_id);
+CREATE INDEX IF NOT EXISTS hub_events_type_idx ON hub_events (type, event_id);
+
+CREATE OR REPLACE FUNCTION hub_events_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'hub_events is append-only'; END $$;
+DROP TRIGGER IF EXISTS hub_events_no_update ON hub_events;
+CREATE TRIGGER hub_events_no_update BEFORE UPDATE OR DELETE ON hub_events
+  FOR EACH ROW EXECUTE FUNCTION hub_events_append_only();
+DROP TRIGGER IF EXISTS hub_events_no_truncate ON hub_events;
+CREATE TRIGGER hub_events_no_truncate BEFORE TRUNCATE ON hub_events
+  FOR EACH STATEMENT EXECUTE FUNCTION hub_events_append_only();
+
+-- Materialized leaderboard, updated in the same transaction as REVIEW_SIGNED_OFF.
+CREATE TABLE IF NOT EXISTS hub_leaderboard (
+  agent          text NOT NULL,
+  mode           text NOT NULL CHECK (mode IN ('tasks','blockers')),
+  points         integer NOT NULL DEFAULT 0,
+  items          integer NOT NULL DEFAULT 0,
+  last_award_at  timestamptz,
+  PRIMARY KEY (agent, mode)
+);
+
+-- 10-minute post-completion cooldown ledger.
+CREATE TABLE IF NOT EXISTS hub_cooldowns (
+  agent_id      text NOT NULL,
+  task_id       text NOT NULL,
+  task_family   text NOT NULL,
+  completed_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (agent_id, task_id)
+);
+CREATE INDEX IF NOT EXISTS hub_cooldowns_family_idx ON hub_cooldowns (agent_id, task_family, completed_at);
+
+-- Batched heartbeat state: one persisted HEARTBEAT_BATCHED event per agent per 60s window.
+CREATE TABLE IF NOT EXISTS hub_heartbeats (
+  agent              text PRIMARY KEY,
+  last_persisted_at  timestamptz NOT NULL,
+  last_task_id       text,
+  pings_in_window    integer NOT NULL DEFAULT 0
+);

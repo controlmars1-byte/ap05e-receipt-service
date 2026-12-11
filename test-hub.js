@@ -215,7 +215,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
   });
 
   await test('EXT: /hub/reports/import upsert by external_id, plain insert without, atomic batch, GET paging/order/limits', async () => {
-    let [c, j] = await call('GET', '/hub/reports'); assert.strictEqual(c, 200); assert.strictEqual(j.total, 0); assert.deepStrictEqual(j.reports, []);
+    let [c, j] = await call('GET', '/hub/reports', 'MASTER_GROK'); assert.strictEqual(c, 200); assert.strictEqual(j.total, 0); assert.deepStrictEqual(j.reports, []);
     assert.strictEqual((await call('POST', '/hub/reports/import', null, { records: [] }))[0], 401);
     assert.strictEqual((await call('POST', '/hub/reports/import', 'MASTER_GROK', { records: [] }))[0], 400);
     assert.strictEqual((await call('POST', '/hub/reports/import', 'MASTER_GROK', { records: [{ title: 'ok' }, 'bad'] }))[0], 400);
@@ -235,12 +235,26 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     assert.strictEqual(r5.recorded_at.toISOString(), new Date(Date.UTC(2026, 11, 1, 0, 5)).toISOString(), 'recorded_at preserved when not supplied on re-import');
     assert.deepStrictEqual(r5.payload, { external_id: 'legacy-5', title: 'Report 5' });
     const r7 = (await q("SELECT * FROM hub_report_history WHERE external_id='legacy-7'")).rows[0]; assert.deepStrictEqual(r7.payload.extra_legacy_field, { k: 7 }); assert.strictEqual(r7.source, 'legacy_agent_desk');
-    [c, j] = await call('GET', '/hub/reports'); assert.strictEqual(j.reports.length, 100); assert.strictEqual(j.total, 122);
-    [c, j] = await call('GET', '/hub/reports?limit=9999'); assert.strictEqual(j.reports.length, 122 > 500 ? 500 : 122);
-    [c, j] = await call('GET', '/hub/reports?limit=5&offset=2'); assert.strictEqual(j.reports.length, 5);
-    [c, j] = await call('GET', '/hub/reports?limit=abc&offset=-4'); assert.strictEqual(j.reports.length, 100);
-    [c, j] = await call('GET', '/hub/reports?limit=3'); const ts = j.reports.map(r => new Date(r.recorded_at).getTime()); assert.ok(ts[0] >= ts[1] && ts[1] >= ts[2], 'ordered recorded_at DESC');
+    [c, j] = await call('GET', '/hub/reports', 'MASTER_GROK'); assert.strictEqual(j.reports.length, 100); assert.strictEqual(j.total, 122);
+    [c, j] = await call('GET', '/hub/reports?limit=9999', 'MASTER_GROK'); assert.strictEqual(j.reports.length, 122 > 500 ? 500 : 122);
+    [c, j] = await call('GET', '/hub/reports?limit=5&offset=2', 'MASTER_GROK'); assert.strictEqual(j.reports.length, 5);
+    [c, j] = await call('GET', '/hub/reports?limit=abc&offset=-4', 'MASTER_GROK'); assert.strictEqual(j.reports.length, 100);
+    [c, j] = await call('GET', '/hub/reports?limit=3', 'MASTER_GROK'); const ts = j.reports.map(r => new Date(r.recorded_at).getTime()); assert.ok(ts[0] >= ts[1] && ts[1] >= ts[2], 'ordered recorded_at DESC');
     [c, j] = await call('POST', '/hub/reports/import', 'MASTER_GROK', [{ external_id: 'arr-1', title: 'bare array' }]); assert.strictEqual(j.total, 123);
+  });
+
+  await test('AUTH: GET /hub/reports requires a valid worker bearer token (401 none / wrong), 200 with token; import still 401 unauthenticated', async () => {
+    let r = await fetch(base + '/hub/reports'); let j = await r.json();
+    assert.strictEqual(r.status, 401); assert.strictEqual(j.ok, false); assert.ok(!('reports' in j));
+    r = await fetch(base + '/hub/reports?limit=5', { headers: { Authorization: 'Bearer wrong-token-0000000000000000' } }); j = await r.json();
+    assert.strictEqual(r.status, 401); assert.ok(!('reports' in j));
+    r = await fetch(base + '/hub/reports/', { headers: { Authorization: 'Basic abc' } }); assert.strictEqual(r.status, 401, 'trailing slash + non-bearer scheme');
+    for (const w of WK) { const [c, jj] = await call('GET', '/hub/reports', w); assert.strictEqual(c, 200, w); assert.strictEqual(jj.ok, true); assert.ok(Array.isArray(jj.reports)); assert.strictEqual(typeof jj.total, 'number'); }
+    assert.strictEqual((await call('POST', '/hub/reports/import', null, { records: [{ title: 'x' }] }))[0], 401);
+    r = await fetch(base + '/hub/reports/import', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer wrong-token-0000000000000000' }, body: JSON.stringify({ records: [{ title: 'x' }] }) });
+    assert.strictEqual(r.status, 401);
+    assert.strictEqual((await call('GET', '/hub/state'))[0], 200, '/hub/state stays public');
+    assert.strictEqual((await call('GET', '/status'))[0], 200, '/status stays public');
   });
 
   await test('EXT: /hub/state keeps every existing key and adds run_bots, roles, report_history_count; agents still reported', async () => {

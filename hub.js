@@ -404,6 +404,9 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         return send(res, 200, { ok: true, roles: await getRoles() }, CORS), true;
       }
       if (req.method === 'GET' && p === '/hub/reports') {
+        // Report history is private: same server-side worker bearer tokens (TOKEN_*) as POST /hub/reports/import.
+        // Auth is checked before the DB check so unauthenticated callers always get 401.
+        if (!identify(req)) return send(res, 401, { ok: false, error: 'missing or invalid bearer token' }, CORS), true;
         if (!need(res)) return true;
         const li = parseInt(url.searchParams.get('limit'), 10), oi = parseInt(url.searchParams.get('offset'), 10);
         const limit = Number.isFinite(li) ? Math.min(Math.max(li, 1), 500) : 100, offset = Number.isFinite(oi) ? Math.max(oi, 0) : 0;

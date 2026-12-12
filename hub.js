@@ -425,7 +425,7 @@ function controlView(ctl, agent, hbRow) {
   const paused = ctl.agents[agent] ? ctl.agents[agent].paused : false;
   const age = hbRow ? hbRow.age_s : null;
   return Object.assign({ agent, controllable: CONTROL_AGENTS.includes(agent), paused, run_state: paused ? 'paused' : 'active' },
-    effectiveStatus(paused, age), { can_claim_tasks: !paused, last_heartbeat_age_s: age,
+    effectiveStatus(paused, age), { clock_state: paused ? 'CLOCKED OFF' : (effectiveStatus(paused, age).color === 'green' ? 'CLOCKED ON' : 'OFFLINE'), can_claim_tasks: !paused, last_heartbeat_age_s: age,
       updated_by: ctl.agents[agent] ? ctl.agents[agent].updated_by : null, updated_at: ctl.agents[agent] ? ctl.agents[agent].updated_at : null });
 }
 async function getControls() {

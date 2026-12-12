@@ -562,7 +562,7 @@ function render(){
   
   // Two-Layer Autopilot Project Progression Bar (auto-advances from live task green->blue completions + active progress)
   (function updateRoadmap(){
-    var tasks=(h.tasks||[]);
+    var tasks=(S.tasks||[]);
     var totalT=Math.max(tasks.length, 1);
     var doneT=0, activeT=0;
     var todayStr=new Date().toLocaleDateString('en-CA',{timeZone:'Australia/Melbourne'});
@@ -578,7 +578,7 @@ function render(){
       }
     });
     // Add subtle fractional credit from live active lanes' progress_pct so bar creeps smoothly per task
-    var agMap=(h.controls&&h.controls.agents)||{};
+    var agMap={};(S.agents||[]).forEach(function(x){if(x&&x.agent)agMap[x.agent]=x;});
     var laneFrac=0, activeLanes=0;
     Object.keys(agMap).forEach(function(k){
       var ag=agMap[k]||{};

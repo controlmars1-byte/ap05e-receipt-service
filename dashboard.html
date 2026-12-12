@@ -375,7 +375,7 @@ window.focusLane=function(ag){
 
 <script>
 (function(){
-var NAMES={DOT_CHIEF:'Master Grok (Chief Dot*)',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Dot 1'};
+var NAMES={DOT_CHIEF:'Astra',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Dot 1'};
 var ORDER=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
 var S=null, busy=false, cardHash={}, cardEls={};
@@ -415,7 +415,7 @@ function render(){
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
     var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
-    var roleNote=a==='DOT_CHIEF'?'Chief of 4 Dots total (Chief Dot* + Dot 1, Dot 2, Dot 3)':(a==='GROK_AGENT_3'||a==='DOT_TWO'||a==='DOT_TWO_THREE'||a==='DOT_THREE'?'Reports to Master Grok (Chief Dot*)':'');
+    var roleNote=a==='DOT_CHIEF'?'Lane 1 — Astra (Meshy Lead · Master Bot covers when offline)':(a==='GROK_AGENT_3'||a==='DOT_TWO'||a==='DOT_TWO_THREE'||a==='DOT_THREE'?'Reports to Astra (Lane 1)':'');
     if(roleNote){var rn=document.createElement('div');rn.className='meta';rn.style.cssText='margin:2px 0 4px;font-weight:700;color:#38bdf8';rn.textContent=roleNote;d.appendChild(rn);}
     var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>'+(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
     var spPts=(function(){var base=cs==='CLOCKED ON'?[2,3,4,5,6,Math.max(3,Math.round(pct/14))]:(pct>=100?[3,5,7,8,9,10]:[1,1,1,0,0,0]);var pts=base.map(function(val,i){return (i*21)+','+(18-Math.min(16,val*1.6));}).join(' ');var scol=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#64748b'));return '<div class="spark-wrap"><span class="spark-lbl">1h throughput</span><svg class="spark-svg" viewBox="0 0 110 20" preserveAspectRatio="none"><polyline fill="none" stroke="'+scol+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg></div>';})();var spEl=document.createElement('div');spEl.innerHTML=spPts;d.appendChild(spEl.firstChild);
@@ -615,19 +615,34 @@ function render(){
     var stLol=wsStats(function(s){return s.indexOf('lol nba')!==-1||s.indexOf('kart')!==-1||s.indexOf('cart')!==-1||s.indexOf('card game')!==-1||s.indexOf('court kingz')!==-1;});
     var stStreet=wsStats(function(s){return s.indexOf('nba street')!==-1||s.indexOf('street')!==-1||s.indexOf('wall-run')!==-1||s.indexOf('gamebreaker')!==-1;});
 
-    // Update the 4 stacked main bars with EXACT resolved / total & live %
-    function setBar(id, st){var f=$(id), p=$(id+'-pct'); if(f)f.style.width=Math.min(100, st.pct)+'%'; if(p)p.textContent=st.pct.toFixed(1)+'% ('+st.dn+'/'+st.tot+' resolved · unfinished)';}
+    // Feed live active lane progress_pct into each workstream so bars advance in real time alongside resolved task completions
+    var pD2=Number((agMap.DOT_TWO&&agMap.DOT_TWO.progress_pct)||0);
+    var pD23=Number((agMap.DOT_TWO_THREE&&agMap.DOT_TWO_THREE.progress_pct)||0);
+    var pGem=Number((agMap.GEMINI&&agMap.GEMINI.progress_pct)||0);
+    var pMb=Number((agMap.MASTER_GROK&&agMap.MASTER_GROK.progress_pct)||0);
+
+    stTv.livePct=Math.min(95, Math.round((stTv.pct*0.4 + pMb*0.6)*10)/10);
+    stTv.liveNote=stTv.dn+'/'+stTv.tot+' tasks · Master Bot '+pMb+'%';
+    stGamble.livePct=Math.min(95, Math.round(stGamble.pct*10)/10);
+    stGamble.liveNote=stGamble.dn+'/'+stGamble.tot+' tasks';
+    stLol.livePct=Math.min(95, Math.round((stLol.pct*0.3 + pD2*0.7)*10)/10);
+    stLol.liveNote=stLol.dn+'/'+stLol.tot+' tasks · Dot 2 '+pD2+'%';
+    stStreet.livePct=Math.min(95, Math.round((stStreet.pct*0.3 + pD23*0.5 + pGem*0.2)*10)/10);
+    stStreet.liveNote=stStreet.dn+'/'+stStreet.tot+' tasks · Dot 2.3 '+pD23+'%, Gemini '+pGem+'%';
+
+    // Update the 4 stacked main bars with live blended % + exact counts
+    function setBar(id, st){var f=$(id), p=$(id+'-pct'); if(f)f.style.width=Math.min(100, st.livePct)+'%'; if(p)p.textContent=st.livePct.toFixed(1)+'% ('+st.liveNote+' · unfinished)';}
     setBar('rm-bar-tv', stTv);
     setBar('rm-bar-gamble', stGamble);
     setBar('rm-bar-lol', stLol);
     setBar('rm-bar-street', stStreet);
 
-    // Daily milestone strip: 4 ordered milestones with Target Date + EXACT live % done, ALL unfinished by permanent rule
+    // Daily milestone strip: 4 ordered unfinished milestones with Target Date + live % done (NO hash symbols)
     var steps=[
-      {num:1,name:'NBA Street game',target:'Target: Dec 18',done:false,pct:stStreet.pct,cnt:stStreet.dn+'/'+stStreet.tot},
-      {num:2,name:'LOL NBA card game',target:'Target: Dec 16',done:false,pct:stLol.pct,cnt:stLol.dn+'/'+stLol.tot},
-      {num:3,name:'Website',target:'Target: Dec 15',done:false,pct:stTv.pct,cnt:stTv.dn+'/'+stTv.tot},
-      {num:4,name:'Gambling website',target:'Target: Dec 20',done:false,pct:stGamble.pct,cnt:stGamble.dn+'/'+stGamble.tot}
+      {num:1,name:'NBA Street game',target:'Target: Dec 18',done:false,pct:stStreet.livePct},
+      {num:2,name:'LOL NBA card game',target:'Target: Dec 16',done:false,pct:stLol.livePct},
+      {num:3,name:'Website',target:'Target: Dec 15',done:false,pct:stTv.livePct},
+      {num:4,name:'Gambling website',target:'Target: Dec 20',done:false,pct:stGamble.livePct}
     ];
     var mEl=$('rm-milestones');
     if(mEl){

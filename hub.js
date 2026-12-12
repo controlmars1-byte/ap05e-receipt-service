@@ -1,6 +1,7 @@
 const hooks = require('./hooks');
 const { presence: chiefPresence } = require('./chiefPresence');
 const chiefTasks = require('./chiefTasks');
+const {dashboardPolicy} = require('./dashboardSecurity');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
 const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
 'use strict';
@@ -806,9 +807,10 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       if (req.method === 'GET' && (p === '/hub/dashboard' || p === '/hub/ui' || p === '/hub/overnight')) {
         // Static Overnight Control Panel. Contains NO secrets: the bearer token is typed by the operator and kept in sessionStorage only.
+        const html = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-          'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'" });
-        return res.end(fs.readFileSync(path.join(__dirname, 'dashboard.html'))), true;
+          'Content-Security-Policy': dashboardPolicy(html) });
+        return res.end(html), true;
       }
       if (req.method === 'GET' && p === '/hub/run-bots') {
         if (!need(res)) return true;

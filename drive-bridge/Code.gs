@@ -71,7 +71,7 @@ function syncChiefRequests() {
       submitted++;
     }
     // Only mark the full document checkpoint once every save has been acknowledged.
-    p.setProperty('CHIEF_RECENT_ACKS',JSON.stringify(Object.fromEntries(Object.entries(ack).slice(-200))));
+    p.setProperty('CHIEF_RECENT_ACKS',JSON.stringify(Object.fromEntries(Object.entries(ack).slice(-75))));
     p.setProperty('CHIEF_LAST_COMPLETE_HASH',full);
     return {enabled:true,submitted,recordCount:rows.length};
   }finally{lock.releaseLock();}

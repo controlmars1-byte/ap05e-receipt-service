@@ -13,6 +13,6 @@ assert.ok(!script.includes(hash('alert(document.cookie)')));
 const start=html.indexOf('function escapeHubText('),end=html.indexOf('\nasync function load()',start);
 const escape=new Function(html.slice(start,end)+'\nreturn escapeHubText;')();
 assert.equal(escape('<img src=x onerror="test()"> & \''),'&lt;img src=x onerror=&quot;test()&quot;&gt; &amp; &#39;');
-assert.match(html,/type="password" id="chief-private-key"/);
+assert.match(html,/type="password" id="chief" name="chief"/);
 assert.doesNotMatch(html,/window\.prompt\('Enter your separate owner-only/);
 console.log('Dashboard security static checks passed');

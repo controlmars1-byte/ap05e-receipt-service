@@ -1020,7 +1020,9 @@ load();setInterval(load,2000);
 <script>
 (function(){
   function esc(x){return String(x==null?'':x);}
-  var asks={};
+  // Fresh start: legacy asks are archived. Each Chief owns a separate empty queue.
+  var chiefQueues={dot:{},astra:{},grok:{}};
+  var asks=chiefQueues.dot;
   function preview(slot){
     var pv=document.getElementById('mc-ask-preview');if(!pv)return;
     var a=asks[slot];
@@ -1049,9 +1051,13 @@ load();setInterval(load,2000);
       el.title=a?('#'+k+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):('#'+k+' · waiting for Tiffany\'s next direct ask');
     }
   }
-  async function loadAsks(){
-    try{var r=await fetch('/hub/cos-asks',{cache:'no-store'});var j=await r.json();asks={};(j.asks||[]).forEach(function(a){asks[a.slot]=a;});build();}catch(e){build();}
+  function loadAsks(){
+    var seat=document.getElementById('grok-chief').dataset.chiefSeat;
+    asks=chiefQueues[seat]||chiefQueues.dot;
+    preview(null);
+    build();
   }
+  window.loadChiefFreshAsks=loadAsks;
   async function cgTab(){
     try{
       var r=await fetch('/hub/state',{cache:'no-store'});var j=await r.json();
@@ -1065,7 +1071,7 @@ load();setInterval(load,2000);
       var bt=document.getElementById('tab-chief-grok');if(bt)bt.title='Chief Grok — Master Bot (Lane 6, Panel 6)'+(cs?' — '+cs:'')+(v.active_task?' · '+v.active_task:'');
     }catch(e){}
   }
-  build();loadAsks();setInterval(loadAsks,5000);
+  build();loadAsks();
   cgTab();setInterval(cgTab,2000);
 })();
 </script>
@@ -1142,11 +1148,12 @@ window.updateOverallBar=function(steps,agMap){
     }
     var c=document.getElementById('astra-ask-count');if(c)c.textContent='('+Object.keys(asks).length+' / 20 logged)';
   }
-  window.loadAstraAsks=async function(){
-    try{var r=await fetch('/hub/astra-asks',{cache:'no-store'});var j=await r.json();asks={};(j.asks||[]).forEach(function(a){if(a.slot>=1&&a.slot<=20)asks[a.slot]=a;});}catch(e){}
+  window.loadAstraAsks=function(){
+    // Do not pull pre-reset entries back into the new Astra list.
+    asks={};
     build();
   };
-  build();window.loadAstraAsks();setInterval(window.loadAstraAsks,5000);
+  build();window.loadAstraAsks();
 })();
 </script>
 <script id="grok-signal-status">
@@ -1241,6 +1248,7 @@ window.updateOverallBar=function(steps,agMap){
     try{localStorage.setItem(SEAT_KEY,seat);}catch{}
     panel.dataset.chiefSeat=seat;
     selected.textContent=names[seat];
+    if(typeof window.loadChiefFreshAsks==='function')window.loadChiefFreshAsks();
     document.getElementById('grok-chief-handoff').textContent=names[seat]+' · Lane '+target[seat][1]+'. Display only.';
     for(const btn of seats)btn.setAttribute('aria-pressed',String(btn.dataset.chiefSeat===seat));
     pointChief();

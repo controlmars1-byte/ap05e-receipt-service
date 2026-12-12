@@ -780,6 +780,11 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
   return async function route(req, res, p, url) {
     if (!p.startsWith('/hub')) return false;
     try {
+      // Legacy direct-ask tables remain intact as an archive. Never serve their
+      // text or silently append to them after the three-chief reset.
+      if (p === '/hub/cos-asks' || p === '/hub/astra-asks') {
+        return send(res, 410, { ok: false, error: 'Legacy Chief requests archived; private replacement feed not enabled' }, CORS), true;
+      }
       if (req.method === 'GET' && p === '/hub/state') {
         if (!pool || !dbState.connected) return send(res, 200, { ok: true, db: publicDb(), rules: RULES, hub: null }, CORS), true;
         return send(res, 200, { ok: true, db: publicDb(), rules: RULES, ts: new Date().toISOString(), hub: await state(WORKERS) }, CORS), true;

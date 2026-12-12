@@ -148,6 +148,10 @@ async function claim(agent, taskId) {
         lease_expires_at = now() + interval '${RULES.LEASE_SECONDS} seconds', attempt_count = attempt_count + 1, updated_at = now()
         WHERE task_id = $1 RETURNING *`, [row.task_id, agent]);
     await ev(c, 'TASK_CLAIMED', agent, t.task_id, { attempt_count: t.attempt_count, lease_expires_at: t.lease_expires_at });
+    // Auto Blue -> Green on new task claim: reset progress to 0% and update active heartbeat task
+    await upsertProgress(c, agent, 0, 'Working on ' + t.task_id);
+    await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
+      'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = $2, pings_in_window = 1', [agent, t.task_id]);
     return { task: t, swept };
   });
 }
@@ -493,12 +497,24 @@ function controlView(ctl, agent, hbRow) {
     eff, { clock_state: sleeping ? 'SLEEPING' : (paused ? 'CLOCKED OFF' : (eff.color === 'green' ? 'CLOCKED ON' : 'OFFLINE')), can_claim_tasks: !paused && !sleeping, last_heartbeat_age_s: age,
       updated_by: rec.updated_by || null, updated_at: rec.updated_at || null });
 }
+function applyColorState(view, blockedAgents) {
+  if (blockedAgents && blockedAgents.has(view.agent)) {
+    view.color = 'red'; view.status = 'blocked'; return view;
+  }
+  if (Number(view.progress_pct || 0) >= 100) {
+    view.color = 'blue'; view.status = 'complete'; return view;
+  }
+  return view;
+}
 async function getControls() {
-  const [ctl, hb, clk, open] = await Promise.all([readControls(pool),
+  const [ctl, hb, clk, open, blkRows] = await Promise.all([readControls(pool),
     pool.query('SELECT agent, last_task_id, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats'), latestClockBy(),
-    pool.query("SELECT task_id, title, assigned_to FROM hub_tasks WHERE status = 'open' AND assigned_to IS NOT NULL ORDER BY priority DESC, created_at LIMIT 200")]);
+    pool.query("SELECT task_id, title, assigned_to FROM hub_tasks WHERE status = 'open' AND assigned_to IS NOT NULL ORDER BY priority DESC, created_at LIMIT 200"),
+    pool.query("SELECT assigned_to, claimed_by FROM hub_tasks WHERE status = 'blocked'")]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r])); const prg = await latestProgressBy();
-  const views = CONTROL_AGENTS.map(a => (v => Object.assign(v, clockFields(a, clk), progressFields(a, prg), taskFields(a, hbBy[a], v.paused, open.rows)))(controlView(ctl, a, hbBy[a])));
+  const blockedAgents = new Set();
+  for (const r of blkRows.rows) { if (r.assigned_to) blockedAgents.add(r.assigned_to); if (r.claimed_by) blockedAgents.add(r.claimed_by); }
+  const views = CONTROL_AGENTS.map(a => applyColorState(Object.assign(controlView(ctl, a, hbBy[a]), clockFields(a, clk), progressFields(a, prg), taskFields(a, hbBy[a], controlView(ctl, a, hbBy[a]).paused, open.rows)), blockedAgents));
   return { display_language: 'en',
     efficiency: { batched_heartbeat_writes: true, batch_flush_count: hbBatchFlushCount, sharded_card_refresh: true },
     standing_guards: { manual_clock_on_always_wins: true, two_agent_approval_for_hard_locks: true, applies_to: ['GROK_BUILD','GROK_AGENT_3','DOT_CHIEF','GEMINI','CLAUDE','MASTER_GROK','ALL_FUTURE_AGENTS'] },

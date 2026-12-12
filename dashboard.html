@@ -13,11 +13,11 @@ button.resume{border-color:var(--green);color:var(--green)}button.pause{border-c
 button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-color:var(--green);color:var(--green);font-size:15px;padding:10px 18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px}
-.card.green{border-color:var(--green)}.card.grey{border-color:var(--grey)}.card.red{border-color:var(--red)}
+.card.green{border-color:var(--green)}.card.blue{border-color:#38bdf8;box-shadow:0 0 18px rgba(56,189,248,.35)}.card.grey{border-color:var(--grey)}.card.red{border-color:var(--red);box-shadow:0 0 18px rgba(255,90,95,.35)}
 .name{font-weight:700;font-size:16px}.pill{display:inline-block;margin:8px 0;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid}
-.pill.green{color:var(--green);border-color:var(--green)}.pill.grey{color:var(--grey);border-color:var(--grey)}.pill.red{color:var(--red);border-color:var(--red)}
+.pill.green{color:var(--green);border-color:var(--green)}.pill.blue{color:#38bdf8;border-color:#38bdf8;background:rgba(56,189,248,.12)}.pill.grey{color:var(--grey);border-color:var(--grey)}.pill.red{color:var(--red);border-color:var(--red);background:rgba(255,90,95,.12)}
 .green .dot{animation:pulse 1.6s infinite}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--grey)}
-.green .dot{background:var(--green)}.red .dot{background:var(--red)}@keyframes pulse{50%{opacity:.35}}.bq-flash-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(245,165,36,.18);border:1px solid var(--amber);color:var(--amber);font-size:11px;font-weight:800;margin-right:0;vertical-align:middle;animation:bqFlash 1s infinite;}.card.bq-working{box-shadow:0 0 0 2px var(--amber),0 0 14px rgba(245,165,36,.45);animation:bqCardFlash 1.2s infinite;}@keyframes bqFlash{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.28;transform:scale(.88)}}@keyframes bqCardFlash{0%,100%{box-shadow:0 0 0 2px var(--amber),0 0 14px rgba(245,165,36,.45)}50%{box-shadow:0 0 0 2px rgba(245,165,36,.25),0 0 4px rgba(245,165,36,.15)}}
+.green .dot{background:var(--green)}.blue .dot{background:#38bdf8;box-shadow:0 0 8px #38bdf8}.red .dot{background:var(--red);box-shadow:0 0 8px var(--red)}.blue .active-task{background:rgba(56,189,248,.16);border-left-color:#38bdf8;color:#7dd3fc}.blue .prog-fill{background:linear-gradient(90deg,#0284c7,#38bdf8,#7dd3fc);box-shadow:0 0 10px rgba(56,189,248,.75)}.blue .prog-head .prog-pct{color:#38bdf8}.red .active-task{background:rgba(255,90,95,.16);border-left-color:var(--red);color:#fca5a5}@keyframes pulse{50%{opacity:.35}}.bq-flash-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(245,165,36,.18);border:1px solid var(--amber);color:var(--amber);font-size:11px;font-weight:800;margin-right:0;vertical-align:middle;animation:bqFlash 1s infinite;}.card.bq-working{box-shadow:0 0 0 2px var(--amber),0 0 14px rgba(245,165,36,.45);animation:bqCardFlash 1.2s infinite;}@keyframes bqFlash{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.28;transform:scale(.88)}}@keyframes bqCardFlash{0%,100%{box-shadow:0 0 0 2px var(--amber),0 0 14px rgba(245,165,36,.45)}50%{box-shadow:0 0 0 2px rgba(245,165,36,.25),0 0 4px rgba(245,165,36,.15)}}
 .meta{color:var(--mut);font-size:12px;margin-bottom:10px}#msg{margin-top:12px;min-height:20px;font-size:13px}.err{color:var(--red)}.ok{color:var(--green)}
 .lockflag{color:var(--amber);font-weight:700}
 .bq-overflow{display:none;margin:0 0 10px;padding:10px 14px;border-radius:8px;background:rgba(255,90,95,.18);border:2px solid var(--red);color:#ffb3b5;font-weight:800;letter-spacing:.3px;animation:bqOver 1s infinite}
@@ -41,8 +41,10 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 .top-ctl-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .top-ctl-label{font-size:12px;font-weight:700;color:var(--mut);margin-right:2px}
 .top-num{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:13px;font-weight:900}
-.top-num.awake{border-color:#22c55e;color:#4ade80;background:rgba(34,197,94,.14)}
-.top-num.asleep{border-color:#6366f1;color:#a5b4fc;background:rgba(99,102,241,.2)}
+.top-num.green,.top-num.awake{border-color:#22c55e;color:#4ade80;background:rgba(34,197,94,.14)}
+.top-num.blue{border-color:#38bdf8;color:#7dd3fc;background:rgba(56,189,248,.2);box-shadow:0 0 10px rgba(56,189,248,.45)}
+.top-num.red{border-color:#ff5a5f;color:#fca5a5;background:rgba(255,90,95,.2);box-shadow:0 0 10px rgba(255,90,95,.45)}
+.top-num.grey,.top-num.asleep{border-color:#64748b;color:#cbd5e1;background:rgba(100,116,139,.18)}
 .top-rst{height:28px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:700;border-color:#475569;color:#cbd5e1;background:#0f172a}
 </style></head><body>
 <div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 6) &amp; Claude (Card 8). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
@@ -54,7 +56,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 </div>
 <div id="page-1-wrap">
 
-<div class="sub">Green = running with a verified heartbeat · Grey = paused / off · Red = running but check-in overdue. Pausing never kills an agent process; it only stops new task claims.</div>
+<div class="sub"><strong>Card &amp; Icon Color State Machine:</strong> <span style="color:#4ade80">Green</span> = actively working · <span style="color:#38bdf8">Blue</span> = 100% finished / complete (auto-flips to green on next task claim) · <span style="color:#ff5a5f">Red</span> = blocked (returns to green once resolved) · <span style="color:#94a3b8">Grey</span> = sleeping or clocked off.</div>
 <div class="bar">
   <label>Bearer token <input id="tok" type="password" autocomplete="off" placeholder="paste worker token (kept in this tab only)"></label>
   <button id="save">Use token</button><button id="forget">Forget</button>
@@ -220,7 +222,7 @@ function render(){
     ORDER.forEach(function(a,idx){
       var v=c.agents[a]; if(!v)return;
       var num=idx+1, asleep=!!v.sleeping;
-      var tb=document.createElement('button');tb.type='button';tb.className='top-num '+(asleep?'asleep':'awake');
+      var tcol=v.color||(asleep?'grey':'green');var tb=document.createElement('button');tb.type='button';tb.className='top-num '+tcol;
       tb.textContent=String(num);tb.title=num+' = '+(NAMES[a]||a)+' ('+(asleep?'SLEEPING — click to wake & resume':'AWAKE — click to sleep & snapshot')+')';
       tb.disabled=!have||busy;
       tb.onclick=function(){act(asleep?'/hub/wake':'/hub/sleep',{agent:a})};

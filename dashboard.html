@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hub V2 — Overnight Control Panel</title>
+<style>
+:root{--bg:#0b0e14;--panel:#121722;--line:#232b3b;--tx:#e6e9f0;--mut:#8b93a7;--green:#2ecc71;--grey:#7b8394;--red:#ff5a5f;--amber:#f5a524}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px;max-width:1100px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mut);font-size:13px;margin-bottom:16px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.bar input{background:#0b0e14;border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:8px 10px;min-width:240px}
+button{cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#0b0e14;color:var(--tx);padding:8px 14px;font-size:14px;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.resume{border-color:var(--green);color:var(--green)}button.pause{border-color:var(--grey);color:var(--grey)}
+button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-color:var(--green);color:var(--green);font-size:15px;padding:10px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px}
+.card.green{border-color:var(--green)}.card.grey{border-color:var(--grey)}.card.red{border-color:var(--red)}
+.name{font-weight:700;font-size:16px}.pill{display:inline-block;margin:8px 0;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid}
+.pill.green{color:var(--green);border-color:var(--green)}.pill.grey{color:var(--grey);border-color:var(--grey)}.pill.red{color:var(--red);border-color:var(--red)}
+.green .dot{animation:pulse 1.6s infinite}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--grey)}
+.green .dot{background:var(--green)}.red .dot{background:var(--red)}@keyframes pulse{50%{opacity:.35}}
+.meta{color:var(--mut);font-size:12px;margin-bottom:10px}#msg{margin-top:12px;min-height:20px;font-size:13px}.err{color:var(--red)}.ok{color:var(--green)}
+.lockflag{color:var(--amber);font-weight:700}
+</style></head><body>
+<h1>Hub V2 — Overnight Control Panel</h1>
+<div class="sub">Green = running with a verified heartbeat · Grey = paused / off · Red = running but check-in overdue. Pausing never kills an agent process; it only stops new task claims.</div>
+<div class="bar">
+  <label>Bearer token <input id="tok" type="password" autocomplete="off" placeholder="paste worker token (kept in this tab only)"></label>
+  <button id="save">Use token</button><button id="forget">Forget</button>
+  <span id="auth" class="meta"></span>
+</div>
+<div class="bar">
+  <button id="lock" class="lock">Overnight Mode: …</button>
+  <button id="all" class="all">Resume All</button>
+  <span id="lockinfo" class="meta"></span>
+</div>
+<div id="grid" class="grid"></div>
+<div id="msg"></div>
+<script>
+(function(){
+var NAMES={DOT_CHIEF:'Dot Chief',DOT_TWO:'Dot 2',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Grok'};
+var ORDER=['DOT_CHIEF','DOT_TWO','DOT_THREE','GEMINI','MASTER_GROK'];
+var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
+var S=null, busy=false;
+var $=function(i){return document.getElementById(i)};
+function say(t,c){var m=$('msg');m.textContent=t;m.className=c||''}
+function hdr(){var h={'Content-Type':'application/json'};if(token)h['Authorization']='Bearer '+token;return h}
+function age(s){if(s==null)return 'never';if(s<90)return s+'s ago';return Math.round(s/60)+' min ago'}
+async function load(){
+  try{var r=await fetch('/hub/state',{cache:'no-store'});var j=await r.json();S=j.hub;render()}catch(e){say('Cannot read /hub/state: '+e.message,'err')}
+}
+function render(){
+  if(!S||!S.controls){$('grid').textContent='Hub not connected.';return}
+  var c=S.controls, locked=!!c.overnight_mode, have=!!token;
+  $('auth').textContent=have?'token set (this tab only)':'no token — read-only view';
+  var lb=$('lock');lb.textContent='Overnight Mode: '+(locked?'ON (locked)':'OFF');lb.className='lock'+(locked?' on':'');lb.disabled=!have;
+  $('all').disabled=!have;
+  $('lockinfo').innerHTML='';
+  var li=$('lockinfo');li.textContent=locked?'Per-agent toggles are locked until Overnight Mode is turned off or Resume All is pressed.':'Per-agent toggles are unlocked.';
+  var g=$('grid');g.textContent='';
+  ORDER.forEach(function(a){
+    var v=c.agents[a]; if(!v)return;
+    var d=document.createElement('div');d.className='card '+v.color;
+    var n=document.createElement('div');n.className='name';var dot=document.createElement('span');dot.className='dot';n.appendChild(dot);n.appendChild(document.createTextNode(NAMES[a]||a));d.appendChild(n);
+    var p=document.createElement('div');p.className='pill '+v.color;p.textContent=(v.status||'').toUpperCase();d.appendChild(p);
+    var m=document.createElement('div');m.className='meta';m.textContent='Heartbeat: '+age(v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s)+' · claims '+(v.can_claim_tasks?'enabled':'disabled');d.appendChild(m);
+    var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Run':'Pause';b.disabled=!have||locked||busy;
+    if(locked){b.title='Locked by Overnight Mode'}
+    b.onclick=function(){act('/hub/roles/toggle',{agent:a,paused:!v.paused})};d.appendChild(b);
+    g.appendChild(d);
+  });
+}
+async function act(path,body){
+  busy=true;say('Working…');
+  try{var r=await fetch(path,{method:'POST',headers:hdr(),body:JSON.stringify(body)});var j=await r.json().catch(function(){return{}});
+    if(r.status===401)say('Unauthorized: missing or invalid token.','err');
+    else if(r.status===409)say('Blocked: '+(j.error||'locked'),'err');
+    else if(!r.ok)say('Error '+r.status+': '+(j.error||''),'err');
+    else say('Done.','ok');
+  }catch(e){say('Request failed: '+e.message,'err')}
+  busy=false;await load();
+}
+$('save').onclick=function(){token=$('tok').value.trim();$('tok').value='';try{sessionStorage.setItem('hubtok',token)}catch(e){}render()};
+$('forget').onclick=function(){token='';try{sessionStorage.removeItem('hubtok')}catch(e){}render()};
+$('lock').onclick=function(){act('/hub/roles/overnight',{overnight_mode:!(S&&S.controls&&S.controls.overnight_mode)})};
+$('all').onclick=function(){act('/hub/roles/resume-all',{})};
+load();setInterval(load,10000);
+})();
+<\/script></body></html>

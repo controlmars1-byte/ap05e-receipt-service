@@ -38,3 +38,17 @@ Without `DATABASE_URL` the hub routes return 503 and `GET /hub/state` reports `d
 
 Tests: `npm test` (receipts) and `TEST_DATABASE_URL=postgres://... npm run test:hub` (disposable DB only).
 Restart safety: for `RESUME_WINDOW_MS` (default 10 min) after start, an authenticated heartbeat for an unknown run re-attaches (`resumed:true`) instead of 409.
+
+## Run/Pause controls, Overnight Mode, Resume All (Hub V2)
+
+Controlled agents: DOT_CHIEF, DOT_TWO, DOT_THREE, GEMINI, MASTER_GROK (default: all active, overnight off).
+State lives in the existing hub_role_controls table (rows 'agent_run:<AGENT>' and 'overnight_mode'), so it survives Render redeploys. No schema change.
+
+- GET /hub/roles and GET /hub/state expose overnight_mode plus per-agent paused, run_state, status (active|paused|overdue|offline), color (green|grey|red), can_claim_tasks.
+- All writes need the same server-side worker bearer token as every other Hub V2 POST (401 otherwise):
+  POST /hub/roles/toggle {agent, paused?|run_state?}, /hub/roles/pause, /hub/roles/resume {agent}, /hub/roles/overnight {overnight_mode: bool}, /hub/roles/resume-all,
+  or POST /hub/roles {action: pause|resume|toggle|overnight|resume_all, ...}. Legacy POST /hub/roles {role_key, holder} is unchanged (reserved keys rejected).
+- Overnight Mode ON locks per-agent changes: they return 409 LOCKED until overnight is turned off or Resume All is called.
+- Pausing never kills a process or stops heartbeats: a paused agent's POST /hub/claim returns 409 PAUSED (can_claim_tasks=false) and its card shows grey.
+  Workers that claim tasks should check can_claim_tasks on its /hub/state agent entry (or just handle the 409 PAUSED).
+- Dashboard: GET /hub/dashboard (also /hub/ui, /hub/overnight). Static page, no secrets; the operator pastes a token that stays in sessionStorage only.

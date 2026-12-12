@@ -276,6 +276,126 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     assert.strictEqual(await events('RUN_BOTS_UPDATED'), 1); assert.strictEqual(await events('ROLE_CONTROL_UPDATED'), 1);
   });
 
+
+  // ===== Run/Pause toggles, Overnight Mode lock, Resume All =====
+  const FIVE = ['DOT_CHIEF', 'DOT_TWO', 'DOT_THREE', 'GEMINI', 'MASTER_GROK'];
+  const agentOf = (j, a) => j.hub.agents.find(x => x.agent === a);
+  const beatAll = async () => { hub._hbMemo.clear(); for (const a of FIVE) { await q('DELETE FROM hub_heartbeats WHERE agent=$1', [a]); assert.strictEqual((await call('POST', '/hub/heartbeat', a, {}))[0], 200); } };
+
+  await test('CTL: defaults — all 5 agents active/green/can_claim, overnight off, exposed in /hub/roles AND /hub/state; legacy role rows unchanged', async () => {
+    await beatAll();
+    let [c, j] = await call('GET', '/hub/state'); assert.strictEqual(c, 200);
+    assert.strictEqual(j.hub.overnight_mode, false); assert.strictEqual(j.hub.controls.overnight_mode, false);
+    for (const a of FIVE) { const x = agentOf(j, a); assert.deepStrictEqual([x.paused, x.run_state, x.status, x.color, x.can_claim_tasks], [false, 'active', 'active', 'green', true], a); assert.strictEqual(x.controllable, true); assert.strictEqual(x.heartbeat, 'green', 'legacy heartbeat key preserved'); }
+    assert.strictEqual(agentOf(j, 'ASTRA').controllable, false);
+    assert.ok(!j.hub.roles.some(r => r.role_key === 'overnight_mode' || r.role_key.startsWith('agent_run:')), 'control rows hidden from legacy roles list');
+    [c, j] = await call('GET', '/hub/roles'); assert.strictEqual(c, 200); assert.strictEqual(j.overnight_mode, false);
+    assert.deepStrictEqual(j.control_agents, FIVE); assert.strictEqual(j.controls.length, 5);
+    for (const a of FIVE) assert.deepStrictEqual([j.agents[a].run_state, j.agents[a].color, j.agents[a].can_claim_tasks], ['active', 'green', true]);
+  });
+
+  await test('CTL: unauthenticated / invalid-token writes -> 401 on every mutating toggle endpoint (and nothing changes)', async () => {
+    const eps = [['/hub/roles', { action: 'pause', agent: 'DOT_TWO' }], ['/hub/roles/toggle', { agent: 'DOT_TWO' }], ['/hub/roles/pause', { agent: 'DOT_TWO' }], ['/hub/roles/resume', { agent: 'DOT_TWO' }],
+      ['/hub/roles/overnight', { overnight_mode: true }], ['/hub/roles/resume-all', {}]];
+    for (const [p, b] of eps) {
+      assert.strictEqual((await call('POST', p, null, b))[0], 401, p);
+      const r = await fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer wrong-token-0000000000000000' }, body: JSON.stringify(b) });
+      assert.strictEqual(r.status, 401, p + ' wrong token');
+    }
+    const [, j] = await call('GET', '/hub/roles'); assert.strictEqual(j.overnight_mode, false); assert.strictEqual(j.agents.DOT_TWO.paused, false);
+  });
+
+  await test('CTL: pause DOT_TWO -> paused/grey/can_claim false; other 4 stay active/green; heartbeats still accepted while paused; resume -> active/green/true', async () => {
+    let [c, j] = await call('POST', '/hub/roles/toggle', 'MASTER_GROK', { agent: 'DOT_TWO', paused: true }); assert.strictEqual(c, 200, JSON.stringify(j));
+    assert.deepStrictEqual([j.agents.DOT_TWO.paused, j.agents.DOT_TWO.run_state], [true, 'paused']);
+    [c, j] = await call('GET', '/hub/state'); const x = agentOf(j, 'DOT_TWO');
+    assert.deepStrictEqual([x.paused, x.run_state, x.status, x.color, x.can_claim_tasks], [true, 'paused', 'paused', 'grey', false]);
+    for (const a of FIVE.filter(a => a !== 'DOT_TWO')) { const y = agentOf(j, a); assert.deepStrictEqual([y.status, y.color, y.can_claim_tasks], ['active', 'green', true], a); }
+    assert.strictEqual(x.heartbeat, 'green', 'process/heartbeat untouched by pause');
+    [c, j] = await call('GET', '/hub/roles'); assert.deepStrictEqual([j.agents.DOT_TWO.status, j.agents.DOT_TWO.color, j.agents.DOT_TWO.can_claim_tasks], ['paused', 'grey', false]);
+    assert.strictEqual((await call('POST', '/hub/heartbeat', 'DOT_TWO', {}))[0] < 300, true, 'paused agent can still heartbeat');
+    // claim path respects pause
+    assert.strictEqual((await mk('CTL-T1'))[0], 200);
+    let [cc, cj] = await call('POST', '/hub/claim', 'DOT_TWO', { task_id: 'CTL-T1' }); assert.strictEqual(cc, 409); assert.strictEqual(cj.code, 'PAUSED'); assert.strictEqual(cj.can_claim_tasks, false);
+    [cc, cj] = await call('POST', '/hub/claim', 'DOT_TWO', {}); assert.strictEqual(cc, 409); assert.strictEqual(cj.code, 'PAUSED');
+    assert.strictEqual((await call('POST', '/hub/claim', 'DOT_THREE', { task_id: 'CTL-T1' }))[0], 200, 'running agents still claim');
+    [c, j] = await call('POST', '/hub/roles', 'GEMINI', { action: 'resume', agent: 'dot_two' }); assert.strictEqual(c, 200, JSON.stringify(j));
+    [c, j] = await call('GET', '/hub/state'); const z = agentOf(j, 'DOT_TWO');
+    assert.deepStrictEqual([z.paused, z.run_state, z.status, z.color, z.can_claim_tasks], [false, 'active', 'active', 'green', true]);
+    assert.strictEqual((await mk('CTL-T2'))[0], 200); assert.strictEqual((await call('POST', '/hub/claim', 'DOT_TWO', { task_id: 'CTL-T2' }))[0], 200, 'resumed agent claims again');
+  });
+
+  await test('CTL: toggle flips when no paused flag, run_state accepted, validation 400s, unknown agent 400, reserved role_key blocked on legacy POST /hub/roles', async () => {
+    let [c, j] = await call('POST', '/hub/roles/toggle', 'MASTER_GROK', { agent: 'GEMINI' }); assert.strictEqual(c, 200); assert.strictEqual(j.agents.GEMINI.paused, true);
+    [c, j] = await call('POST', '/hub/roles/toggle', 'MASTER_GROK', { agent: 'GEMINI' }); assert.strictEqual(j.agents.GEMINI.paused, false);
+    [c, j] = await call('POST', '/hub/roles/toggle', 'MASTER_GROK', { agent: 'GEMINI', run_state: 'paused' }); assert.strictEqual(j.agents.GEMINI.paused, true);
+    [c, j] = await call('POST', '/hub/roles/toggle', 'MASTER_GROK', { agent: 'GEMINI', run_state: 'active' }); assert.strictEqual(j.agents.GEMINI.paused, false);
+    assert.strictEqual((await call('POST', '/hub/roles/toggle', 'MASTER_GROK', { agent: 'GEMINI', paused: 'yes' }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles/toggle', 'MASTER_GROK', { agent: 'GEMINI', run_state: 'nope' }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles/toggle', 'MASTER_GROK', { agent: 'ASTRA', paused: true }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles/toggle', 'MASTER_GROK', {}))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles/overnight', 'MASTER_GROK', { overnight_mode: 'on' }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles', 'MASTER_GROK', { action: 'bogus' }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles', 'MASTER_GROK', { role_key: 'overnight_mode', holder: 'x' }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles', 'MASTER_GROK', { role_key: 'agent_run:DOT_TWO', holder: 'x' }))[0], 400);
+    assert.strictEqual((await call('POST', '/hub/roles', 'MASTER_GROK', { role_key: 'legacy-ok', holder: 'H' }))[0], 200, 'legacy role writes unchanged');
+  });
+
+  await test('CTL: Overnight Mode ON locks per-agent changes with 409 (all toggle routes), keeps state as-is, leaves reads/heartbeats open; OFF unlocks', async () => {
+    await call('POST', '/hub/roles/pause', 'MASTER_GROK', { agent: 'DOT_TWO' });
+    let [c, j] = await call('POST', '/hub/roles/overnight', 'MASTER_GROK', { overnight_mode: true }); assert.strictEqual(c, 200); assert.strictEqual(j.overnight_mode, true);
+    for (const [p, b] of [['/hub/roles/toggle', { agent: 'DOT_THREE', paused: true }], ['/hub/roles/pause', { agent: 'DOT_THREE' }], ['/hub/roles/resume', { agent: 'DOT_TWO' }], ['/hub/roles', { action: 'toggle', agent: 'DOT_THREE' }]]) {
+      [c, j] = await call('POST', p, 'MASTER_GROK', b); assert.strictEqual(c, 409, p); assert.strictEqual(j.code, 'LOCKED');
+    }
+    [c, j] = await call('GET', '/hub/state'); assert.strictEqual(j.hub.overnight_mode, true);
+    assert.strictEqual(agentOf(j, 'DOT_THREE').paused, false, 'locked state unchanged'); assert.strictEqual(agentOf(j, 'DOT_TWO').paused, true);
+    [c, j] = await call('GET', '/hub/roles'); assert.strictEqual(j.overnight_mode, true); assert.strictEqual(j.locked, true);
+    assert.strictEqual((await call('POST', '/hub/heartbeat', 'DOT_THREE', {}))[0] < 300, true);
+    [c, j] = await call('POST', '/hub/roles/overnight', 'MASTER_GROK', { overnight_mode: true }); assert.strictEqual(c, 200, 'idempotent');
+    [c, j] = await call('POST', '/hub/roles/overnight', 'MASTER_GROK', { overnight_mode: false }); assert.strictEqual(c, 200); assert.strictEqual(j.overnight_mode, false);
+    [c, j] = await call('POST', '/hub/roles/pause', 'MASTER_GROK', { agent: 'DOT_THREE' }); assert.strictEqual(c, 200);
+    await call('POST', '/hub/roles/resume', 'MASTER_GROK', { agent: 'DOT_THREE' });
+  });
+
+  await test('CTL: Resume All unlocks overnight mode and resumes all 5 agents (works while locked); persists across hub re-initialisation (DB reload)', async () => {
+    for (const a of ['DOT_TWO', 'GEMINI']) await call('POST', '/hub/roles/pause', 'MASTER_GROK', { agent: a });
+    await call('POST', '/hub/roles/overnight', 'MASTER_GROK', { overnight_mode: true });
+    // persistence: reload the whole pool, state must be identical (paused + locked)
+    await hub.close(); const st2 = await hub.init(DB); assert.ok(st2.connected);
+    let [c, j] = await call('GET', '/hub/state'); assert.strictEqual(j.hub.overnight_mode, true);
+    assert.deepStrictEqual(FIVE.map(a => agentOf(j, a).paused), [false, true, false, true, false]);
+    assert.strictEqual((await call('POST', '/hub/roles/pause', 'MASTER_GROK', { agent: 'DOT_CHIEF' }))[0], 409, 'lock survives reload');
+    await beatAll();
+    [c, j] = await call('POST', '/hub/roles/resume-all', 'MASTER_GROK', {}); assert.strictEqual(c, 200); assert.strictEqual(j.overnight_mode, false);
+    for (const a of FIVE) assert.strictEqual(j.agents[a].paused, false);
+    [c, j] = await call('GET', '/hub/state'); assert.strictEqual(j.hub.overnight_mode, false);
+    for (const a of FIVE) { const x = agentOf(j, a); assert.deepStrictEqual([x.run_state, x.status, x.color, x.can_claim_tasks], ['active', 'active', 'green', true], a); }
+    [c, j] = await call('POST', '/hub/roles', 'DOT_CHIEF', { action: 'resume_all' }); assert.strictEqual(c, 200, 'action form works too');
+    await hub.close(); await hub.init(DB);
+    [c, j] = await call('GET', '/hub/roles'); assert.strictEqual(j.overnight_mode, false); assert.ok(FIVE.every(a => j.agents[a].run_state === 'active'));
+  });
+
+  await test('CTL: concurrent toggles vs overnight lock never slip through (serialised on the overnight row)', async () => {
+    const rs = await Promise.all([call('POST', '/hub/roles/pause', 'MASTER_GROK', { agent: 'DOT_CHIEF' }), call('POST', '/hub/roles/overnight', 'MASTER_GROK', { overnight_mode: true }),
+      call('POST', '/hub/roles/pause', 'MASTER_GROK', { agent: 'GEMINI' }), call('POST', '/hub/roles/pause', 'MASTER_GROK', { agent: 'DOT_THREE' })]);
+    assert.ok(rs.every(r => [200, 409].includes(r[0])), JSON.stringify(rs.map(r => r[0])));
+    const [, j] = await call('GET', '/hub/roles'); assert.strictEqual(j.overnight_mode, true);
+    const okPauses = rs.slice(0, 4).filter((r, i) => i !== 1 && r[0] === 200).length; const paused = FIVE.filter(a => j.agents[a].paused).length;
+    assert.strictEqual(paused, okPauses, 'only writes that returned 200 took effect');
+    assert.strictEqual((await call('POST', '/hub/roles/resume-all', 'MASTER_GROK', {}))[0], 200);
+  });
+
+  await test('CTL: dashboard UI /hub/dashboard returns 200 HTML with no secrets; /hub/state + /hub/reports auth still intact', async () => {
+    for (const p of ['/hub/dashboard', '/hub/ui', '/hub/overnight']) {
+      const r = await fetch(base + p); const body = await r.text();
+      assert.strictEqual(r.status, 200, p); assert.ok(/text\/html/.test(r.headers.get('content-type'))); assert.ok(body.includes('Overnight Control Panel') && body.includes('Resume All'));
+      for (const w of WK) assert.ok(!body.includes(tok(w)), 'no token in html');
+      assert.ok(!/Bearer [A-Za-z0-9_-]{16,}/.test(body), 'no hardcoded bearer');
+    }
+    assert.strictEqual((await fetch(base + '/hub/reports')).status, 401);
+    assert.strictEqual((await call('GET', '/hub/reports', 'MASTER_GROK'))[0], 200);
+  });
+
   server.close(); await hub.close(); await admin.end();
   const failed = results.filter(r => r[0] === 'FAIL').length;
   console.log(`\n${results.length - failed}/${results.length} passed`); process.exit(failed ? 1 : 0);

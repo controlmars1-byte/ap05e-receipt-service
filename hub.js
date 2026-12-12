@@ -97,6 +97,10 @@ const COOLDOWN_SQL = `EXISTS (SELECT 1 FROM hub_cooldowns cd WHERE cd.agent_id =
 async function claim(agent, taskId) {
   return tx(async c => {
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['hub_claim:' + agent]); // serialize this agent's claims (cap race-free)
+    if (CONTROL_AGENTS.includes(agent)) { // Run/Pause control: a paused agent may not take new tasks (heartbeats and finishing own claims stay allowed)
+      const { rows: [pr] } = await c.query('SELECT mode FROM hub_role_controls WHERE role_key = $1', [AGENT_KEY_PREFIX + agent]);
+      if (pr && pr.mode === 'paused') throw new HubError(409, 'PAUSED', 'agent is paused: new task claims are disabled', { can_claim_tasks: false, paused: true });
+    }
     const swept = await sweep(c);
     const { rows: [{ n }] } = await c.query(`SELECT COUNT(*)::int AS n FROM hub_tasks WHERE claimed_by = $1 AND status = 'claimed'`, [agent]);
     if (n >= RULES.MAX_CLAIMS_PER_AGENT) throw new HubError(409, 'CLAIM_CAP', `agent already holds ${n} claims (max ${RULES.MAX_CLAIMS_PER_AGENT})`);
@@ -256,7 +260,7 @@ async function deadLetter() {
 }
 async function state(workers) {
   const swept = await sweepNow();
-  const [tasks, hb, counts, tp, bp, rb, roles, rh] = await Promise.all([
+  const [tasks, hb, counts, tp, bp, rb, roles, rh, ctl] = await Promise.all([
     pool.query(`SELECT task_id, title, task_family, kind, priority, difficulty, status, assigned_to, protected, triage_owner, claimed_by,
         lease_expires_at, attempt_count, completed_by, reviewed_by, points_awarded, updated_at FROM hub_tasks
         WHERE status IN ('open','claimed','completed','dead_letter') ORDER BY priority DESC, created_at LIMIT 200`),
@@ -264,19 +268,25 @@ async function state(workers) {
     pool.query(`SELECT status, COUNT(*)::int AS n FROM hub_tasks GROUP BY status`),
     podium('tasks'), podium('blockers'),
     pool.query('SELECT * FROM hub_run_bots ORDER BY created_at DESC, id DESC LIMIT 1'),
-    pool.query('SELECT * FROM hub_role_controls ORDER BY role_key'),
-    pool.query('SELECT COUNT(*)::int AS n FROM hub_report_history')]);
+    pool.query("SELECT * FROM hub_role_controls WHERE role_key <> 'overnight_mode' AND role_key NOT LIKE 'agent\\_run:%' ORDER BY role_key"),
+    pool.query('SELECT COUNT(*)::int AS n FROM hub_report_history'),
+    readControls(pool)]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r]));
   const agents = workers.map(w => {
     const h = hbBy[w]; const claims = tasks.rows.filter(t => t.status === 'claimed' && t.claimed_by === w).map(t => t.task_id);
     const age = h ? h.age_s : null;
     const light = age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'grey';
+    const cv = controlView(ctl, w, h);
     return { agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
-      assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id) };
+      assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
+      controllable: cv.controllable, paused: cv.paused, run_state: cv.run_state, status: cv.status, color: cv.color, can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s };
   });
   return { counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
     podium: { tasks: tp, blockers: bp }, swept,
-    run_bots: rb.rows[0] || null, roles: roles.rows, report_history_count: rh.rows[0].n };
+    run_bots: rb.rows[0] || null, roles: roles.rows, report_history_count: rh.rows[0].n,
+    overnight_mode: ctl.overnight_mode,
+    controls: { overnight_mode: ctl.overnight_mode, locked: ctl.overnight_mode, control_agents: CONTROL_AGENTS,
+      agents: Object.fromEntries(CONTROL_AGENTS.map(a => [a, agents.find(x => x.agent === a)])) } };
 }
 
 
@@ -318,10 +328,11 @@ async function postRunBots(agent, b) {
   });
 }
 
-async function getRoles() { return (await pool.query('SELECT * FROM hub_role_controls ORDER BY role_key')).rows; }
+async function getRoles() { return (await pool.query("SELECT * FROM hub_role_controls WHERE role_key <> 'overnight_mode' AND role_key NOT LIKE 'agent\\_run:%' ORDER BY role_key")).rows; }
 async function postRole(agent, b) {
   const roleKey = typeof b.role_key === 'string' ? b.role_key.trim() : '';
   if (!roleKey || roleKey.length > 120) throw new HubError(400, 'VALIDATION', 'role_key required (<=120)');
+  if (isReservedRoleKey(roleKey)) throw new HubError(400, 'RESERVED', 'role_key is reserved for run/pause controls; use action pause|resume|toggle|overnight|resume_all');
   const holder = typeof b.holder === 'string' ? b.holder.trim().slice(0, 120) : '';
   if (!holder) throw new HubError(400, 'VALIDATION', 'holder required');
   const expires = optTs(b.expires_at, 'expires_at');
@@ -376,6 +387,118 @@ async function importReports(agent, body) {
   });
 }
 
+// ---- Per-agent Run/Pause, Overnight Mode lock, Resume All ----
+// Persisted in the EXISTING hub_role_controls table (no schema change): one row per controlled agent
+// (role_key 'agent_run:<AGENT>', mode 'active'|'paused') and one row 'overnight_mode' (mode 'on'|'off').
+// Pausing never touches heartbeats/processes: it only (a) rejects new /hub/claim calls and (b) turns the dashboard status grey.
+const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_THREE', 'GEMINI', 'MASTER_GROK']);
+const AGENT_KEY_PREFIX = 'agent_run:';
+const OVERNIGHT_KEY = 'overnight_mode';
+const isReservedRoleKey = k => k === OVERNIGHT_KEY || k.startsWith(AGENT_KEY_PREFIX);
+const normAgent = x => String(x === undefined || x === null ? '' : x).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+
+async function ensureOvernightRow(c) {
+  await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload) VALUES ($1,'system','off','system','{}'::jsonb)
+      ON CONFLICT (role_key) DO NOTHING`, [OVERNIGHT_KEY]);
+}
+async function readControls(q) {
+  const { rows } = await q.query(`SELECT role_key, mode, updated_by, updated_at, payload FROM hub_role_controls
+      WHERE role_key = $1 OR role_key LIKE 'agent\\_run:%'`, [OVERNIGHT_KEY]);
+  const by = Object.fromEntries(rows.map(r => [r.role_key, r]));
+  const on = by[OVERNIGHT_KEY];
+  const agents = {};
+  for (const a of CONTROL_AGENTS) {
+    const r = by[AGENT_KEY_PREFIX + a]; const paused = !!r && r.mode === 'paused';
+    agents[a] = { agent: a, paused, run_state: paused ? 'paused' : 'active', updated_by: r ? r.updated_by : null, updated_at: r ? r.updated_at : null };
+  }
+  return { overnight_mode: !!on && on.mode === 'on', overnight_updated_by: on ? on.updated_by : null, overnight_updated_at: on ? on.updated_at : null, agents };
+}
+// Effective dashboard status per the 3-part rule: paused -> grey; running + verified fresh heartbeat -> green;
+// running + overdue heartbeat -> red; running but never checked in -> grey (offline, never faked green).
+function effectiveStatus(paused, ageS) {
+  if (paused) return { status: 'paused', color: 'grey' };
+  if (ageS === null || ageS === undefined) return { status: 'offline', color: 'grey' };
+  if (ageS <= RULES.GREEN_WITHIN_SECONDS) return { status: 'active', color: 'green' };
+  return { status: 'overdue', color: 'red' };
+}
+function controlView(ctl, agent, hbRow) {
+  const paused = ctl.agents[agent] ? ctl.agents[agent].paused : false;
+  const age = hbRow ? hbRow.age_s : null;
+  return Object.assign({ agent, controllable: CONTROL_AGENTS.includes(agent), paused, run_state: paused ? 'paused' : 'active' },
+    effectiveStatus(paused, age), { can_claim_tasks: !paused, last_heartbeat_age_s: age,
+      updated_by: ctl.agents[agent] ? ctl.agents[agent].updated_by : null, updated_at: ctl.agents[agent] ? ctl.agents[agent].updated_at : null });
+}
+async function getControls() {
+  const [ctl, hb] = await Promise.all([readControls(pool),
+    pool.query('SELECT agent, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats')]);
+  const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r]));
+  const views = CONTROL_AGENTS.map(a => controlView(ctl, a, hbBy[a]));
+  return { overnight_mode: ctl.overnight_mode, overnight_updated_by: ctl.overnight_updated_by, overnight_updated_at: ctl.overnight_updated_at,
+    locked: ctl.overnight_mode, control_agents: CONTROL_AGENTS, agents: Object.fromEntries(views.map(v => [v.agent, v])), list: views };
+}
+const upsertAgentRun = (c, agent, paused, by) => c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload, updated_at)
+    VALUES ($1,$2,$3,$4,$5::jsonb, now())
+    ON CONFLICT (role_key) DO UPDATE SET holder = EXCLUDED.holder, mode = EXCLUDED.mode, updated_by = EXCLUDED.updated_by,
+      payload = EXCLUDED.payload, updated_at = now()`,
+  [AGENT_KEY_PREFIX + agent, agent, paused ? 'paused' : 'active', by, JSON.stringify({ paused: !!paused })]);
+
+// Per-agent pause/resume. paused: true|false|undefined (undefined = flip). Rejected with 409 LOCKED while overnight_mode is on.
+async function setAgentPaused(by, agentRaw, paused) {
+  const agent = normAgent(agentRaw);
+  if (!CONTROL_AGENTS.includes(agent)) throw new HubError(400, 'VALIDATION', 'agent must be one of ' + CONTROL_AGENTS.join(', '));
+  if (paused !== undefined && typeof paused !== 'boolean') throw new HubError(400, 'VALIDATION', 'paused must be boolean');
+  await tx(async c => {
+    await ensureOvernightRow(c);
+    const { rows: [o] } = await c.query('SELECT mode FROM hub_role_controls WHERE role_key = $1 FOR UPDATE', [OVERNIGHT_KEY]);
+    if (o.mode === 'on') throw new HubError(409, 'LOCKED', 'overnight mode is ON: per-agent run/pause is locked (turn overnight mode off or resume all)', { overnight_mode: true });
+    let target = paused;
+    if (target === undefined) { const { rows: [r] } = await c.query('SELECT mode FROM hub_role_controls WHERE role_key = $1', [AGENT_KEY_PREFIX + agent]); target = !(r && r.mode === 'paused'); }
+    await upsertAgentRun(c, agent, target, by);
+    await evSoft(c, 'ROLE_CONTROL_UPDATED', by, { role_key: AGENT_KEY_PREFIX + agent, agent, paused: target });
+  });
+  return getControls();
+}
+async function setOvernight(by, on) {
+  if (typeof on !== 'boolean') throw new HubError(400, 'VALIDATION', 'overnight_mode must be boolean');
+  await tx(async c => {
+    await ensureOvernightRow(c);
+    await c.query('SELECT 1 FROM hub_role_controls WHERE role_key = $1 FOR UPDATE', [OVERNIGHT_KEY]);
+    const snap = await readControls(c);
+    await c.query(`UPDATE hub_role_controls SET holder = $2, mode = $3, updated_by = $2, payload = $4::jsonb, updated_at = now() WHERE role_key = $1`,
+      [OVERNIGHT_KEY, by, on ? 'on' : 'off', JSON.stringify(on ? { locked_state: Object.fromEntries(CONTROL_AGENTS.map(a => [a, snap.agents[a].run_state])) } : {})]);
+    await evSoft(c, 'ROLE_CONTROL_UPDATED', by, { role_key: OVERNIGHT_KEY, overnight_mode: on });
+  });
+  return getControls();
+}
+async function resumeAll(by) {
+  await tx(async c => {
+    await ensureOvernightRow(c);
+    await c.query('SELECT 1 FROM hub_role_controls WHERE role_key = $1 FOR UPDATE', [OVERNIGHT_KEY]);
+    await c.query(`UPDATE hub_role_controls SET holder = $2, mode = 'off', updated_by = $2, payload = '{}'::jsonb, updated_at = now() WHERE role_key = $1`, [OVERNIGHT_KEY, by]);
+    for (const a of CONTROL_AGENTS) await upsertAgentRun(c, a, false, by);
+    await evSoft(c, 'ROLE_CONTROL_UPDATED', by, { action: 'resume_all', overnight_mode: false, agents: CONTROL_AGENTS });
+  });
+  return getControls();
+}
+// POST /hub/roles {action:...} dispatcher shared with the dedicated /hub/roles/* endpoints.
+async function controlAction(by, action, b) {
+  switch (action) {
+    case 'pause': return setAgentPaused(by, b.agent, true);
+    case 'resume': case 'run': return setAgentPaused(by, b.agent, false);
+    case 'toggle': {
+      if (b.run_state !== undefined) {
+        if (!['active', 'run', 'paused'].includes(b.run_state)) throw new HubError(400, 'VALIDATION', 'run_state must be active|paused');
+        if (b.paused !== undefined && b.paused !== (b.run_state === 'paused')) throw new HubError(400, 'VALIDATION', 'paused and run_state disagree');
+        return setAgentPaused(by, b.agent, b.run_state === 'paused');
+      }
+      return setAgentPaused(by, b.agent, b.paused);
+    }
+    case 'overnight': return setOvernight(by, b.overnight_mode !== undefined ? b.overnight_mode : b.enabled);
+    case 'resume_all': case 'resume-all': return resumeAll(by);
+    default: throw new HubError(400, 'VALIDATION', 'action must be pause|resume|toggle|overnight|resume_all');
+  }
+}
+
 // ---- HTTP ----
 function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
   const need = (res) => { if (!pool || !dbState.connected) { send(res, 503, { ok: false, error: 'hub postgres not connected', db: publicDb() }, CORS); return false; } return true; };
@@ -395,13 +518,20 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         if (!need(res)) return true;
         return send(res, 200, { ok: true, triage_owner: TRIAGE_OWNER, tasks: await deadLetter() }, CORS), true;
       }
+      if (req.method === 'GET' && (p === '/hub/dashboard' || p === '/hub/ui' || p === '/hub/overnight')) {
+        // Static Overnight Control Panel. Contains NO secrets: the bearer token is typed by the operator and kept in sessionStorage only.
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+          'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'" });
+        return res.end(fs.readFileSync(path.join(__dirname, 'dashboard.html'))), true;
+      }
       if (req.method === 'GET' && p === '/hub/run-bots') {
         if (!need(res)) return true;
         return send(res, 200, Object.assign({ ok: true }, await getRunBots()), CORS), true;
       }
       if (req.method === 'GET' && p === '/hub/roles') {
         if (!need(res)) return true;
-        return send(res, 200, { ok: true, roles: await getRoles() }, CORS), true;
+        const [roles, controls] = await Promise.all([getRoles(), getControls()]);
+        return send(res, 200, { ok: true, roles, overnight_mode: controls.overnight_mode, locked: controls.locked, control_agents: CONTROL_AGENTS, agents: controls.agents, controls: controls.list }, CORS), true;
       }
       if (req.method === 'GET' && p === '/hub/reports') {
         // Report history is private: same server-side worker bearer tokens (TOKEN_*) as POST /hub/reports/import.
@@ -422,6 +552,8 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         return send(res, 200, Object.assign({ ok: true, agent }, await importReports(agent, imp)), CORS), true;
       }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
+      const CTL = { '/hub/roles/toggle': 'toggle', '/hub/roles/pause': 'pause', '/hub/roles/resume': 'resume', '/hub/roles/overnight': 'overnight', '/hub/roles/resume-all': 'resume_all' };
+      if (CTL[p]) return send(res, 200, Object.assign({ ok: true, agent, action: CTL[p] }, await controlAction(agent, CTL[p], b)), CORS), true;
       const tid = typeof b.task_id === 'string' ? b.task_id.trim() : '';
       let out;
       switch (p) {
@@ -436,7 +568,9 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
           return send(res, out.persisted ? 200 : 202, Object.assign({ ok: true, agent }, out), CORS), true;
         }
         case '/hub/run-bots': return send(res, 200, { ok: true, agent, run_bots: await postRunBots(agent, b) }, CORS), true;
-        case '/hub/roles': return send(res, 200, { ok: true, agent, role: await postRole(agent, b) }, CORS), true;
+        case '/hub/roles':
+          if (b.action !== undefined) return send(res, 200, Object.assign({ ok: true, agent, action: String(b.action) }, await controlAction(agent, String(b.action), b)), CORS), true;
+          return send(res, 200, { ok: true, agent, role: await postRole(agent, b) }, CORS), true;
         case '/hub/tasks': if (!CHIEFS.includes(agent)) throw new HubError(403, 'FORBIDDEN', 'only MASTER_GROK or DOT_CHIEF can create tasks'); out = await createTask(agent, b); break;
         case '/hub/requeue': if (!CHIEFS.includes(agent)) throw new HubError(403, 'FORBIDDEN', 'only DOT_CHIEF or MASTER_GROK can requeue'); if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await requeue(agent, tid); break;
         default: return send(res, 404, { ok: false, error: 'not found' }), true;
@@ -452,4 +586,4 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
 }
 function publicDb() { return { configured: dbState.configured, connected: dbState.connected, migrated: dbState.migrated, error: dbState.error }; }
 
-module.exports = { RULES, init, close, migrate, makeRouter, claim, complete, fail, review, heartbeat, createTask, requeue, sweepNow, podium, deadLetter, state, publicDb, _hbMemo: hbMemo, _pool: () => pool };
+module.exports = { RULES, CONTROL_AGENTS, getControls, init, close, migrate, makeRouter, claim, complete, fail, review, heartbeat, createTask, requeue, sweepNow, podium, deadLetter, state, publicDb, _hbMemo: hbMemo, _pool: () => pool };

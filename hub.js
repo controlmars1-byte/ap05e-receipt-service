@@ -601,7 +601,7 @@ async function controlAction(by, action, b) {
 
 // ---- HTTP ----
 
-// Master Chief direct-ask log (Tiffany's direct asks only), slots 1-20.
+// Master Chief direct-ask log (Tiffany's direct asks only), slots 1-10.
 const COS_SEED = [
   [1, 'Restyle Master Chief panel + add 20 numbered Tiffany direct-ask boxes (10 per side)'],
   [2, 'Add Chief Grok tab between Astra and Master Chief'],
@@ -609,10 +609,10 @@ const COS_SEED = [
 async function listCosAsks() {
   for (const [slot, ask] of COS_SEED) await pool.query('INSERT INTO hub_cos_asks (slot, ask) VALUES ($1, $2) ON CONFLICT (slot) DO NOTHING', [slot, ask]);
   const { rows } = await pool.query('SELECT slot, ask, asked_by, created_at FROM hub_cos_asks ORDER BY slot');
-  const asks = rows.map(r => ({ slot: r.slot, ask: r.ask, asked_by: r.asked_by, created_at: new Date(r.created_at).toISOString(), melbourne: new Date(r.created_at).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour12: true }) }));
+  const asks = rows.filter(r => r.slot >= 1 && r.slot <= 10).map(r => ({ slot: r.slot, ask: r.ask, asked_by: r.asked_by, created_at: new Date(r.created_at).toISOString(), melbourne: new Date(r.created_at).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour12: true }) }));
   const used = new Set(asks.map(a => a.slot));
-  let next = null; for (let i = 1; i <= 20; i++) if (!used.has(i)) { next = i; break; }
-  return { asks, count: asks.length, capacity: 20, next_slot: next };
+  let next = null; for (let i = 1; i <= 10; i++) if (!used.has(i)) { next = i; break; }
+  return { asks, count: asks.length, capacity: 10, next_slot: next };
 }
 async function addCosAsk(agent, b) {
   const ask = typeof b.ask === 'string' ? b.ask.trim() : '';
@@ -623,9 +623,9 @@ async function addCosAsk(agent, b) {
     const { rows } = await c.query('SELECT slot FROM hub_cos_asks');
     const used = new Set(rows.map(r => r.slot));
     let slot = null;
-    if (b.slot !== undefined && b.slot !== null) { slot = Number(b.slot); if (!Number.isInteger(slot) || slot < 1 || slot > 20) throw new HubError(400, 'VALIDATION', 'slot must be 1-20'); }
-    else { for (let i = 1; i <= 20; i++) if (!used.has(i)) { slot = i; break; } }
-    if (slot === null) throw new HubError(409, 'FULL', 'all 20 direct-ask boxes are filled');
+    if (b.slot !== undefined && b.slot !== null) { slot = Number(b.slot); if (!Number.isInteger(slot) || slot < 1 || slot > 10) throw new HubError(400, 'VALIDATION', 'slot must be 1-10'); }
+    else { for (let i = 1; i <= 10; i++) if (!used.has(i)) { slot = i; break; } }
+    if (slot === null) throw new HubError(409, 'FULL', 'all 10 direct-ask boxes are filled');
     const up = await c.query('INSERT INTO hub_cos_asks (slot, ask, asked_by) VALUES ($1, $2, $3) ON CONFLICT (slot) DO UPDATE SET ask = EXCLUDED.ask, asked_by = EXCLUDED.asked_by, created_at = now() RETURNING slot, ask, created_at', [slot, ask, typeof b.asked_by === 'string' && b.asked_by.trim() ? b.asked_by.trim().slice(0, 60) : 'Tiffany']);
     return { logged_by: agent, entry: up.rows[0] };
   });
@@ -641,17 +641,23 @@ const HOOK_LANES = Object.freeze([
   { lane: 5, agent: 'GEMINI', lane_name: 'Gemini' },
   { lane: 6, agent: 'MASTER_GROK', lane_name: 'Master Bot' },
   { lane: 7, agent: 'GROK_BUILD', lane_name: 'Grok 4.7 Build' },
-  { lane: 8, agent: 'GROK_AGENT_3', lane_name: 'Claude' },
+  { lane: 8, agent: 'GROK_AGENT_3', lane_name: 'Dot 1' },
 ]);
 const hookLaneFor = (agent) => HOOK_LANES.find(l => l.agent === agent) || null;
 const hookLaneFields = (agent) => { const l = hookLaneFor(agent); return { lane: l ? l.lane : null, lane_name: l ? l.lane_name : laneFor(agent), lane_label: l ? ('Lane ' + l.lane + ' (' + l.lane_name + ')') : laneFor(agent) }; };
 async function lastHeartbeatAt(agent) {
   try { const { rows } = await pool.query('SELECT last_persisted_at FROM hub_heartbeats WHERE agent = $1', [agent]); return rows[0] ? new Date(rows[0].last_persisted_at).toISOString() : null; } catch { return null; }
 }
+const hbLastPush = new Map(); // agent -> ms of last heartbeat.received push (throttle: status change or once per 10 min)
+const HB_PUSH_MIN_MS = 10 * 60 * 1000;
 const hbOverdueFlag = new Map(); // agent -> true once heartbeat.overdue emitted for the current overdue episode
 function noteHeartbeatReceived(agent) {
   const l = hookLaneFor(agent); if (!l || !pool || !dbState.connected) return;
+  const wasOverdue = hbOverdueFlag.has(agent);
   hbOverdueFlag.delete(agent); // fresh heartbeat ends any overdue episode
+  const nowMs = Date.now(), lastMs = hbLastPush.get(agent) || 0;
+  if (!wasOverdue && nowMs - lastMs < HB_PUSH_MIN_MS) return; // throttle routine green heartbeats; overdue/recovery stays instant
+  hbLastPush.set(agent, nowMs);
   const nowIso = new Date().toISOString();
   lastHeartbeatAt(agent).then(lb => hooks.fireAsync('heartbeat.received', Object.assign({ agent, status: 'green', last_heartbeat_at: lb || nowIso }, hookLaneFields(agent)), { dedupeKey: 'hbrecv:' + agent + ':' + Math.floor(Date.now() / 15000) }));
 }
@@ -755,9 +761,12 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         if (!need(res)) return true;
         return send(res, 200, { ok: true, triage_owner: TRIAGE_OWNER, tasks: await deadLetter() }, CORS), true;
       }
+      if (req.method === 'GET' && p === '/hub/version') {
+        return send(res, 200, { ok: true, commit: process.env.RENDER_GIT_COMMIT || 'local', ts: new Date().toISOString() }, Object.assign({ 'Cache-Control': 'no-store, no-cache, must-revalidate' }, CORS)), true;
+      }
       if (req.method === 'GET' && (p === '/hub/dashboard' || p === '/hub/ui' || p === '/hub/overnight')) {
         // Static Overnight Control Panel. Contains NO secrets: the bearer token is typed by the operator and kept in sessionStorage only.
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
           'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'" });
         return res.end(fs.readFileSync(path.join(__dirname, 'dashboard.html'))), true;
       }

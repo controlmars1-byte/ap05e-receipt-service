@@ -27,8 +27,8 @@ const CAPABILITIES = {
 // Owner instruction #22: every push payload starts with the canonical "<Agent Name> (lane <N>)" label.
 const CANON_LANES = Object.freeze({
   DOT_CHIEF: [1, 'Astra'], DOT_TWO: [2, 'Dot 2'], DOT_TWO_THREE: [3, 'Dot 2.3'], DOT_THREE: [4, 'Dot 3'],
-  GEMINI: [5, 'Gemini'], MASTER_GROK: [6, 'Master Bot'], GROK_BUILD: [7, 'Grok 4.7 Build'], GROK_AGENT_3: [8, 'Claude'],
-  CLAUDE: [8, 'Claude'], DOT_1: [8, 'Claude'], DOT1: [8, 'Claude'], GROK_AGENT_FREE: [8, 'Claude'], ASTRA: [1, 'Astra'],
+  GEMINI: [5, 'Gemini'], MASTER_GROK: [6, 'Master Bot'], GROK_BUILD: [7, 'Grok 4.7 Build'], GROK_AGENT_3: [8, 'Dot 1'],
+  CLAUDE: [8, 'Dot 1'], DOT_1: [8, 'Dot 1'], DOT1: [8, 'Dot 1'], GROK_AGENT_FREE: [8, 'Dot 1'], ASTRA: [1, 'Astra'],
 });
 const canonLabel = (n, name) => name + ' (lane ' + n + ')';
 function resolveLaneAgent(d) {
@@ -42,7 +42,7 @@ function resolveLaneAgent(d) {
 function withAgentLabel(eventType, data) {
   const d = Object.assign({}, data);
   // scrub legacy slot-8 names everywhere in the payload
-  for (const k of Object.keys(d)) if (typeof d[k] === 'string' && /dot 1\b|grok agent free|grok agent 3/i.test(d[k])) d[k] = d[k].replace(/Dot 1\b/gi, 'Claude').replace(/Grok Agent Free/gi, 'Claude').replace(/Grok Agent 3/gi, 'Claude');
+  for (const k of Object.keys(d)) if (typeof d[k] === 'string' && /claude|grok agent free|grok agent 3/i.test(d[k])) d[k] = d[k].replace(/\bClaude\b/g, 'Dot 1').replace(/Grok Agent Free/gi, 'Dot 1').replace(/Grok Agent 3/gi, 'Dot 1');
   let label;
   const key = resolveLaneAgent(d);
   if (key) label = canonLabel(CANON_LANES[key][0], CANON_LANES[key][1]);

@@ -137,17 +137,17 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   #tab-master-chief.mc-tab-glow:focus-visible{outline:3px solid #4ade80;outline-offset:3px}
   #tab-master-chief.mc-tab-glow.mc-tab-clicked{animation:mcTabClick .9s ease-out}
   @keyframes mcTabClick{0%{box-shadow:0 0 0 0 rgba(74,222,128,.95),0 0 30px 8px rgba(74,222,128,.7)}100%{box-shadow:0 0 0 14px rgba(74,222,128,0),0 0 22px 4px rgba(34,229,196,.55)}}
-  .mc-ask-box{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 2px;border-radius:4px;border:1px solid #334155;background:#0b0e14;color:#64748b;font-size:9px;font-weight:800;line-height:1;cursor:default;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
-  .mc-ask-box.filled{border-color:#22c55e;background:rgba(34,197,94,.22);color:#4ade80;cursor:pointer;box-shadow:0 0 6px rgba(74,222,128,.45)}
-  .mc-ask-box.filled:hover,.mc-ask-box.filled.sel{transform:scale(1.18);border-color:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.8)}
+  .mc-ask-box{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 3px;border-radius:5px;border:2px solid #22e5c4;background:#041a14;color:#e8fff9;font-size:13px;font-weight:800;line-height:1;cursor:default;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+  .mc-ask-box.filled{border-color:#22e5c4;background:#22e5c4;color:#041a14;cursor:pointer;box-shadow:0 0 10px rgba(34,229,196,.85)}
+  .mc-ask-box.filled:hover,.mc-ask-box.filled.sel{transform:scale(1.18);border-color:#e8fff9;box-shadow:0 0 14px rgba(232,255,249,.95)}
 </style></head><body>
 <h1>Black Label Ai — Agent Desk</h1>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs">
+  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief Grok — Master Bot (Lane 6, Panel 6)" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Chief Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Master Bot · Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
   <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2 — Subscriptions &amp; Credits</button>
   <button id="tab-master-grok" type="button" onclick="focusLane('DOT_CHIEF')" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
-  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief Grok — Master Bot (Lane 6, Panel 6)" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Chief Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Master Bot · Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
-  <button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Master Chief</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;gap:3px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;gap:3px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3"></span></button>
+  <button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Master Chief</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;gap:4px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;gap:4px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode (1–8)</button>
 </div>
 <div id="ultra-usage-bar" style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:rgba(56,189,248,.12);border:1px solid #38bdf8;font-size:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
@@ -162,6 +162,14 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center"><strong style="color:#38bdf8">Queue Fill Push Feed</strong><span id="qpf-counts" style="color:#e2e8f0">loading…</span></div>
   <div id="qpf-latest" style="margin-top:3px;color:#fde68a;font-weight:700"></div>
   <div id="qpf-top" style="margin-top:2px;color:#94a3b8"></div>
+</div>
+<div id="overall-progression-bar" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#041a14;border:2px solid #22e5c4;box-shadow:0 0 18px rgba(34,229,196,.45)">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+    <span style="font-size:16px;font-weight:800;color:#e8fff9;letter-spacing:.02em">Overall Progression <span class="meta" style="font-weight:600;color:#86efac">(all 4 milestones + 8 lanes · live)</span></span>
+    <span id="opb-pct" style="font-size:22px;font-weight:800;color:#22e5c4;text-shadow:0 0 10px rgba(34,229,196,.7)">0.0%</span>
+  </div>
+  <div style="height:16px;border-radius:999px;background:#0b1f1a;border:1px solid #22e5c4;overflow:hidden"><div id="opb-fill" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#22e5c4,#4ade80);box-shadow:0 0 14px #22e5c4;transition:width .6s ease"></div></div>
+  <div id="opb-pills" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;font-size:12px;font-weight:700"></div>
 </div>
 
 <div class="bar" style="display:none">
@@ -666,6 +674,7 @@ function render(){
       {num:4,name:'Gambling website',target:'Target: Dec 20',done:false,pct:stGamble.livePct}
     ];
     var mEl=$('rm-milestones');
+    try{ if(window.updateOverallBar) window.updateOverallBar(steps, agMap); }catch(e){}
     if(mEl){
       mEl.innerHTML=steps.map(function(s){
         var fillPct=s.done?100:s.pct;
@@ -773,16 +782,16 @@ load();setInterval(load,2000);
   function build(){
     var L=document.getElementById('mc-ask-left'),R=document.getElementById('mc-ask-right');if(!L||!R)return;
     if(!L.childNodes.length){
-      for(var i=1;i<=20;i++){
+      for(var i=1;i<=10;i++){
         var b=document.createElement('span');b.className='mc-ask-box';b.setAttribute('data-slot',String(i));b.setAttribute('role','button');b.textContent=String(i);
         (function(slot,el){
           el.addEventListener('mouseenter',function(){if(asks[slot])preview(slot);});
           el.addEventListener('click',function(ev){ev.stopPropagation();if(asks[slot])preview(slot);});
         })(i,b);
-        (i<=10?L:R).appendChild(b);
+        (i<=5?L:R).appendChild(b);
       }
     }
-    for(var k=1;k<=20;k++){
+    for(var k=1;k<=10;k++){
       var el=document.querySelector('.mc-ask-box[data-slot="'+k+'"]');if(!el)continue;
       var a=asks[k];
       el.classList.toggle('filled',!!a);
@@ -827,5 +836,15 @@ load();setInterval(load,2000);
   }
   qpf();setInterval(qpf,2000);
 })();
-<\/script>
+</script>
+<script>
+window.updateOverallBar=function(steps,agMap){
+  var f=document.getElementById('opb-fill'),p=document.getElementById('opb-pct'),pl=document.getElementById('opb-pills');if(!f||!p||!pl)return;
+  var msAvg=steps.reduce(function(a,s){return a+Math.max(0,Math.min(100,Number(s.pct||0)));},0)/steps.length;
+  var keys=Object.keys(agMap||{});var laneAvg=keys.length?keys.reduce(function(a,k){return a+Math.max(0,Math.min(100,Number((agMap[k]||{}).progress_pct||0)));},0)/keys.length:0;
+  var tot=Math.min(95,Math.round((msAvg*0.7+laneAvg*0.3)*10)/10); // milestones never auto-complete
+  f.style.width=tot+'%';p.textContent=tot.toFixed(1)+'%';
+  pl.innerHTML=steps.map(function(s){return '<span style="padding:3px 10px;border-radius:999px;border:1px solid #ef4444;background:rgba(127,29,29,.25);color:#fecaca">'+s.num+'. '+s.name+' '+Number(s.pct||0).toFixed(1)+'% · UNFINISHED</span>';}).join('')+'<span style="padding:3px 10px;border-radius:999px;border:1px solid #22e5c4;background:rgba(34,229,196,.12);color:#e8fff9">8 lanes avg '+laneAvg.toFixed(1)+'%</span>';
+};
+</script>
 </body></html>

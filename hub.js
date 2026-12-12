@@ -8,7 +8,7 @@ const path = require('path');
 const RULES = Object.freeze({
   LEASE_SECONDS: 90,          // rule 1
   MAX_CLAIMS_PER_AGENT: 3,    // rule 2
-  HEARTBEAT_WINDOW_SECONDS: 60, // rule 4
+  HEARTBEAT_WINDOW_SECONDS: 15, // rule 4 (aligned to 20s live heartbeat loop)
   DEAD_LETTER_ATTEMPTS: 3,    // rule 5
   COOLDOWN_MINUTES: 10,       // rule 6
   GREEN_WITHIN_SECONDS: 120,  // rule 9: green only on a real authenticated heartbeat this recent

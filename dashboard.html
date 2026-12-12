@@ -64,6 +64,15 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   .spark-wrap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px;padding:4px 6px;background:#0b0e14;border:1px solid #1e293b;border-radius:6px}
   .spark-lbl{font-size:10px;color:#94a3b8;white-space:nowrap}
   .spark-svg{width:110px;height:20px;display:block}
+
+  .top-num{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;min-width:36px;padding:5px 8px;border-radius:8px;font-weight:800;border:2px solid transparent;cursor:pointer;transition:transform .12s,box-shadow .12s}
+  .top-num.big{min-width:48px;padding:7px 11px;font-size:17px}
+  .top-num .tn-num{font-size:1em;font-weight:900}
+  .top-num .tn-lbl{font-size:10px;font-weight:800;letter-spacing:.04em;margin-top:2px;text-transform:uppercase}
+  .top-num.big .tn-lbl{font-size:11px}
+  .top-num.on{background:#14532d;border-color:#22c55e;color:#bbf7d0;box-shadow:0 0 10px rgba(34,197,94,.45)}
+  .top-num.off{background:#7f1d1d;border-color:#ef4444;color:#fecaca;box-shadow:0 0 8px rgba(239,68,68,.35)}
+  .card.green .active-task,.card.custom-glow .active-task{font-size:20px!important;font-weight:800!important;color:#4ade80!important;text-shadow:0 0 12px rgba(74,222,128,.55);border-color:rgba(74,222,128,.55)!important;background:rgba(20,83,45,.28)!important}
 </style></head><body>
 <div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 6) &amp; Claude (Card 8). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
@@ -261,11 +270,13 @@ function render(){
     var sl=document.createElement('span');sl.className='top-ctl-label';sl.textContent='Sleep/Wake:';tst.appendChild(sl);
     ORDER.forEach(function(a,idx){
       var v=c.agents[a]; if(!v)return;
-      var num=idx+1, asleep=!!v.sleeping;
-      var tcol=v.color||(asleep?'grey':'green');var tb=document.createElement('button');tb.type='button';tb.className='top-num '+tcol;
-      tb.textContent=String(num);tb.title=num+' = '+(NAMES[a]||a)+' ('+(asleep?'SLEEPING — click to wake & resume':'AWAKE — click to sleep & snapshot')+')';
+      var num=idx+1, isOff=!!(v.sleeping||v.paused);
+      var tb=document.createElement('button');tb.type='button';
+      tb.className='top-num'+(num<=5?' big':'')+(isOff?' off':' on');
+      tb.innerHTML='<span class="tn-num">'+num+'</span><span class="tn-lbl">'+(isOff?'OFF':'ON')+'</span>';
+      tb.title=num+' = '+(NAMES[a]||a)+' ('+(isOff?'OFF / SLEEPING — click to turn ON':'ON / AWAKE — click to turn OFF')+')';
       tb.disabled=!have||busy;
-      tb.onclick=function(){act(asleep?'/hub/wake':'/hub/sleep',{agent:a})};
+      tb.onclick=function(){act(isOff?'/hub/wake':'/hub/sleep',{agent:a})};
       tst.appendChild(tb);
     });
   }

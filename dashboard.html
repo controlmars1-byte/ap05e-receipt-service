@@ -131,7 +131,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   .agent-icon-btn.off{border-color:#ef4444;background:rgba(239,68,68,.22);color:#fca5a5}
   :fullscreen body,body:fullscreen{overflow-y:auto!important;max-width:100vw!important;padding:14px 20px!important}
   @media (min-width:1600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
-  #tab-master-chief.mc-tab-glow{animation:customGlow 1.8s ease-in-out infinite;transition:transform .15s ease,filter .15s ease,border-color .15s ease;will-change:transform}
+  #tab-master-chief.mc-tab-glow{animation:none;transition:transform .15s ease,filter .15s ease,border-color .15s ease;will-change:transform}
   #tab-master-chief.mc-tab-glow:hover{transform:translateY(-1px) scale(1.03);filter:brightness(1.18);border-color:#4ade80}
   #tab-master-chief.mc-tab-glow:active{transform:translateY(0) scale(.97);filter:brightness(.92)}
   #tab-master-chief.mc-tab-glow:focus-visible{outline:3px solid #4ade80;outline-offset:3px}
@@ -261,6 +261,12 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-selected-chief{padding:7px 9px;border:1px solid #22e5c4;border-radius:8px;color:var(--tx);font-size:15px;font-weight:800;box-shadow:0 0 12px rgba(34,229,196,.24);}
 #grok-chief[data-chief-seat=grok] #grok-selected-chief,#grok-chief:not([data-chief-seat=grok]) #tab-master-chief{display:none!important;}
 #grok-chief #tab-master-chief{width:100%;max-width:100%;min-width:0;white-space:normal;}
+#tab-master-chief[data-chief-online=true],#page-tabs [data-chief-online=true],#grid .card[data-chief-online=true]{animation:customGlow 1.8s ease-in-out infinite!important;}
+#tab-master-chief:not([data-chief-online=true]) #dot-tab-mc{background:#64748b!important;box-shadow:none!important;}
+#page-tabs [data-chief-online=true]{border-color:#4ade80!important;}
+#grid .card[data-chief-panel]:not([data-chief-online=true]) .hb-pulse{display:none;}
+#grid .card[data-chief-panel]:not([data-chief-online=true]) .hb-live{color:var(--mut);}
+@media(prefers-reduced-motion:reduce){#tab-master-chief[data-chief-online=true],#page-tabs [data-chief-online=true],#grid .card[data-chief-online=true]{animation:none!important;outline:1px solid #4ade80;}}
 #grok-chief-asks{border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:8px;min-width:0;}
 #grok-chief-asks h3{margin:0;font-size:12px;}
 #grok-chief #mc-ask-boxes,#astra-direct-tasks #astra-ask-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;}
@@ -651,6 +657,7 @@ var NAMES={DOT_CHIEF:'Astra 6.3',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THR
 var ORDER=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
 var S=null, busy=false, cardHash={}, cardEls={};
+var CHIEF_PANELS={DOT_CHIEF:'ASTRA',DOT_TWO_THREE:'DOT_CHIEF',MASTER_GROK:'MASTER_GROK'};
 var $=function(i){return document.getElementById(i)};
 function say(t,c){var m=$('msg');m.textContent=t;m.className=c||''}
 function hdr(){var h={'Content-Type':'application/json'};if(token)h['Authorization']='Bearer '+token;return h}
@@ -662,11 +669,12 @@ function age(s){if(s==null)return 'never';if(s<90)return s+'s ago';return Math.r
 async function load(){
   try{
     var r=await fetch('/hub/state',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
-    var j=await r.json();S=j.hub;render();
+    var j=await r.json();S=j.hub;
     var agents=S?.controls?.agents;
     var tracked=[...document.querySelectorAll('#grok-signal-backdrop [data-lane]')];
     var complete=tracked.length===8&&tracked.every(function(x){return typeof agents?.[x.dataset.lane]?.clock_state==='string';});
     $('grid').dataset.hubReadAt=complete?String(Date.now()):'';
+    render();
   }catch(e){$('grid').dataset.hubReadAt='';say('Cannot read /hub/state: '+e.message,'err')}
 }
 function render(){
@@ -683,22 +691,26 @@ function render(){
     var v=c.agents[a]; if(!v)return;
     var activeBlkClaim=blks.some(function(t){return t.claimed_by===a && t.status==='claimed';});
     var freshBlkReport=blks.some(function(t){return t.status==='blocked' && t.assigned_to===a;});
-    var hbSec=v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s;
+    var isChief=Object.prototype.hasOwnProperty.call(CHIEF_PANELS,a);
+    var cp=isChief&&S.chief_presence&&S.chief_presence[a];
+    var hbSec=isChief?(cp&&cp.source===CHIEF_PANELS[a]&&Number.isFinite(cp.age_s)&&cp.age_s>=0?cp.age_s:null):(v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s);
+    var chiefOnline=!!(isChief&&cp&&cp.fresh===true&&hbSec!==null&&hbSec<=60);
+    var displayColor=isChief?(chiefOnline?'green':'grey'):v.color;
     var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));
-    var hKey=JSON.stringify([NAMES[a]||a,v.color,v.paused,cs,v.last_clock_at,v.last_clock_action,v.active_task,v.progress_pct,v.progress_label,v.pending_tasks,v.lane_tasks,hbSec,v.can_claim_tasks,v.last_session_usage_pct,activeBlkClaim,freshBlkReport,have,locked,busy]);
-    if(cardEls[a] && cardHash[a]===hKey){return;}
+    var hKey=JSON.stringify([NAMES[a]||a,displayColor,chiefOnline,v.paused,cs,v.last_clock_at,v.last_clock_action,v.active_task,v.progress_pct,v.progress_label,v.pending_tasks,v.lane_tasks,hbSec,v.can_claim_tasks,v.last_session_usage_pct,activeBlkClaim,freshBlkReport,have,locked,busy]);
+    if(cardEls[a] && cardHash[a]===hKey&&cardEls[a].parentNode===g){if(isChief){var sameHb=cardEls[a].querySelector('.hb-age');if(sameHb){sameHb.dataset.base=hbSec==null?'':String(hbSec);sameHb.dataset.at=String(Date.now());}}return;}
     cardHash[a]=hKey;
-    var d=document.createElement('div');d.setAttribute('lang','en');d.setAttribute('data-agent',a);var working=(cs==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+v.color+(activeBlkClaim?' bq-working':'')+((v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');
+    var d=document.createElement('div');d.setAttribute('lang','en');d.setAttribute('data-agent',a);var working=(cs==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+displayColor+(activeBlkClaim?' bq-working':'')+(!isChief&&(v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');if(isChief){d.dataset.chiefPanel=CHIEF_PANELS[a];d.dataset.chiefOnline=String(chiefOnline);}
     var n=document.createElement('div');n.className='name';var pIdx=ORDER.indexOf(a)+1;var isLaneOff=!!(v.sleeping||v.paused);var ic=document.createElement('button');ic.type='button';ic.className='agent-icon-btn'+(isLaneOff?' off':'');ic.textContent=String(pIdx);ic.title='Click icon to toggle Panel '+pIdx+' ('+(NAMES[a]||a)+') '+(isLaneOff?'ON (green)':'OFF (red)');ic.onclick=function(ev){ev.stopPropagation();if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isLaneOff?'/hub/wake':'/hub/sleep',{agent:a});};n.appendChild(ic);n.appendChild(document.createTextNode('Panel '+pIdx+' · '+(NAMES[a]||a)));
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
-    var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
+    var p=document.createElement('div');p.className='pill '+displayColor;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=isChief?(chiefOnline?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED'):cs+stamp;d.appendChild(p);
     var roleNote=a==='DOT_CHIEF'?'Lane 1 — Astra 6.3 (Meshy Lead · Master Bot covers when offline)':(a==='GROK_AGENT_3'||a==='DOT_TWO'||a==='DOT_TWO_THREE'||a==='DOT_THREE'?'Reports to Astra 6.3 (Lane 1)':'');
     if(roleNote){var rn=document.createElement('div');rn.className='meta';rn.style.cssText='margin:2px 0 4px;font-weight:700;color:#38bdf8';rn.textContent=roleNote;d.appendChild(rn);}
     var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>'+(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
     var spPts=(function(){var base=cs==='CLOCKED ON'?[2,3,4,5,6,Math.max(3,Math.round(pct/14))]:(pct>=100?[3,5,7,8,9,10]:[1,1,1,0,0,0]);var pts=base.map(function(val,i){return (i*21)+','+(18-Math.min(16,val*1.6));}).join(' ');var scol=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#64748b'));return '<div class="spark-wrap"><span class="spark-lbl">1h throughput</span><svg class="spark-svg" viewBox="0 0 110 20" preserveAspectRatio="none"><polyline fill="none" stroke="'+scol+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg></div>';})();var spEl=document.createElement('div');spEl.innerHTML=spPts;d.appendChild(spEl.firstChild);
     var pt=Array.isArray(v.lane_tasks)?v.lane_tasks.filter(function(t){return !t.lane_agent||t.lane_agent===a}):(v.pending_tasks||[]);if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}
-    var m=document.createElement('div');m.className='meta';m.innerHTML=(cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null?'':hbSec)+'" data-at="'+Date.now()+'">'+age(hbSec)+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
+    var m=document.createElement('div');m.className='meta';m.innerHTML=(isChief||cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null?'':hbSec)+'" data-at="'+Date.now()+'">'+age(hbSec)+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
     if(a==='GROK_AGENT_3'){var lk=document.createElement('a');lk.className='lane-link-chip';lk.href='https://ap05e-receipt-service.onrender.com/hub/dashboard';lk.target='_blank';lk.rel='noopener';lk.textContent='Assigned Dashboard: Hub V2 Live ↗';d.appendChild(lk);}
     var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||busy;
     b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};d.appendChild(b);
@@ -1169,7 +1181,10 @@ window.updateOverallBar=function(steps,agMap){
       const at=Number(hb?.dataset.at);
       const age=Number(reported)+(Date.now()-at)/1000;
       const fresh=reported!=null&&reported!==''&&Number.isFinite(age)&&age>=0&&age<=60;
-      const on=fresh&&card.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON');
+      const readAt=Number(grid.dataset.hubReadAt); const readFresh=readAt>0&&Date.now()-readAt>=0&&Date.now()-readAt<=8000;
+      const chief=!!card?.dataset.chiefPanel;
+      const on=readFresh&&fresh&&(chief?true:card.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON'));
+      if(chief){card.dataset.chiefOnline=String(!!on);card.classList.toggle('green',!!on);card.classList.toggle('grey',!on);const pill=card.querySelector('.pill');if(pill){pill.classList.toggle('green',!!on);pill.classList.toggle('grey',!on);pill.textContent=on?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED';}const seat={ASTRA:'astra',DOT_CHIEF:'dot',MASTER_GROK:'grok'}[card.dataset.chiefPanel];const btn=document.querySelector('#page-tabs [data-chief-seat="'+seat+'"]');if(btn)btn.dataset.chiefOnline=String(!!on);if(seat==='grok'){const mb=document.getElementById('tab-master-chief');if(mb)mb.dataset.chiefOnline=String(!!on);}}
       const hasTask=!!card?.querySelector('.active-task')?.textContent.trim();
       arc.classList.toggle('signal-live',!!on);
       const emblem=card?.querySelector('.grok-classic-agent-icon');

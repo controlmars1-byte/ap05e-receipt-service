@@ -1,4 +1,5 @@
 const hooks = require('./hooks');
+const { presence: chiefPresence } = require('./chiefPresence');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
 const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
 'use strict';
@@ -317,7 +318,7 @@ async function state(workers) {
       controllable: cv.controllable, paused: cv.paused, sleeping: cv.sleeping, sleep_snapshot: cv.sleep_snapshot, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.clock_state, can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...progressFields(w, prg), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) }, blockedAgents);
   });
   const blockQueueCount = bq.rows[0].n;
-  return { counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
+  return { chief_presence: chiefPresence.snapshot(), counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
     clock_events: clkEvents, block_queue_count: blockQueueCount, block_queue_max: BLOCK_QUEUE_MAX, block_queue_overflow: blockQueueCount >= BLOCK_QUEUE_MAX,
     podium: { tasks: tp, blockers: bp }, swept,
     run_bots: rb.rows[0] || null, roles: roles.rows, report_history_count: rh.rows[0].n,
@@ -1005,7 +1006,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
           hbMemo.set(a, { lastPersistedMs: Date.now(), pings: 1 });
         }
         const written = await flushHeartbeatBatch();
-        for (const item of list) { const a = normAgent(item && item.agent); if (a) noteHeartbeatReceived(a); }
+        for (const item of list) { const a = normAgent(item && item.agent); if (a) { chiefPresence.accept(agent, a); noteHeartbeatReceived(a); } }
         return send(res, 200, { ok: true, batched: true, written, batch_flush_count: hbBatchFlushCount }, CORS), true;
       }
       if (p === '/hub/sleep' || p === '/hub/wake') {
@@ -1123,6 +1124,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
           return (await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5) RETURNING created_at',
             [target, lane, on ? 'CLOCK ON' : 'CLOCK OFF', usage, note])).rows[0];
         });
+        if (!on) chiefPresence.clear(target);
         if (on) hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
         hooks.fireAsync(on ? 'agent.clocked_on' : 'agent.clocked_off', { lane, agent: target, clock_state: on ? 'CLOCKED ON' : 'CLOCKED OFF', usage_pct: usage, note, by: agent });
         if (on) hbOverdueFlag.delete(target);
@@ -1141,6 +1143,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
           out = await review(agent, tid, b.verdict, b.note); break;
         case '/hub/heartbeat': {
           out = await heartbeat(agent, tid || null);
+          chiefPresence.accept(agent, agent);
           noteHeartbeatReceived(agent);
           return send(res, out.persisted ? 200 : 202, Object.assign({ ok: true, agent }, out), CORS), true;
         }

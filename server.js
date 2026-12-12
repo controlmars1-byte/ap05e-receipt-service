@@ -16,6 +16,7 @@ const EMERGENCY_PREFIX = 'AP-05E';
 const RESUME_WINDOW_MS = parseInt(process.env.RESUME_WINDOW_MS, 10) || 10 * 60 * 1000;
 const STARTED_AT = Date.now();
 const hub = require('./hub');
+const { presence: chiefPresence } = require('./chiefPresence');
 
 const receipts = [];            // newest last
 const runs = new Map();         // key worker|task -> { attempt, run_id, state: 'on'|'off', keys:Set }
@@ -33,7 +34,7 @@ function identify(req) {
   const m = /^Bearer\s+(.+)$/i.exec(h);
   if (!m) return null;
   let found = null;
-  for (const w of WORKERS) { const t = tokenFor(w); if (t && safeEq(m[1].trim(), t)) found = w; }
+  for (const w of WORKERS) { const t = tokenFor(w); if (t && safeEq(m[1].trim(), t)) { if (found) return null; found = w; } }
   return found;
 }
 function normWorker(x) { return String(x || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
@@ -103,6 +104,8 @@ function handleReceipt(res, id, body, forceFast) {
     note: body.note || '', fast_path: fast, accepted_at: new Date().toISOString()
   };
   if (resumed) rec.resumed = true;
+  if (body.action === 'heartbeat') chiefPresence.accept(id, worker);
+  if (body.action === 'clock-off') chiefPresence.clear(worker);
   receipts.push(rec); if (receipts.length > MAX_RECEIPTS) receipts.shift();
   latestByWorker[worker] = { task: rec.task, lane: rec.lane, action: rec.action, receipt_id: rec.receipt_id, accepted_at: rec.accepted_at, fast_path: rec.fast_path };
   return send(res, 200, { ok: true, receipt_id: rec.receipt_id, worker, action: rec.action, task, fast_path: fast, accepted_at: rec.accepted_at, ...(resumed ? { resumed: true } : {}) });

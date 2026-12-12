@@ -405,7 +405,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 <div id="msg"></div>
 
 <div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="grok-selected-chief" aria-live="polite">Chief of Dot</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Chief of Grok</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
-  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
+  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><div id="chief-private-status" class="meta" role="status">Private feed locked</div><button type="button" id="chief-private-unlock">Unlock tasks</button><button type="button" id="chief-private-lock" hidden>Lock tasks</button><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
   <div id="bq-overflow" class="bq-overflow" role="alert"></div>
   <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
@@ -1034,6 +1034,7 @@ load();setInterval(load,2000);
   function esc(x){return String(x==null?'':x);}
   // Fresh start: legacy asks are archived. Each Chief owns a separate empty queue.
   var chiefQueues={dot:{},astra:{},grok:{}};
+  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=20)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
   var asks=chiefQueues.dot;
   function preview(slot){
     var pv=document.getElementById('mc-ask-preview');if(!pv)return;
@@ -1060,6 +1061,9 @@ load();setInterval(load,2000);
       var el=document.querySelector('.mc-ask-box[data-slot="'+k+'"]');if(!el)continue;
       var a=asks[k];
       el.classList.toggle('filled',!!a);
+      el.dataset.directStatus=a?a.display_status:'';
+      el.textContent=k+'. '+(a?a.ask:'—');
+      el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+k));
       el.title=a?('#'+k+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):('#'+k+' · waiting for Tiffany\'s next direct ask');
     }
   }
@@ -1157,12 +1161,13 @@ window.updateOverallBar=function(steps,agMap){
       el.innerHTML='<span class="astra-ask-num" style="flex:0 0 26px;text-align:center;font-weight:800;color:'+(a?'#041a14':'#86efac')+';background:'+(a?'#4ade80':'transparent')+';border:1.5px solid #4ade80;border-radius:5px;padding:1px 0">'+i+'</span>'
         +'<span class="astra-ask-text" style="flex:1;font-weight:600">'+(a?esc(a.ask)+'<span style="display:block;font-size:10px;font-weight:600;color:#86efac;margin-top:2px">'+esc(a.asked_by||'Tiffany')+(a.melbourne?' · '+esc(a.melbourne)+' Melbourne':'')+'</span>':'')+'</span>';
       el.classList.toggle('filled',!!a);
+      el.dataset.directStatus=a?a.display_status:'';
+      el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+i));
     }
     var c=document.getElementById('astra-ask-count');if(c)c.textContent='('+Object.keys(asks).length+' / 20 logged)';
   }
-  window.loadAstraAsks=function(){
-    // Do not pull pre-reset entries back into the new Astra list.
-    asks={};
+  window.loadAstraAsks=function(rows){
+    if(rows)asks=rows;
     build();
   };
   build();window.loadAstraAsks();
@@ -1319,44 +1324,7 @@ window.updateOverallBar=function(steps,agMap){
   choose(savedSeat);
   window.showAstraTasks=function(){showPage(2);document.getElementById('astra-direct-tasks').scrollIntoView({block:'start'});};
   if(location.hash==='#astra')window.showAstraTasks();
-  const astra=document.getElementById('astra-ask-grid');
-  const norm=s=>(s||'').trim().replace(/\s+/g,' ').toLowerCase();
-  function status(agent, rows) {
-    const card=document.querySelector('#grid .card[data-agent="'+agent+'"]');
-    const working=card?.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON');
-    const active=working?norm(card.querySelector('.active-task')?.textContent):'';
-    const next=norm(card?.querySelector('.pending-tasks > div')?.textContent.replace(/^Pending: /,''));
-    let markedActive=false, markedNext=false;
-    for(const [row, value] of rows){
-      const key=norm(value);
-      const state=key&&key===active&&!markedActive?'active':key&&key===next&&key!==active&&!markedNext?'next':'';
-      if(state==='active')markedActive=true;
-      if(state==='next')markedNext=true;
-      if(row.dataset.directStatus!==state)row.dataset.directStatus=state;
-      if(state)row.setAttribute('aria-label',(state==='active'?'Working: ':'Next: ')+value);
-      else row.removeAttribute('aria-label');
-    }
-  }
-  function show() {
-    const mc=[];
-    for(const row of list.querySelectorAll('.mc-ask-box')) {
-      const n=row.dataset.slot;
-      const value=row.classList.contains('filled') ? row.title.replace(/^#\d+ · /,'').replace(/ \([^()]* Melbourne\)$/,'') : '';
-      const text=n+'. '+(value||'—');
-      if(row.textContent!==text)row.textContent=text;
-      mc.push([row,value]);
-    }
-    status('MASTER_GROK',mc);
-    status('DOT_CHIEF',[...astra.querySelectorAll('.astra-ask-box')].map(row=>{
-      const label=row.querySelector('.astra-ask-text');
-      const text=label?.firstChild?.nodeType===3?label.firstChild.textContent:'';
-      return [row,text];
-    }));
-  }
-  new MutationObserver(show).observe(list,{subtree:true,childList:true,attributes:true,attributeFilter:['class','title']});
-  new MutationObserver(show).observe(astra,{subtree:true,childList:true});
-  new MutationObserver(show).observe(document.getElementById('grid'),{childList:true});
-  show();
+  // Private task colors come only from explicit saved request statuses, never lane text matching.
 })();
 </script><script id="grok-queue-pages">
 (() => {
@@ -1426,5 +1394,38 @@ window.updateOverallBar=function(steps,agMap){
     show();
   });
   new MutationObserver(function(){if(active)show();}).observe(title,{attributes:true,attributeFilter:['data-hub-status']});
+})();
+</script><script id="chief-private-task-feed">
+(function(){
+ const status=document.getElementById('chief-private-status');
+ const unlock=document.getElementById('chief-private-unlock');
+ const lock=document.getElementById('chief-private-lock');
+ let key='',generation=0,controller=null;
+ function clear(message){generation++;if(controller)controller.abort();controller=null;key='';window.applyChiefTaskSnapshot({dot:[],astra:[],grok:[]});status.textContent=message;lock.hidden=true;unlock.hidden=false;}
+ async function read(path,signal){const r=await fetch(path,{cache:'no-store',headers:{Authorization:'Bearer '+key},signal});if(!r.ok)throw Error(r.status===503?'Private feed not enabled':r.status===401?'Owner authentication failed':'Private feed unavailable');return r.json();}
+ async function run(g){
+   controller=new AbortController();
+   const signal=controller.signal;
+   try{
+     let data=await read('/hub/chief-tasks',signal);
+     while(g===generation){
+       if(!data.ok||!data.queues)throw Error('Invalid private feed response');
+       window.applyChiefTaskSnapshot(data.queues);
+       status.textContent='Private tasks connected';
+       const version=String(data.version);
+       let changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version),signal);
+       while(g===generation&&String(changed.version)===version)changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version),signal);
+       if(g!==generation)return;
+       data=await read('/hub/chief-tasks',signal);
+     }
+   }catch(e){if(g===generation)clear(e.message+' — unlock to reconnect');}
+ }
+ unlock.addEventListener('click',function(){
+   const value=window.prompt('Enter your separate owner-only task access key (not a worker token).');
+   if(!value)return;
+   clear('Authenticating private task feed');key=value.trim();lock.hidden=false;unlock.hidden=true;run(generation);
+ });
+ lock.addEventListener('click',()=>clear('Private feed locked'));
+ window.addEventListener('pagehide',()=>clear('Private feed locked'));
 })();
 </script></body></html>

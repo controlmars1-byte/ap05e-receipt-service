@@ -197,8 +197,9 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-heart-check[aria-pressed=true]{color:#4ade80;border-color:#4ade80;text-shadow:0 0 8px #4ade80;}
 #grok-heart-check:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
 #owner-start-agents{font-size:13px;white-space:nowrap;color:#fbbf24;border-color:#fbbf24;}
-#owner-start-agents[data-state=starting]{color:#fbbf24;opacity:.8;}
-#owner-start-agents[data-state=active]{color:#4ade80;border-color:#4ade80;}
+#owner-start-agents[data-state=off]{color:#fbbf24;border-color:#fbbf24;}
+#owner-start-agents[data-state=busy]{color:#fbbf24;opacity:.8;}
+#owner-start-agents[data-state=on]{color:#4ade80;border-color:#4ade80;box-shadow:0 0 8px rgba(74,222,128,.55);}
 #owner-start-agents[data-state=error]{color:#f87171;border-color:#f87171;}
 .grok-heart-result{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 
@@ -394,7 +395,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
 <button id="all" class="all">Resume All</button>
-  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Heartbeat check" aria-pressed="false" title="Heartbeat check off"><span aria-hidden="true">♥</span></button><span id="grok-heart-result" role="status" class="grok-heart-result"></span><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button></div>
+  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Heartbeat check" aria-pressed="false" title="Heartbeat check off"><span aria-hidden="true">♥</span></button><span id="grok-heart-result" role="status" class="grok-heart-result"></span><button type="button" id="owner-start-agents" class="fs-btn" aria-label="On" aria-pressed="false" title="On" data-state="off">On</button></div>
   </div>
 <div id="page-1-wrap">
 <div class="bar" style="display:none">
@@ -1400,28 +1401,37 @@ window.updateOverallBar=function(steps,agMap){
 })();
 </script><script id="owner-start-agents-script">
 (function(){
+  // Start/Stop Agents toggle. ON/OFF comes from the server (GET /hub/start-agents on load = read-only sync, never starts/stops anything).
   var btn=document.getElementById('owner-start-agents');
   var result=document.getElementById('grok-heart-result');
   if(!btn)return;
-  var timer=null;
-  function set(state,msg){btn.dataset.state=state;btn.title=msg;btn.setAttribute('aria-label',msg);if(result&&result.textContent!==msg)result.textContent=msg;}
-  function stop(){if(timer){clearInterval(timer);timer=null;}}
-  function auth(){return {};}
-  async function poll(){
-    try{var r=await fetch('/hub/start-agents',{cache:'no-store',headers:auth()});if(!r.ok)throw Error('status '+r.status);var d=await r.json();
-      if(d.state==='active'){set('active','Agents active: Master Bot and Chief Dot heartbeats fresh');stop();}
-      else if(d.state==='idle'){set('error','Start Agents timed out: heartbeats not fresh yet');stop();}
-    }catch(err){set('error','Start Agents status unavailable');stop();}
+  var running=false,synced=false;
+  function say(msg){if(result&&msg&&result.textContent!==msg)result.textContent=msg;}
+  function render(){
+    // Label is ONLY "On" (agents stopped; press to start) or "Off" (agents running; press to stop).
+    var label=running?'Off':'On';
+    btn.textContent=label;btn.dataset.state=running?'on':'off';btn.setAttribute('aria-pressed',String(running));
+    btn.title=label;btn.setAttribute('aria-label',label);
+  }
+  async function sync(){
+    var r=await fetch('/hub/start-agents',{cache:'no-store'});if(!r.ok)throw Error('Agents status unavailable ('+r.status+')');
+    var d=await r.json();running=d.running===true;synced=true;render();return d;
   }
   btn.addEventListener('click',async function(){
-    btn.disabled=true;set('starting','Starting agents…');
+    btn.disabled=true;btn.dataset.state='busy';
     try{
-      var r=await fetch('/hub/start-agents',{method:'POST',cache:'no-store',headers:Object.assign({'Content-Type':'application/json'},auth()),body:'{}'});
-      if(!r.ok)throw Error(r.status===401?'Start Agents refused':r.status===503?'Start Agents not configured':'Start Agents failed ('+r.status+')');
-      stop();timer=setInterval(poll,3000);
-    }catch(err){set('error',err.message);}
+      if(!synced)await sync();
+      var want=running?'stop':'start';
+      var r=await fetch('/hub/start-agents',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:want})});
+      var d=null;try{d=await r.json();}catch(e){}
+      if(!r.ok||!d||d.ok!==true)throw Error(r.status===503?'Agents webhook not configured':'Agents '+want+' failed ('+r.status+')');
+      running=d.running===true;render();
+      say(running?'Agents started':'Agents stopped');
+    }catch(err){render();btn.dataset.state='error';say(err.message);}
     finally{btn.disabled=false;}
   });
+  render();
+  sync().catch(function(){});
 })();
 </script><script id="chief-task-feed">
 (function(){

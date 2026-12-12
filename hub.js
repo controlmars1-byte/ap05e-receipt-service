@@ -423,7 +423,7 @@ const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_TWO_THREE', '
 const AGENT_KEY_PREFIX = 'agent_run:';
 const BLOCK_QUEUE_MAX = Math.max(1, parseInt(process.env.HUB_BLOCK_QUEUE_MAX || '10', 10) || 10);
 const LANES = Object.freeze({ DOT_CHIEF: 'Lane 1 (Chief Dot)', DOT_TWO: 'Lane 2 (Dot 2)', DOT_TWO_THREE: 'Lane 2.3 (Dot 2.3)', DOT_THREE: 'Lane 3 (Dot 3)', GEMINI: 'Lane 4 (Gemini)',
-  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 7 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 8 (Claude)' });
+  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 7 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 8 (Dot 1)' });
 const laneFor = (target, lane) => LANES[target] || (typeof lane === 'string' && lane.trim() ? lane.trim().slice(0, 80) : target);
 const usagePct = v => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 const CLOCK_COLS = 'id, agent, lane, action, usage_pct, note, created_at';
@@ -458,7 +458,7 @@ const taskFields = (agent, hbRow, paused, openRows) => ({ card_display_mode: CAR
 const clockFields = (agent, by) => Object.assign({ lane: laneFor(agent), last_clock_at: null, last_clock_action: null, last_session_usage_pct: null }, by[agent] || {});
 const OVERNIGHT_KEY = 'overnight_mode';
 const isReservedRoleKey = k => k === OVERNIGHT_KEY || k.startsWith(AGENT_KEY_PREFIX);
-const normAgent = x => { const s = String(x === undefined || x === null ? '' : x).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); return s === 'CLAUDE' ? 'GROK_AGENT_3' : s; };
+const normAgent = x => { const s = String(x === undefined || x === null ? '' : x).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); return (s === 'CLAUDE' || s === 'DOT_1' || s === 'DOT1') ? 'GROK_AGENT_3' : s; };
 
 async function ensureOvernightRow(c) {
   await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload) VALUES ($1,'system','off','system','{}'::jsonb)

@@ -83,6 +83,10 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   body.theme-neon #problems-solutions-wrap{box-shadow:0 0 16px rgba(56,189,248,.22);border-color:#38bdf8}
   body.theme-glass{background:linear-gradient(135deg,#e0f2fe 0%,#f8fafc 48%,#e2e8f0 100%)!important;color:#0f172a!important}
   body.theme-glass .sub,body.theme-glass .meta,body.theme-glass .spark-lbl{color:#334155!important}
+  body.theme-glass #game-tasks-wrap,body.theme-glass #ultra-usage-bar{background:rgba(255,255,255,.78)!important;color:#0f172a!important;border-color:rgba(100,116,139,.55)!important}
+  body.theme-glass #game-tasks-wrap *,body.theme-glass #block-queue-wrap *,body.theme-glass #problems-solutions-wrap *{color:#0f172a!important}
+  body.theme-glass .ps-badge.pending{background:#dc2626!important;color:#ffffff!important}
+  body.theme-glass .ps-badge.resolved{background:#0284c7!important;color:#ffffff!important}
   body.theme-glass .bar,body.theme-glass .card,body.theme-glass #problems-solutions-wrap,body.theme-glass #block-queue-wrap{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(148,163,184,.55)!important;color:#0f172a!important;box-shadow:0 8px 24px rgba(15,23,42,.08)!important}
   body.theme-glass .card.green{border-color:#16a34a!important;box-shadow:0 0 0 2px rgba(22,163,74,.25),0 8px 24px rgba(15,23,42,.08)!important}
   body.theme-glass .card.green .active-task,body.theme-glass .active-task{color:#15803d!important;background:rgba(34,197,94,.14)!important;text-shadow:none!important}
@@ -98,7 +102,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   .lane-link-chip{display:inline-block;margin:6px 0 2px;padding:4px 8px;border-radius:6px;background:rgba(56,189,248,.16);border:1px solid #38bdf8;color:#38bdf8;font-size:11px;font-weight:700;text-decoration:none}
   body.theme-glass .lane-link-chip{background:rgba(2,132,199,.12);color:#0369a1;border-color:#0284c7}
 </style></head><body>
-<div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 6) &amp; Claude (Card 8). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
+<div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 7) &amp; Dot 1 (Card 8, formerly Claude). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs">
   <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
@@ -132,7 +136,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 </div>
 <div id="grid" class="grid"></div>
 <div id="problems-solutions-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #38bdf8;border-radius:10px;">
-  <h2 style="margin:0 0 10px;font-size:16px;color:#38bdf8;">Problems &amp; Solutions <span class="meta" style="font-weight:400">(live work list — newest on top; clock status stays on agent cards, clock history on Page 2)</span></h2>
+  <h2 style="margin:0 0 10px;font-size:16px;color:#38bdf8;">Problems &amp; Solutions <span class="meta" style="font-weight:400">(RULE: Pending &amp; in-progress rows stay RED with a proposed next step; BLUE is ONLY for verified resolutions — never in-progress work)</span></h2>
   <div class="ps-strip" id="ps-status-strip">
     <span class="ps-stat tot">Total: <span id="ps-cnt-total">0</span></span>
     <span class="ps-stat pen">Pending: <span id="ps-cnt-pending">0</span></span>
@@ -224,6 +228,28 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
             <td style="padding:8px">Unverified</td>
             <td style="padding:8px">Account <code>tifflam1107</code>; down 18 from two 9-credit reference jobs; The Reaper reference prototype in progress.</td>
           </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+    <div class="card" id="connectors-apis-page2" style="margin-top:16px">
+    <h2 style="margin:0 0 8px 0;font-size:1.05rem;color:#38bdf8">Connectors &amp; APIs <span class="meta" style="font-weight:400">(relocated to Page 2 — removed from Page 1)</span></h2>
+    <div style="overflow-x:auto">
+      <table class="ck-table" style="width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left">
+        <thead>
+          <tr style="border-bottom:1px solid #334155;color:#94a3b8">
+            <th style="padding:8px">Connector / API</th>
+            <th style="padding:8px">Status</th>
+            <th style="padding:8px">Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #1e293b"><td style="padding:8px"><strong>Hub V2 Receipt Service API (Render)</strong></td><td style="padding:8px;color:#4ade80;font-weight:700">Live</td><td style="padding:8px">Agent heartbeats, clock-on/off, sleep snapshots, tasks &amp; dashboard</td></tr>
+          <tr style="border-bottom:1px solid #1e293b"><td style="padding:8px"><strong>Render MCP</strong></td><td style="padding:8px;color:#4ade80;font-weight:700">Connected</td><td style="padding:8px">Automated Hub V2 deployments (<code>srv-dce6nbq9lscs73enrd40</code>)</td></tr>
+          <tr style="border-bottom:1px solid #1e293b"><td style="padding:8px"><strong>GitHub (controlmars1-byte)</strong></td><td style="padding:8px;color:#4ade80;font-weight:700">Connected</td><td style="padding:8px"><code>ap05e-receipt-service</code> &amp; <code>black-label-ai</code> repos + <code>TASKS.md</code></td></tr>
+          <tr style="border-bottom:1px solid #1e293b"><td style="padding:8px"><strong>Meshy 3D</strong></td><td style="padding:8px;color:#4ade80;font-weight:700">Active (Chief Dot exclusive)</td><td style="padding:8px">3,850 credits verified · Court Kingz dual-game 3D assets</td></tr>
+          <tr style="border-bottom:1px solid #1e293b"><td style="padding:8px"><strong>X / Whop / Netlify / Phantom</strong></td><td style="padding:8px;color:#4ade80;font-weight:700">Connected</td><td style="padding:8px">Distribution, billing, hosting &amp; wallet connectors</td></tr>
+          <tr><td style="padding:8px"><strong>Gmail / Finance / Vercel</strong></td><td style="padding:8px;color:#fbbf24;font-weight:700">Needs Sign-In</td><td style="padding:8px">Available on demand once authenticated</td></tr>
         </tbody>
       </table>
     </div>

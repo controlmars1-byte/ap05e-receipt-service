@@ -60,7 +60,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   tr.ps-row-resolved{background:rgba(34,197,94,.06);border-left:4px solid #22c55e}
   .ps-badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;margin-right:6px;vertical-align:middle;text-transform:uppercase}
   .ps-badge.pending{background:#991b1b;color:#fecaca}
-  .ps-badge.resolved{background:#166534;color:#bbf7d0}
+  .ps-badge.resolved{background:#0369a1;color:#bae6fd}
   .spark-wrap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px;padding:4px 6px;background:#0b0e14;border:1px solid #1e293b;border-radius:6px}
   .spark-lbl{font-size:10px;color:#94a3b8;white-space:nowrap}
   .spark-svg{width:110px;height:20px;display:block}
@@ -103,7 +103,16 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs">
   <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2 — Subscriptions &amp; Credits</button>
+  <button id="tab-master-grok" type="button" onclick="focusLane('DOT_CHIEF')" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Master Grok (Chief Dot*)</button>
+  <button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0c4a6e;color:#bae6fd;cursor:pointer;font-weight:800"><span id="dot-tab-mc" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Master Chief</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode (1–8)</button>
+</div>
+<div id="ultra-usage-bar" style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:rgba(56,189,248,.12);border:1px solid #38bdf8;font-size:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+  <strong>Ultra Shared Weekly Allowance:</strong>
+  <span style="color:#4ade80;font-weight:800">80.7% remaining</span>
+  <span style="color:#cbd5e1">(19.3% used · shared across apps on plan · $0 on-demand)</span>
+  <span style="color:#38bdf8;font-weight:700">Resets Fri Dec 18, 6:07 PM AEDT</span>
+  <span style="margin-left:auto;color:#fde68a;font-weight:700">4-Dot Hierarchy: Master Grok (Chief Dot*) supervises Dot 1 (Lane 8), Dot 2 (Lane 2), Dot 3 (Lane 4) &amp; Dot 2.3 (Lane 3)</span>
 </div>
 <div id="page-1-wrap">
 
@@ -262,11 +271,17 @@ setInterval(function(){document.querySelectorAll('.hb-age').forEach(function(el)
     b.onclick=function(){setTheme(b.getAttribute('data-theme'));};
   });
 })();
+
+window.focusLane=function(ag){
+  if(typeof showPage==='function')showPage(1);
+  var el=document.querySelector('.card[data-agent="'+ag+'"]');
+  if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='3px solid #38bdf8';setTimeout(function(){el.style.outline='';},2200);}
+};
 </script>
 
 <script>
 (function(){
-var NAMES={DOT_CHIEF:'Chief Dot',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Claude'};
+var NAMES={DOT_CHIEF:'Master Grok (Chief Dot*)',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Dot 1'};
 var ORDER=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
 var S=null, busy=false, cardHash={}, cardEls={};
@@ -306,6 +321,8 @@ function render(){
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
     var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
+    var roleNote=a==='DOT_CHIEF'?'Chief of 4 Dots total (Chief Dot* + Dot 1, Dot 2, Dot 3)':(a==='GROK_AGENT_3'||a==='DOT_TWO'||a==='DOT_TWO_THREE'||a==='DOT_THREE'?'Reports to Master Grok (Chief Dot*)':'');
+    if(roleNote){var rn=document.createElement('div');rn.className='meta';rn.style.cssText='margin:2px 0 4px;font-weight:700;color:#38bdf8';rn.textContent=roleNote;d.appendChild(rn);}
     var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>'+(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
     var spPts=(function(){var base=cs==='CLOCKED ON'?[2,3,4,5,6,Math.max(3,Math.round(pct/14))]:(pct>=100?[3,5,7,8,9,10]:[1,1,1,0,0,0]);var pts=base.map(function(val,i){return (i*21)+','+(18-Math.min(16,val*1.6));}).join(' ');var scol=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#64748b'));return '<div class="spark-wrap"><span class="spark-lbl">1h throughput</span><svg class="spark-svg" viewBox="0 0 110 20" preserveAspectRatio="none"><polyline fill="none" stroke="'+scol+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg></div>';})();var spEl=document.createElement('div');spEl.innerHTML=spPts;d.appendChild(spEl.firstChild);
     var pt=v.pending_tasks||[];if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}
@@ -462,6 +479,7 @@ function render(){
       rows.push({state:'resolved',p:'#'+t.task_id+' — '+(t.title||'Resolved blocker'),s:t.note||('Resolved by '+(NAMES[t.claimed_by]||t.claimed_by||'desk'))});
     });
     rows.push(
+      {state:'resolved',p:'#026 — Whop / web signing loop not authenticated',s:'Signed in on browser (#026) — verified authenticated & resolved.'},
       {state:'resolved',p:'Chief Dot (Lane 1) & Master Bot (Lane 6) cards stayed dark / red during runs',s:'Wired 20s batched heartbeat loops + fixed applyColorState ordering so Lanes 1 & 6 flip bright green on task claim and blue on 100% completion.'},
       {state:'resolved',p:'Reaper GLB raw export exceeded threshold (74 MB / 3M+ tris)',s:'Auto-escalated to Grok 4.7 Build → kept local decimation LOD0 (342 KB / 5,200 tris) + phone LOD1 (113 KB / 1,450 tris), 0 extra Meshy credits.'},
       {state:'resolved',p:'Overnight Mode locked manual clock-on with 409 error',s:'Patched hub.js setAgentPaused with forceOverride so Manual Clock-On Always Wins + added 2-Agent Approval Code Guard.'},

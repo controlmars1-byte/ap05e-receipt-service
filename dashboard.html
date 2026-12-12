@@ -132,7 +132,6 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   :fullscreen body,body:fullscreen{overflow-y:auto!important;max-width:100vw!important;padding:14px 20px!important}
   @media (min-width:1600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 </style></head><body>
-<div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 7) &amp; Dot 1 (Card 8, formerly Claude). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs">
   <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
@@ -150,7 +149,6 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 </div>
 <div id="page-1-wrap">
 
-<div class="sub"><strong>Card &amp; Icon Color State Machine:</strong> <span style="color:#4ade80">Green</span> = actively working · <span style="color:#38bdf8">Blue</span> = 100% finished / complete (auto-flips to green on next task claim) · <span style="color:#ff5a5f">Red</span> = blocked (returns to green once resolved) · <span style="color:#94a3b8">Grey</span> = sleeping or clocked off.</div>
 <div class="bar">
   <label>Bearer token <input id="tok" type="password" autocomplete="off" placeholder="paste worker token (kept in this tab only)"></label>
   <button id="save">Use token</button><button id="forget">Forget</button>
@@ -160,10 +158,8 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <button id="lock" class="lock">Overnight Mode: …</button>
   <button id="all" class="all">Resume All</button>
   <div id="top-sleep-toggles" class="top-ctl-group" aria-label="Sleep/Wake Lane Toggles 1 to 8"></div>
-  <div id="top-reset-btns" class="top-ctl-group" aria-label="Reset-to-Default Controls"></div>
   <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')">Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button></div>
-  <span id="lockinfo" class="meta"></span>
-</div>
+  </div>
 <div id="grid" class="grid"></div>
 <div id="problems-solutions-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #38bdf8;border-radius:10px;">
   <h2 style="margin:0 0 10px;font-size:16px;color:#38bdf8;">Problems &amp; Solutions <span class="meta" style="font-weight:400">(RULE: Pending &amp; in-progress rows stay RED with a proposed next step; BLUE is ONLY for verified resolutions — never in-progress work)</span></h2>

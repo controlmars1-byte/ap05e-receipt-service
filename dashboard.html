@@ -193,6 +193,11 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #top-master-bar[hidden]{display:none!important;}
 #page-tabs #all{font-size:12px;padding:6px 9px;}
 #page-tabs #theme-switcher{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+#grok-heart-check{font-size:18px;min-width:34px;line-height:1;color:#f87171;border-color:#f87171;text-shadow:0 0 8px #f87171;}
+#grok-heart-check[aria-pressed=true]{color:#4ade80;border-color:#4ade80;text-shadow:0 0 8px #4ade80;}
+#grok-heart-check:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+.grok-heart-result{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+
 #grid .prog-wrap{margin:3px 0;}
 #grid .card > button{font-size:11px;padding:4px 8px;}
 #grid .active-task{margin:4px 0;padding:4px 8px;}
@@ -379,7 +384,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
 <button id="all" class="all">Resume All</button>
-  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button></div>
+  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Heartbeat check" aria-pressed="false" title="Heartbeat check off"><span aria-hidden="true">♥</span></button><span id="grok-heart-result" role="status" class="grok-heart-result"></span></div>
   </div>
 <div id="page-1-wrap">
 <div class="bar" style="display:none">
@@ -991,6 +996,7 @@ $('save').onclick=function(){token=$('tok').value.trim();$('tok').value='';try{s
 $('forget').onclick=function(){token='';try{sessionStorage.removeItem('hubtok')}catch(e){}render()};
 $('lock').onclick=function(){act('/hub/roles/overnight',{overnight_mode:!(S&&S.controls&&S.controls.overnight_mode)})};
 $('all').onclick=function(){act('/hub/roles/resume-all',{})};
+document.addEventListener('desk-heart-check',load);
 load();setInterval(load,2000);
 })();
 </script><script>
@@ -1373,5 +1379,25 @@ window.updateOverallBar=function(steps,agMap){
   next.addEventListener('click', () => { if(!next.disabled) page++; update(); });
   new MutationObserver(update).observe(list,{childList:true});
   update();
+})();
+</script><script id="grok-heart-check-script">
+(function(){
+  var button=document.getElementById('grok-heart-check');
+  var result=document.getElementById('grok-heart-result');
+  var title=document.getElementById('grok-desk-status');
+  var active=false;
+  function show(){
+    var state=title.dataset.hubStatus;
+    var msg=active?(state==='online'?'Heartbeat check on: at least one agent online':state==='offline'?'Heartbeat check on: no agents online':'Heartbeat check on: waiting for Hub'):'Heartbeat check off';
+    button.title=msg;
+    if(result.textContent!==msg)result.textContent=msg;
+  }
+  button.addEventListener('click',function(){
+    active=!active;
+    button.setAttribute('aria-pressed',String(active));
+    if(active)document.dispatchEvent(new Event('desk-heart-check'));
+    show();
+  });
+  new MutationObserver(function(){if(active)show();}).observe(title,{attributes:true,attributeFilter:['data-hub-status']});
 })();
 </script></body></html>

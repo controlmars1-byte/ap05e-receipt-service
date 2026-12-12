@@ -845,17 +845,17 @@ load();setInterval(load,2000);
 </script>
 <script>
 (function(){
-  var NAMES={DOT_CHIEF:'Astra (lane 1)',DOT_TWO:'Dot 2 (lane 2)',DOT_TWO_THREE:'Dot 2.3 (lane 3)',DOT_THREE:'Dot 3 (lane 4)',GEMINI:'Gemini (lane 5)',MASTER_GROK:'Master Bot (lane 6)',GROK_BUILD:'Grok 4.7 Build (lane 7)',GROK_AGENT_3:'Claude (lane 8)'};
+  var NAMES={DOT_CHIEF:'Astra (lane 1)',DOT_TWO:'Dot 2 (lane 2)',DOT_TWO_THREE:'Dot 2.3 (lane 3)',DOT_THREE:'Dot 3 (lane 4)',GEMINI:'Gemini (lane 5)',MASTER_GROK:'Master Bot (lane 6)',GROK_BUILD:'Grok 4.7 Build (lane 7)',GROK_AGENT_3:'Dot 1 (lane 8)'};
   function el(i){return document.getElementById(i)}
   async function qpf(){
     try{
       var r=await fetch('/hub/agent-queues',{cache:'no-store'});var j=await r.json();
       if(!j||!j.agents)return;
-      el('qpf-counts').textContent=j.agents.map(function(a){return (a.agent_label||NAMES[a.agent]||a.agent)+' '+a.queue_count+(a.queue_count>=j.min?'+':'!')}).join('  ·  ');
+      el('qpf-counts').textContent=j.agents.map(function(a){return (a.agent==='GROK_AGENT_3'?NAMES[a.agent]:(a.agent_label||NAMES[a.agent]||a.agent))+' '+a.queue_count+(a.queue_count>=j.min?'+':'!')}).join('  ·  ');
       var p=(j.recent_pushes||[])[0];
       if(!p){el('qpf-latest').textContent='No queue push yet.';el('qpf-top').textContent='';return}
       var when=new Date(p.created_at).toLocaleTimeString('en-AU',{timeZone:'Australia/Melbourne',hour12:true});
-      el('qpf-latest').textContent=(p.agent_label||NAMES[p.agent]||p.agent)+' — '+String(p.event_type).replace('_',' ')+' → queue '+p.queue_count+' · '+when+' (Melbourne)'+(p.http_status?' · chat HTTP '+p.http_status:'');
+      el('qpf-latest').textContent=(p.agent==='GROK_AGENT_3'?NAMES[p.agent]:(p.agent_label||NAMES[p.agent]||p.agent))+' — '+String(p.event_type).replace('_',' ')+' → queue '+p.queue_count+' · '+when+' (Melbourne)'+(p.http_status?' · chat HTTP '+p.http_status:'');
       el('qpf-top').textContent='Top '+(p.top_added||[]).length+' added: '+((p.top_added||[]).map(function(t){return '#'+t.task_number+' [M'+t.milestone_priority+'] '+t.title}).join(' | ')||'none');
     }catch(e){}
   }

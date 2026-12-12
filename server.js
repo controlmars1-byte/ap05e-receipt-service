@@ -17,6 +17,7 @@ const RESUME_WINDOW_MS = parseInt(process.env.RESUME_WINDOW_MS, 10) || 10 * 60 *
 const STARTED_AT = Date.now();
 const hub = require('./hub');
 const { presence: chiefPresence } = require('./chiefPresence');
+const githubReader = require('./githubReader');
 
 const receipts = [];            // newest last
 const runs = new Map();         // key worker|task -> { attempt, run_id, state: 'on'|'off', keys:Set }
@@ -112,6 +113,73 @@ function handleReceipt(res, id, body, forceFast) {
 }
 
 const hubRoute = hub.makeRouter({ identify, send, readJson, CORS, WORKERS });
+const GITHUB_COUNTS_PATH = '/hub/github-reader/counts';
+const GITHUB_COUNTS_HEADERS = { 'Cache-Control': 'no-store, private', 'Vary': 'Authorization', 'X-Content-Type-Options': 'nosniff' };
+// Test hook only. Production leaves fetch null so the reader uses global fetch. Never a token.
+const githubReaderRuntime = { fetch: null };
+
+function ownerToken(env) {
+  const source = env || process.env;
+  const token = source === process.env ? process.env.CHIEF_TASK_OWNER_TOKEN : source.CHIEF_TASK_OWNER_TOKEN;
+  if (typeof token !== 'string' || token.length < 32) return '';
+  const githubToken = source === process.env ? process.env.BLACK_LABEL_AI_github_readonly_token : source.BLACK_LABEL_AI_github_readonly_token;
+  if (typeof githubToken === 'string' && githubToken.length > 0 && safeEq(githubToken, token)) return '';
+  for (const [key, value] of Object.entries(source)) {
+    if (typeof value !== 'string' || value.length === 0) continue;
+    if ((key.startsWith('TOKEN_') || key.startsWith('CHIEF_TASK_SYNC_TOKEN_')) && safeEq(value, token)) return '';
+  }
+  return token;
+}
+
+// Owner bearer only. A matching GitHub read token, CHIEF_TASK_SYNC_TOKEN_*, or worker TOKEN_* is refused.
+// The count check still runs while the feed flag is false; syncEnabled reports that flag, it does not change it.
+function authorizeOwner(req, env) {
+  const token = ownerToken(env);
+  if (!token) return 'unconfigured';
+  const match = /^Bearer ([^\s]+)$/i.exec((req.headers && req.headers.authorization) || '');
+  if (!match || !safeEq(match[1], token)) return 'denied';
+  return 'ok';
+}
+
+function finiteCount(row) {
+  if (!row) return null;
+  const out = {};
+  for (const key of ['items', 'populated', 'template', 'empty']) {
+    if (!Number.isInteger(row[key]) || row[key] < 0) return null;
+    out[key] = row[key];
+  }
+  return out;
+}
+
+function publicGithubCounts(body) {
+  if (!body || body.repo !== githubReader.REPO || body.branch !== 'main' || !/^[0-9a-f]{40}$/.test(body.commit || '')) return null;
+  const counts = {};
+  for (const chief of githubReader.CHIEFS) {
+    const row = finiteCount(body.counts && body.counts[chief]);
+    if (!row) return null;
+    counts[chief] = row;
+  }
+  const total = finiteCount(body.counts && body.counts.total);
+  if (!total) return null;
+  counts.total = total;
+  return { ok: true, repo: body.repo, branch: 'main', commit: body.commit, readOnly: true, syncEnabled: githubReader.feedSyncEnabled(process.env), counts };
+}
+
+async function handleGithubChiefCounts(req, res) {
+  const gate = authorizeOwner(req, process.env);
+  if (gate === 'unconfigured') return send(res, 503, { ok: false, error: 'owner credential not configured' }, GITHUB_COUNTS_HEADERS);
+  if (gate !== 'ok') return send(res, 401, { ok: false, error: 'unauthorized' }, GITHUB_COUNTS_HEADERS);
+  if (req.method !== 'GET') return send(res, 405, { ok: false, error: 'method not allowed' }, GITHUB_COUNTS_HEADERS);
+  try {
+    const raw = await githubReader.readChiefCounts({ env: process.env, fetch: githubReaderRuntime.fetch || undefined });
+    const body = publicGithubCounts(raw);
+    if (!body) return send(res, 502, { ok: false, error: 'github contents read failed' }, GITHUB_COUNTS_HEADERS);
+    return send(res, 200, body, GITHUB_COUNTS_HEADERS);
+  } catch (err) {
+    const missing = err && err.code === 'missing_token';
+    return send(res, missing ? 503 : 502, { ok: false, error: missing ? 'github reader credential missing' : 'github contents read failed' }, GITHUB_COUNTS_HEADERS);
+  }
+}
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -128,6 +196,7 @@ const server = http.createServer(async (req, res) => {
       const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit'), 10) || 100, 1), MAX_RECEIPTS);
       return send(res, 200, { ok: true, receipts: receipts.slice(-limit).reverse() }, CORS);
     }
+    if (path === GITHUB_COUNTS_PATH) return handleGithubChiefCounts(req, res);
     if (await hubRoute(req, res, path, url)) return;
     if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {
       const id = identify(req);
@@ -146,4 +215,4 @@ if (require.main === module) {
   server.listen(port, '0.0.0.0', () => console.log(SERVICE + ' listening on ' + port + ' (workers with tokens: ' + WORKERS.filter(tokenFor).length + ')'));
   hub.init(process.env.DATABASE_URL).then(d => console.log('hub v2 postgres: configured=' + d.configured + ' connected=' + d.connected + ' migrated=' + d.migrated + (d.error ? ' error=' + d.error : '')));
 }
-module.exports = { server, hub, WORKERS };
+module.exports = { server, hub, WORKERS, githubReaderRuntime, GITHUB_COUNTS_PATH, ownerToken };

@@ -4,8 +4,13 @@ Zero-dependency Node.js service for AP-05E (#236) worker-bound clock-in receipts
 
 Tokens are **never** in this repo. Set per-worker env vars in Render: `TOKEN_GROK_AGENT_3`, `TOKEN_DOT_CHIEF`, `TOKEN_DOT_TWO`, `TOKEN_DOT_THREE`, `TOKEN_GEMINI`, `TOKEN_ASTRA`, `TOKEN_GROK_BUILD`, `TOKEN_GROK_AGENT_6`, `TOKEN_MASTER_GROK` (>=16 chars each).
 
+## GitHub Contents reader (sync off)
+
+`githubReader.js` is loaded by `server.js`. It resolves `main` once with `GET /repos/controlmars1-byte/black-label-ai/commits/main` (read-only commits API, SHA only), then reads the three Chief files with that commit SHA as the Contents `ref`. The GitHub credential is only `process.env.BLACK_LABEL_AI_github_readonly_token` (exact casing). `GET /hub/github-reader/counts` requires `Authorization: Bearer` plus `CHIEF_TASK_OWNER_TOKEN` (32+ characters). That owner value is refused when it matches `BLACK_LABEL_AI_github_readonly_token`, any `CHIEF_TASK_SYNC_TOKEN_*` value, or any worker `TOKEN_*` value. The response is per-chief and total item counts, the pinned commit SHA, and `syncEnabled` from the live `CHIEF_TASK_FEED_ENABLED` setting (`true` only when that value is exactly `true`). The endpoint does not change the flag, does not return task text, and does not write. Keep the flag false. Tests: `CHIEF_TASK_FEED_ENABLED=false node test-github-reader.js`. A live fetch needs the Render-stored GitHub token and is not part of the mocked suite.
+
 | Route | Auth | Purpose |
 | --- | --- | --- |
+| `GET /hub/github-reader/counts` | `CHIEF_TASK_OWNER_TOKEN` bearer | count-only GitHub pre-check (per-chief and total item counts, pinned commit SHA). No task text. Works while `CHIEF_TASK_FEED_ENABLED` is false. 401 signed out or wrong token; 503 owner credential missing |
 | `GET /health` | none | `{ok, service, ts}` |
 | `GET /status` | none, CORS | non-secret latest receipt per worker (no notes) |
 | `GET /receipts?limit=N` | any valid worker token | recent verified receipts, newest first |

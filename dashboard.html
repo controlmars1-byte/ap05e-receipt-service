@@ -1334,18 +1334,26 @@ window.updateOverallBar=function(steps,agMap){
   const next=document.getElementById('grok-queue-next');
   const count=document.getElementById('grok-queue-count');
   const nextTask=document.getElementById('grok-next-task');
+  const pageSize = 3;
+  let page = 0;
   function show(){
     const rows=[...list.querySelectorAll('tbody tr')];
-    const first=rows.find(row=>row.children[1]?.textContent.trim()==='PENDING');
-    for(const row of rows)row.hidden=row!==first;
-    const label=first?'First pending task':'No pending tasks';
+    const pending=rows.filter(row=>row.children[1]?.textContent.trim()==='PENDING');
+    const pages=Math.max(1, Math.ceil(pending.length / pageSize));
+    page=Math.min(page, pages - 1);
+    const start=page * pageSize;
+    const visible=new Set(pending.slice(start, start + pageSize));
+    for(const row of rows) row.hidden=!visible.has(row);
+    const label=pending.length ? (start + 1) + '–' + Math.min(start + pageSize, pending.length) + ' of ' + pending.length : 'No pending tasks';
     if(count.textContent!==label)count.textContent=label;
-    const title=first?.children?.[3]?.textContent.trim()||'';
+    const title=pending[0]?.children?.[3]?.textContent.trim()||'';
     if(nextTask.textContent!==title)nextTask.textContent=title;
     if(nextTask.title!==title)nextTask.title=title;
+    prev.disabled=page===0;
+    next.disabled=start + pageSize >= pending.length;
   }
-  prev.hidden=true;
-  next.hidden=true;
+  prev.addEventListener('click', () => { if(page > 0){ page--; show(); } });
+  next.addEventListener('click', () => { if(!next.disabled){ page++; show(); } });
   new MutationObserver(show).observe(list,{childList:true});
   show();
 })();

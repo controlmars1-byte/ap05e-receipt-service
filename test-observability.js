@@ -68,6 +68,8 @@ test('HTTP/Postgres preview stores an authorized trace and metered receipt and s
         const r=await fetch(origin+route,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});
         return [r.status,await r.json(),r.headers.get('cache-control')];
       };
+      assert.equal((await call('/hub/traces'))[0],410);
+      assert.equal((await call('/hub/traces/stalls',OWNER))[0],410);
       assert.equal((await call(path))[0],401);
       assert.equal((await call(path,W1))[0],401);
       assert.equal((await call(path,OWNER,app()))[0],401);

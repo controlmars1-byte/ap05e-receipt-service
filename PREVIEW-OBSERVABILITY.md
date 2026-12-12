@@ -2,6 +2,8 @@
 
 No layout changes, paid services, production release, or native worker rollout are part of this branch. It reuses the Hub connection; telemetry remains off by default. To try it, launch a **private preview with a disposable Postgres database**, set `HUB_OBSERVABILITY_ENABLED=true` at startup, and configure a fresh random `HUB_OBSERVABILITY_OWNER_TOKEN` (use at least 32 random bytes encoded in base64url). Do not reuse any existing owner, worker, webhook, or GitHub credential. The startup migration creates only its own table and indexes, and authorizes readers independently of the dashboard and writers independently of the owner.
 
+The legacy `/hub/traces` routes on main lack reader authorization and task ownership validation. This preview retires those HTTP routes; it does not delete, migrate, read, or expose any historical `agent_traces` records. Existing legacy producers would require explicit migration to the new structured helper before a live switch.
+
 | Preview endpoint | Permission & behavior |
 | --- | --- |
 | `POST /hub/observability/events` | Existing worker Bearer token; task must be claimed by that exact worker with an unexpired lease. UUID idempotency; exact retry returns the saved sequence. |

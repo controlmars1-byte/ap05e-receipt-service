@@ -1,6 +1,7 @@
 const hooks = require('./hooks');
 const { presence: chiefPresence } = require('./chiefPresence');
 const chiefTasks = require('./chiefTasks');
+const observability = require('./hubObservability');
 const stateVisibility = require('./stateVisibility');
 const {dashboardPolicy} = require('./dashboardSecurity');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
@@ -10,7 +11,6 @@ const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (i
 // All mutations write hub_events AND materialized state (hub_tasks / hub_leaderboard / hub_cooldowns /
 // hub_heartbeats) in ONE transaction. No separate review pass, no cron.
 const fs = require('fs');
-const observability = require('./hubObservability');
 const path = require('path');
 
 const RULES = Object.freeze({
@@ -83,9 +83,7 @@ async function init(databaseUrl) {
 async function migrate() {
   const sql = fs.readFileSync(path.join(__dirname, 'sql', 'hub_v2_schema.sql'), 'utf8');
   const c = await pool.connect();
-  try { await c.query('SELECT pg_advisory_lock(hashtext($1))', ['hub_v2_migrate']); await c.query(sql); await agentQueues.migrate(c); await chiefTasks.migrate(c);
-    if (process.env.HUB_OBSERVABILITY_ENABLED === 'true') await observability.migrate(c);
-  }
+  try { await c.query('SELECT pg_advisory_lock(hashtext($1))', ['hub_v2_migrate']); await c.query(sql); await agentQueues.migrate(c); await chiefTasks.migrate(c); if (process.env.HUB_OBSERVABILITY_ENABLED === 'true') await observability.migrate(c); }
   finally { await c.query('SELECT pg_advisory_unlock(hashtext($1))', ['hub_v2_migrate']).catch(() => {}); c.release(); }
 }
 async function close() { if (pool) await pool.end(); pool = null; }

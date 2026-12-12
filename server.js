@@ -16,10 +16,10 @@ const EMERGENCY_PREFIX = 'AP-05E';
 const RESUME_WINDOW_MS = parseInt(process.env.RESUME_WINDOW_MS, 10) || 10 * 60 * 1000;
 const STARTED_AT = Date.now();
 const hub = require('./hub');
-const observability = require('./hubObservability');
 const { presence: chiefPresence } = require('./chiefPresence');
 const githubReader = require('./githubReader');
 const startAgents = require('./startAgents');
+const observability = require('./hubObservability');
 const startAgentsCtl = startAgents.create({ env: () => process.env, presence: chiefPresence });
 const START_AGENTS_PATH = '/hub/start-agents';
 
@@ -209,6 +209,9 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname.replace(/\/+$/, '') || '/';
   try {
+    // Retire the legacy raw trace route without deleting or exposing its historical records.
+    if (path === '/hub/traces' || path.startsWith('/hub/traces/'))
+      return send(res, 410, { ok: false, error: 'legacy trace route retired' });
     if (await observabilityRoute(req, res, path, url)) return;
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
     if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, service: SERVICE, ts: new Date().toISOString() }, CORS);

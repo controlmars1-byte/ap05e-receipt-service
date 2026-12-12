@@ -57,3 +57,15 @@ State lives in the existing hub_role_controls table (rows 'agent_run:<AGENT>' an
 - Pausing never kills a process or stops heartbeats: a paused agent's POST /hub/claim returns 409 PAUSED (can_claim_tasks=false) and its card shows grey.
   Workers that claim tasks should check can_claim_tasks on its /hub/state agent entry (or just handle the 409 PAUSED).
 - Dashboard: GET /hub/dashboard (also /hub/ui, /hub/overnight). Static page, no secrets; the operator pastes a token that stays in sessionStorage only.
+
+## Agent run tracing (detail layer beside heartbeats)
+
+Heartbeats say a lane is alive; traces say WHAT each chief (dot, astra, grok, claude) read, wrote, or stalled on, tied to task_id + lane, with UTC timestamps. Module: agentTraces.js; tests: test-agent-traces.js (npm run test:traces). Heartbeat routes/tables are untouched.
+
+| Route | Auth | Purpose |
+| --- | --- | --- |
+| POST /hub/traces | worker Bearer (same TOKEN_* check as /receipt) | log one step: chief, lane (1-99 or key e.g. MASTER_GROK), task_id, step_type read/write/stall/step/error, summary (<=500), optional run_id, target, agent, status, duration_ms, metadata (<=2KB, secrets scrubbed). 401 / 400 / 201 |
+| GET /hub/traces | none (read-only, like /status) | newest-first; filters chief, lane, task_id, run_id, step_type, status, limit (default 50, max 200); returns summary {total, stalls, by_chief} |
+| GET /hub/traces/stalls | none (read-only) | recent stall/error steps plus per_task roll-up per chief/task |
+
+Storage choice ($0, no new paid accounts, no LangSmith): the existing Hub V2 Postgres table agent_traces (created idempotently inside hub.migrate; indexes on (task_id, created_at DESC), (chief, created_at DESC), (lane, created_at DESC)) so traces survive Render restarts and sit beside hub_tasks/hub_heartbeats. Without DATABASE_URL (local/offline/dev, or hub DB not connected) it falls back to local SQLite via node:sqlite (in-memory, or the file in TRACES_SQLITE_PATH), and to a plain in-memory store on Node < 22. LangSmith would add a paid SaaS account and ship task data off-box for what is a single-owner step log; a table beside the existing state is $0 and joinable by task_id. The tracing table failing to migrate never blocks the hub (fallback store is used).

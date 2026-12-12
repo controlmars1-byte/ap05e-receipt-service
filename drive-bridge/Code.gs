@@ -33,7 +33,12 @@ function sourceRecords(props) {
   const id=props.getProperty('CHIEF_SOURCE_DOC_ID');
   if(!id)throw Error('Private source document not configured');
   // Only one explicit owner-selected source; do not search or change sharing.
-  return parseChiefRecords(DocumentApp.openById(id).getBody().getText());
+  // The Docs API supports documents.readonly; DocumentApp.openById requires write scope.
+  const doc=Docs.Documents.get(id,{fields:'body(content(paragraph(elements(textRun(content)))))',includeTabsContent:false});
+  if(!Array.isArray(doc?.body?.content))throw Error('Private source document is unreadable');
+  const text=doc.body.content.map(node=>(node.paragraph?.elements||[])
+    .map(el=>el.textRun?.content||'').join('')).join('\n');
+  return parseChiefRecords(text);
 }
 function auditChiefBridge() {
   const p=PropertiesService.getScriptProperties(), records=sourceRecords(p);

@@ -41,6 +41,10 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <span id="lockinfo" class="meta"></span>
 </div>
 <div id="grid" class="grid"></div>
+<div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
+  <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Available Pickup Work Items)</h2>
+  <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
+</div>
 <div id="msg"></div>
 
 </div>
@@ -150,6 +154,18 @@ function render(){
     b.onclick=function(){act('/hub/roles/toggle',{agent:a,paused:!v.paused})};d.appendChild(b);
     g.appendChild(d);
   });
+  var bq=$('block-queue');
+  if(bq){
+    var blks=(S.tasks||[]).filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0)});
+    bq.textContent='';
+    if(!blks.length){bq.textContent='No blocked items in queue.';}
+    else{blks.forEach(function(t){
+      var row=document.createElement('div');
+      row.style.cssText='padding:8px 10px;margin:6px 0;background:#0b0e14;border:1px solid #334155;border-radius:8px;';
+      row.innerHTML='<strong style="color:#fcd34d;">'+t.task_id+'</strong> <span style="color:#94a3b8;">['+(t.status||'open').toUpperCase()+']</span> — '+(t.title||'');
+      bq.appendChild(row);
+    });}
+  }
 }
 async function act(path,body){
   busy=true;say('Working…');

@@ -454,7 +454,11 @@ async function setAgentPaused(by, agentRaw, paused) {
     let target = paused;
     if (target === undefined) { const { rows: [r] } = await c.query('SELECT mode FROM hub_role_controls WHERE role_key = $1', [AGENT_KEY_PREFIX + agent]); target = !(r && r.mode === 'paused'); }
     await upsertAgentRun(c, agent, target, by);
-    await evSoft(c, 'ROLE_CONTROL_UPDATED', by, { role_key: AGENT_KEY_PREFIX + agent, agent, paused: target });
+    if (target) {
+      await c.query('DELETE FROM hub_heartbeats WHERE agent = $1', [agent]);
+      hbMemo.delete(agent);
+    }
+    await evSoft(c, 'ROLE_CONTROL_UPDATED', by, { role_key: AGENT_KEY_PREFIX + agent, agent, paused: target, hard_clock_out: !!target });
   });
   return getControls();
 }

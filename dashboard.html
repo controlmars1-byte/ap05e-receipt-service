@@ -22,6 +22,12 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 .lockflag{color:var(--amber);font-weight:700}
 </style></head><body>
 <h1>Hub V2 — Overnight Control Panel</h1>
+<div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs">
+  <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
+  <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2 — Subscriptions &amp; Credits</button>
+</div>
+<div id="page-1-wrap">
+
 <div class="sub">Green = running with a verified heartbeat · Grey = paused / off · Red = running but check-in overdue. Pausing never kills an agent process; it only stops new task claims.</div>
 <div class="bar">
   <label>Bearer token <input id="tok" type="password" autocomplete="off" placeholder="paste worker token (kept in this tab only)"></label>
@@ -36,13 +42,79 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 <div id="grid" class="grid"></div>
 <div id="msg"></div>
 
-<div class="card" id="subscriptions-section" style="margin-top:16px">
-  <h2 style="margin:0 0 10px 0;font-size:1.05rem">Subscriptions &amp; Account Records</h2>
-  <div style="display:grid;gap:8px;font-size:0.92rem;line-height:1.45">
-    <div><strong>Meshy (<code>tifflam1107</code>):</strong> 3,880 credits as of 12 Dec 2026 (down 18 from two 9-credit reference jobs). Monthly allowance believed to be 10,000 credits/month &mdash; <em>unverified pending confirmation</em>. Active: The Reaper reference prototype in progress.</div>
-    <div><strong>Grok Bot:</strong> A$300/month plan (confirmed 30 Nov 2026).</div>
+</div>
+
+
+</div>
+<div id="page-2-wrap" style="display:none">
+  <div class="card" id="subscriptions-page2">
+    <h2 style="margin:0 0 8px 0;font-size:1.1rem">Page 2 — Subscriptions &amp; Monthly Credits</h2>
+    <p style="margin:0 0 12px 0;font-size:0.85rem;color:#94a3b8">Updated 12 Dec 2026 (AEDT). Unknown balances or reset dates are marked <strong>Unverified</strong> — never guessed.</p>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left">
+        <thead>
+          <tr style="border-bottom:1px solid #334155;color:#94a3b8">
+            <th style="padding:8px">Service</th>
+            <th style="padding:8px">Monthly Credit Allowance</th>
+            <th style="padding:8px">Current Remaining Balance</th>
+            <th style="padding:8px">Next Monthly Reset Date</th>
+            <th style="padding:8px">Notes (12 Dec 2026)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #1e293b">
+            <td style="padding:8px"><strong>Grok</strong></td>
+            <td style="padding:8px">Unverified (A$300/mo plan)</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Grok Bot plan A$300/mo confirmed 30 Nov 2026; monthly credit allowance &amp; reset unverified.</td>
+          </tr>
+          <tr style="border-bottom:1px solid #1e293b">
+            <td style="padding:8px"><strong>Gemini</strong></td>
+            <td style="padding:8px">Unverified (Pro plan)</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Mars Control Pro plan; no public remaining-quota endpoint.</td>
+          </tr>
+          <tr style="border-bottom:1px solid #1e293b">
+            <td style="padding:8px"><strong>Claude</strong></td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Pending confirmation.</td>
+          </tr>
+          <tr style="border-bottom:1px solid #1e293b">
+            <td style="padding:8px"><strong>ChatGPT</strong></td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Pending confirmation.</td>
+          </tr>
+          <tr>
+            <td style="padding:8px"><strong>Meshy</strong></td>
+            <td style="padding:8px">Believed 10,000 / month (Unverified)</td>
+            <td style="padding:8px"><strong>3,880 credits</strong> (Verified 12 Dec 2026)</td>
+            <td style="padding:8px">Unverified</td>
+            <td style="padding:8px">Account <code>tifflam1107</code>; down 18 from two 9-credit reference jobs; The Reaper reference prototype in progress.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
+<script>
+function showPage(n){
+  var p1=document.getElementById('page-1-wrap'), p2=document.getElementById('page-2-wrap');
+  var t1=document.getElementById('tab-p1'), t2=document.getElementById('tab-p2');
+  if(!p1||!p2)return;
+  p1.style.display=(n===1)?'block':'none';
+  p2.style.display=(n===2)?'block':'none';
+  t1.style.borderColor=(n===1)?'#38bdf8':'#475569'; t1.style.color=(n===1)?'#fff':'#cbd5e1';
+  t2.style.borderColor=(n===2)?'#38bdf8':'#475569'; t2.style.color=(n===2)?'#fff':'#cbd5e1';
+  try{ history.replaceState(null,'', n===2 ? '#page2' : '#page1'); }catch(e){}
+}
+if(location.hash==='#page2'||location.search.indexOf('page=2')!==-1){ showPage(2); }
+</script>
 
 <script>
 (function(){

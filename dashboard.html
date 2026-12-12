@@ -168,7 +168,15 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 .grok-number{font:800 12px/1.6 ui-monospace,monospace;color:var(--grok-accent,#38bdf8);border:1px solid var(--line);border-radius:5px;padding:0 6px}
 #grid.grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:253.5px;gap:8px;}
 #grid .card{min-width:0;min-height:0;padding:8px;overflow:clip;overflow-wrap:anywhere;line-height:1.25;}
-#grid .name{font-size:14px;}
+#grid .name{font-size:14px;position:relative;padding-right:28px;}
+#grok-classic-agent-icon{display:none;}
+#grid .grok-classic-agent-icon{position:absolute;right:0;top:0;width:25px;height:25px;background:radial-gradient(circle,#4a273a,#271b2c 72%);border:1px solid #8a5467;border-radius:4px;pointer-events:none;}
+#grid .grok-classic-agent-icon svg{width:100%;height:100%;display:block;}
+#grid .grok-classic-agent-icon .agent-head{fill:#fff9f3;}
+#grid .grok-classic-agent-icon .eyes{fill:none;stroke:#1b1620;stroke-width:6;stroke-linecap:round;}
+#grid .grok-classic-agent-icon .orbit{fill:none;stroke:#c476ee;stroke-width:1;stroke-dasharray:3 5;opacity:.7;}
+#grid .grok-classic-agent-icon .orbit.reverse{stroke:#61f3d1;opacity:.64;}
+#grid .grok-classic-agent-icon .orb-node{fill:#ff9274;}
 #grid .pill{font-size:10px;margin:4px 0;}
 #grid .meta{font-size:11px;margin-bottom:4px;}
 #grid .pending-tasks{overflow:clip;}
@@ -186,6 +194,8 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grid .active-task{font-size:clamp(14px,1.15vw,18px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:clip;}
 .grok-layout-module table{max-width:100%;}
 #top-master-bar,#page-tabs{gap:7px;}
+#page-tabs #dot-tab-cg[hidden],#page-tabs #cg-tab-activity[hidden]{display:none!important;}
+#grid .grok-chief-lane-selected{outline:1px solid #60a5fa;outline-offset:-4px;}
 #tab-master-grok[hidden],#theme-switcher [data-theme="glass"][hidden]{display:none!important;}
 #astra-direct-tasks{scroll-margin-top:80px;}
 #page-2-wrap .card{min-width:0;}
@@ -346,8 +356,8 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
     </div>
   </div>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs" aria-label="Dashboard views">
-  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief Grok — Master Bot (Lane 6, Panel 6)" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left" data-chief-seat="grok" aria-pressed="false"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Chief Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Master Bot · Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
-  <button type="button" data-chief-seat="astra" aria-pressed="false">Chief of Astra</button><button type="button" data-chief-seat="dot" aria-pressed="true">Chief of Dot</button><button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1</button>
+  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief of Grok · Lane 6" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left" data-chief-seat="grok" aria-pressed="false"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px" hidden="hidden"></span>Chief of Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" hidden="hidden"></span></button>
+  <button type="button" data-chief-seat="astra" aria-pressed="false">Chief of ChatGPT</button><button type="button" data-chief-seat="dot" aria-pressed="true">Chief of Dot</button><button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2</button>
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
@@ -1116,9 +1126,12 @@ window.updateOverallBar=function(steps,agMap){
   setInterval(update,1000);
   update();
 })();
-</script><script id="grok-direct-lines"> 
+</script><template id="grok-classic-agent-icon"><svg viewbox="0 0 116 100"><ellipse class="orbit" cx="58" cy="50" rx="55" ry="28" transform="rotate(-21 58 50)"></ellipse><ellipse class="orbit reverse" cx="58" cy="50" rx="49" ry="33" transform="rotate(24 58 50)"></ellipse><circle class="agent-head" cx="58" cy="50" r="24"></circle><path class="eyes" d="M45 43l6 8m4-12 6 8"></path><circle class="orb-node" cx="98" cy="23" r="2.6"></circle><circle class="orb-node node-b" cx="18" cy="71" r="2.8"></circle></svg></template><script id="grok-direct-lines"> 
 (() => {
   const list=document.getElementById('mc-ask-boxes');
+  const grokTab=document.getElementById('tab-chief-grok');
+  const shortGrokTitle='Chief of Grok · Lane 6';
+  new MutationObserver(()=>{if(grokTab.title!==shortGrokTitle)grokTab.title=shortGrokTitle;}).observe(grokTab,{attributes:true,attributeFilter:['title']});
   const chief=document.getElementById('tab-master-chief');
   function labelChief() {
     if(chief.title.startsWith('Master Chief')) chief.title=chief.title.replace('Master Chief','Chief of Grok');
@@ -1128,18 +1141,55 @@ window.updateOverallBar=function(steps,agMap){
   const panel=document.getElementById('grok-chief');
   const selected=document.getElementById('grok-selected-chief');
   const seats=[...document.querySelectorAll('#page-tabs [data-chief-seat]')];
-  const names={dot:'Chief of Dot',astra:'Chief of Astra',grok:'Chief of Grok'};
+  const names={dot:'Chief of Dot',astra:'Chief of ChatGPT',grok:'Chief of Grok'};
+  const target={dot:['DOT_TWO_THREE',3],astra:['DOT_CHIEF',1],grok:['MASTER_GROK',6]};
+  const grid=document.getElementById('grid');
+  function pointChief(){
+    const emblem=document.getElementById('grok-classic-agent-icon');
+    for(const heading of grid.querySelectorAll('.card > .name')){
+      if(!heading.querySelector('.grok-classic-agent-icon')){
+        const badge=document.createElement('span');
+        badge.className='grok-classic-agent-icon';
+        badge.setAttribute('aria-hidden','true');
+        badge.append(emblem.content.cloneNode(true));
+        heading.append(badge);
+      }
+    }
+    for(const [seat,[agent,lane]] of Object.entries(target)){
+      const card=grid.querySelector('.card[data-agent="'+agent+'"]');
+      if(card){
+        card.id='grok-chief-lane-'+lane;
+        if(seat==='dot'){
+          const heading=card.querySelector('.name');
+          for(const part of heading?.childNodes||[]){
+            if(part.nodeType===3&&part.textContent.includes('Panel 3 · Dot 2.3'))part.textContent='Panel 3 · Chief of Dot';
+          }
+          const toggle=heading?.querySelector('.agent-icon-btn');
+          if(toggle?.title.includes('(Dot 2.3)'))toggle.title=toggle.title.replace('(Dot 2.3)','(Chief of Dot)');
+        }
+        card.classList.toggle('grok-chief-lane-selected',panel.dataset.chiefSeat===seat);
+      }
+    }
+  }
+  for(const btn of seats){
+    const lane=target[btn.dataset.chiefSeat][1];
+    btn.setAttribute('aria-controls','grok-chief-lane-'+lane);
+    btn.setAttribute('title',names[btn.dataset.chiefSeat]+' · Lane '+lane);
+  }
+  new MutationObserver(pointChief).observe(grid,{childList:true});
   function choose(seat) {
     panel.dataset.chiefSeat=seat;
     selected.textContent=names[seat];
-    document.getElementById('grok-chief-handoff').textContent=names[seat]+' selected in preview. No request sent.';
+    document.getElementById('grok-chief-handoff').textContent=names[seat]+' · Lane '+target[seat][1]+'. Display only.';
     for(const btn of seats)btn.setAttribute('aria-pressed',String(btn.dataset.chiefSeat===seat));
+    pointChief();
   }
   for(const btn of seats)btn.addEventListener('click',event=>{
     event.preventDefault();
     event.stopImmediatePropagation();
     choose(btn.dataset.chiefSeat);
     showPage(1);
+    document.getElementById(btn.getAttribute('aria-controls'))?.scrollIntoView({block:'nearest'});
   },true);
   choose('dot');
   window.showAstraTasks=function(){showPage(2);document.getElementById('astra-direct-tasks').scrollIntoView({block:'start'});};

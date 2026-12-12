@@ -4,6 +4,10 @@ Zero-dependency Node.js service for AP-05E (#236) worker-bound clock-in receipts
 
 Tokens are **never** in this repo. Set per-worker env vars in Render: `TOKEN_GROK_AGENT_3`, `TOKEN_DOT_CHIEF`, `TOKEN_DOT_TWO`, `TOKEN_DOT_THREE`, `TOKEN_GEMINI`, `TOKEN_ASTRA`, `TOKEN_GROK_BUILD`, `TOKEN_GROK_AGENT_6`, `TOKEN_MASTER_GROK` (>=16 chars each).
 
+## GitHub Contents reader (sync off)
+
+`githubReader.js` reads `controlmars1-byte/black-label-ai` with GET requests to the GitHub Contents API (`/repos/controlmars1-byte/black-label-ai/contents/...`). The only credential it reads is `process.env.BLACK_LABEL_AI_github_readonly_token` (exact casing — the Render environment key). It does not read any other GitHub token variable, and it is not loaded by `server.js` or `hub.js`. Keep `CHIEF_TASK_FEED_ENABLED` false; this reader does not turn sync on. Tests: `CHIEF_TASK_FEED_ENABLED=false node test-github-reader.js`. A live authenticated fetch needs the Render-stored token and is not part of the mocked suite.
+
 | Route | Auth | Purpose |
 | --- | --- | --- |
 | `GET /health` | none | `{ok, service, ts}` |

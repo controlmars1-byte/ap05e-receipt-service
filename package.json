@@ -6,7 +6,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-hooks.js",
+    "test": "node test.js && node test-hooks.js && node test-github-reader.js",
+    "test:github-reader": "node test-github-reader.js",
     "test:hub": "node test-hub.js",
     "test:hooks": "node test-hooks.js",
     "test:queues": "node test-agent-queues.js"

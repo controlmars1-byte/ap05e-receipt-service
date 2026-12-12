@@ -1,6 +1,7 @@
 const hooks = require('./hooks');
 const { presence: chiefPresence } = require('./chiefPresence');
 const chiefTasks = require('./chiefTasks');
+const stateVisibility = require('./stateVisibility');
 const {dashboardPolicy} = require('./dashboardSecurity');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
 const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
@@ -777,7 +778,7 @@ function renderDeployAuth(req, identify) {
   return a.length === b.length && crypto18.timingSafeEqual(a, b);
 }
 
-function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
+function makeRouter({ identify, send, readJson, CORS, WORKERS, authorizeOwner = () => "denied" }) {
   tokenCheckWorkers = WORKERS;
   const need = (res) => { if (!pool || !dbState.connected) { send(res, 503, { ok: false, error: 'hub postgres not connected', db: publicDb() }, CORS); return false; } return true; };
   return async function route(req, res, p, url) {
@@ -790,8 +791,12 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         return send(res, 410, { ok: false, error: 'Legacy Chief requests archived; private replacement feed not enabled' }, CORS), true;
       }
       if (req.method === 'GET' && p === '/hub/state') {
-        if (!pool || !dbState.connected) return send(res, 200, { ok: true, db: publicDb(), rules: RULES, hub: null }, CORS), true;
-        return send(res, 200, { ok: true, db: publicDb(), rules: RULES, ts: new Date().toISOString(), hub: await state(WORKERS) }, CORS), true;
+        const out = await stateVisibility.read(req, url, {
+          authorizeOwner, health: dbState,
+          readCounts: async () => (await pool.query('SELECT status, COUNT(*)::int AS n FROM hub_tasks GROUP BY status')).rows,
+          readDetails: () => state(WORKERS)
+        });
+        return send(res, out.code, out.body, Object.assign({}, CORS, stateVisibility.HEADERS)), true;
       }
       if (req.method === 'GET' && p === '/hub/podium') {
         const mode = url.searchParams.get('mode') === 'blockers' ? 'blockers' : 'tasks';

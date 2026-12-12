@@ -671,16 +671,41 @@ function fmtStamp(iso){try{return new Date(iso).toLocaleString('en-AU',{day:'num
 function fmtPct(v){return v==null?'—':(Math.round(v*100)/100)+'%'}
 function age(s){if(s==null||!Number.isFinite(Number(s))||Number(s)<0)return 'never';s=Number(s);if(s<90)return Math.round(s)+'s ago';return Math.round(s/60)+' min ago'}
 function escapeHubText(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var ownerStateEpoch=0;
+window.readHubState=async function(){
+  var key=window.__ownerStartKey||'', epoch=ownerStateEpoch;
+  var path=key?'/hub/state?view=owner':'/hub/state';
+  var r=await fetch(path,{cache:'no-store',headers:key?{Authorization:'Bearer '+key}:{}});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  var j=await r.json();
+  return epoch===ownerStateEpoch?j:null;
+};
+function showLockedState(summary){
+  $('grid').replaceChildren();
+  cardHash={};cardEls={};
+  S={controls:{agents:{}},tasks:[],agents:[],counts:summary?.counts||{}};
+  $('grid').dataset.hubReadAt='';
+  render();
+  $('grid').textContent=summary?.db?.connected===false?'Hub unavailable.':'Hub details locked. Use the owner task key to view.';
+  ['mc-tab-activity','cg-tab-activity'].forEach(function(id){
+    var el=$(id);if(el)el.textContent='';
+  });
+  ['tab-master-chief','tab-chief-grok'].forEach(function(id){
+    var el=$(id);if(el)el.removeAttribute('title');
+  });
+}
 async function load(){
   try{
-    var r=await fetch('/hub/state',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
-    var j=await r.json();S=j.hub;
+    var j=await window.readHubState();
+    if(!j)return;
+    if(j.visibility!=='owner'||!j.hub){showLockedState(j);return;}
+    S=j.hub;
     var agents=S?.controls?.agents;
     var tracked=[...document.querySelectorAll('#grok-signal-backdrop [data-lane]')];
     var complete=tracked.length===8&&tracked.every(function(x){return typeof agents?.[x.dataset.lane]?.clock_state==='string';});
     $('grid').dataset.hubReadAt=complete?String(Date.now()):'';
     render();
-  }catch(e){$('grid').dataset.hubReadAt='';say('Cannot read /hub/state: '+e.message,'err')}
+  }catch(e){showLockedState();say('Cannot read /hub/state: '+e.message,'err')}
 }
 function render(){
   if(!S||!S.controls){$('grid').textContent='Hub not connected.';return}
@@ -1014,13 +1039,18 @@ $('forget').onclick=function(){token='';try{sessionStorage.removeItem('hubtok')}
 $('lock').onclick=function(){act('/hub/roles/overnight',{overnight_mode:!(S&&S.controls&&S.controls.overnight_mode)})};
 $('all').onclick=function(){act('/hub/roles/resume-all',{})};
 document.addEventListener('desk-heart-check',load);
+document.addEventListener('owner-key-state',function(e){
+  ownerStateEpoch++;
+  if(!e.detail?.unlocked)showLockedState();
+  load();
+});
 load();setInterval(load,2000);
 })();
 </script><script>
 (function(){
   async function mcTab(){
     try{
-      var r=await fetch('/hub/state',{cache:'no-store'});var j=await r.json();
+      var j=await window.readHubState();if(!j)return;
       var v=(((j||{}).hub||{}).controls||{}).agents||{};v=v.MASTER_GROK||{};
       var el=document.getElementById('mc-tab-activity');if(!el)return;
       var cs=v.clock_state||'';
@@ -1081,7 +1111,7 @@ load();setInterval(load,2000);
   window.loadChiefFreshAsks=loadAsks;
   async function cgTab(){
     try{
-      var r=await fetch('/hub/state',{cache:'no-store'});var j=await r.json();
+      var j=await window.readHubState();if(!j)return;
       var v=(((j||{}).hub||{}).controls||{}).agents||{};v=v.MASTER_GROK||{};
       var el=document.getElementById('cg-tab-activity');if(!el)return;
       var cs=v.clock_state||'';
@@ -1452,6 +1482,10 @@ window.updateOverallBar=function(steps,agMap){
      let data=await read('/hub/chief-tasks',signal);
      while(g===generation){
        if(!data.ok||!data.queues)throw Error('Invalid private feed response');
+       if(window.__ownerStartKey!==key){
+         window.__ownerStartKey=key;
+         document.dispatchEvent(new CustomEvent('owner-key-state',{detail:{unlocked:true}}));
+       }
        window.applyChiefTaskSnapshot(data.queues);
        status.textContent='Private tasks connected';
        const version=String(data.version);
@@ -1465,7 +1499,7 @@ window.updateOverallBar=function(steps,agMap){
  unlock.addEventListener('click',function(){
    const value=input.value.trim();
    if(!value)return;
-   clear('Authenticating private task feed');key=value;window.__ownerStartKey=value;document.dispatchEvent(new CustomEvent('owner-key-state',{detail:{unlocked:true}}));input.hidden=true;lock.hidden=false;unlock.hidden=true;run(generation);
+   clear('Authenticating private task feed');key=value;input.hidden=true;lock.hidden=false;unlock.hidden=true;run(generation);
  });
  lock.addEventListener('click',()=>clear('Private feed locked'));
  window.addEventListener('pagehide',()=>clear('Private feed locked'));

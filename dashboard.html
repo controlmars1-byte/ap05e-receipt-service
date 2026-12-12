@@ -394,7 +394,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
 <button id="all" class="all">Resume All</button>
-  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Heartbeat check" aria-pressed="false" title="Heartbeat check off"><span aria-hidden="true">♥</span></button><span id="grok-heart-result" role="status" class="grok-heart-result"></span><button type="button" id="owner-start-agents" class="fs-btn" hidden="hidden" aria-label="Start Agents (owner only)" title="Start Agents (owner only)" data-state="idle">Start Agents</button></div>
+  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Heartbeat check" aria-pressed="false" title="Heartbeat check off"><span aria-hidden="true">♥</span></button><span id="grok-heart-result" role="status" class="grok-heart-result"></span><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button></div>
   </div>
 <div id="page-1-wrap">
 <div class="bar" style="display:none">
@@ -671,54 +671,23 @@ function fmtStamp(iso){try{return new Date(iso).toLocaleString('en-AU',{day:'num
 function fmtPct(v){return v==null?'—':(Math.round(v*100)/100)+'%'}
 function age(s){if(s==null||!Number.isFinite(Number(s))||Number(s)<0)return 'never';s=Number(s);if(s<90)return Math.round(s)+'s ago';return Math.round(s/60)+' min ago'}
 function escapeHubText(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-var ownerStateEpoch=0;
 window.readHubState=async function(){
-  var key=window.__ownerStartKey||'', epoch=ownerStateEpoch;
-  var path=key?'/hub/state?view=owner':'/hub/state';
-  var r=await fetch(path,{cache:'no-store',headers:key?{Authorization:'Bearer '+key}:{}});
+  var r=await fetch('/hub/state',{cache:'no-store'});
   if(!r.ok)throw Error('HTTP '+r.status);
-  var j=await r.json();
-  return epoch===ownerStateEpoch?j:null;
+  return r.json();
 };
-function showLockedState(summary){
-  $('grid').replaceChildren();
-  cardHash={};cardEls={};
-  S={controls:{agents:{}},tasks:[],agents:[],counts:summary?.counts||{}};
-  $('grid').dataset.hubReadAt='';
-  render();
-  const grid=$('grid');
-  for(var n=1;n<=ORDER.length;n++){
-    var panel=document.createElement('div');
-    panel.className='card grey locked-lane';
-    panel.setAttribute('aria-label','Panel '+n+' locked');
-    var label=document.createElement('div');
-    label.className='name';
-    label.textContent='Panel '+n;
-    var status=document.createElement('div');
-    status.className='meta';
-    status.textContent=summary?.db?.connected===false?'Hub unavailable':'Locked — owner access required';
-    panel.append(label,status);
-    grid.appendChild(panel);
-  }
-  ['mc-tab-activity','cg-tab-activity'].forEach(function(id){
-    var el=$(id);if(el)el.textContent='';
-  });
-  ['tab-master-chief','tab-chief-grok'].forEach(function(id){
-    var el=$(id);if(el)el.removeAttribute('title');
-  });
-}
 async function load(){
   try{
     var j=await window.readHubState();
     if(!j)return;
-    if(j.visibility!=='owner'||!j.hub){showLockedState(j);return;}
+    if(!j.hub){$('grid').textContent=j.db&&j.db.connected===false?'Hub unavailable.':'Hub not connected.';return;}
     S=j.hub;
     var agents=S?.controls?.agents;
     var tracked=[...document.querySelectorAll('#grok-signal-backdrop [data-lane]')];
     var complete=tracked.length===8&&tracked.every(function(x){return typeof agents?.[x.dataset.lane]?.clock_state==='string';});
     $('grid').dataset.hubReadAt=complete?String(Date.now()):'';
     render();
-  }catch(e){showLockedState();say('Cannot read /hub/state: '+e.message,'err')}
+  }catch(e){say('Cannot read /hub/state: '+e.message,'err')}
 }
 function render(){
   if(!S||!S.controls){$('grid').textContent='Hub not connected.';return}
@@ -1052,11 +1021,6 @@ $('forget').onclick=function(){token='';try{sessionStorage.removeItem('hubtok')}
 $('lock').onclick=function(){act('/hub/roles/overnight',{overnight_mode:!(S&&S.controls&&S.controls.overnight_mode)})};
 $('all').onclick=function(){act('/hub/roles/resume-all',{})};
 document.addEventListener('desk-heart-check',load);
-document.addEventListener('owner-key-state',function(e){
-  ownerStateEpoch++;
-  if(!e.detail?.unlocked)showLockedState();
-  load();
-});
 load();setInterval(load,2000);
 })();
 </script><script>
@@ -1442,8 +1406,7 @@ window.updateOverallBar=function(steps,agMap){
   var timer=null;
   function set(state,msg){btn.dataset.state=state;btn.title=msg;btn.setAttribute('aria-label',msg);if(result&&result.textContent!==msg)result.textContent=msg;}
   function stop(){if(timer){clearInterval(timer);timer=null;}}
-  function auth(){return {Authorization:'Bearer '+(window.__ownerStartKey||'')};}
-  document.addEventListener('owner-key-state',function(e){var on=!!(e.detail&&e.detail.unlocked);btn.hidden=!on;if(!on){stop();set('idle','Start Agents (owner only)');}});
+  function auth(){return {};}
   async function poll(){
     try{var r=await fetch('/hub/start-agents',{cache:'no-store',headers:auth()});if(!r.ok)throw Error('status '+r.status);var d=await r.json();
       if(d.state==='active'){set('active','Agents active: Master Bot and Chief Dot heartbeats fresh');stop();}
@@ -1451,72 +1414,31 @@ window.updateOverallBar=function(steps,agMap){
     }catch(err){set('error','Start Agents status unavailable');stop();}
   }
   btn.addEventListener('click',async function(){
-    if(!window.__ownerStartKey)return;
     btn.disabled=true;set('starting','Starting agents…');
     try{
       var r=await fetch('/hub/start-agents',{method:'POST',cache:'no-store',headers:Object.assign({'Content-Type':'application/json'},auth()),body:'{}'});
-      if(!r.ok)throw Error(r.status===401?'Owner authentication failed':r.status===503?'Start Agents not configured':'Start Agents failed ('+r.status+')');
+      if(!r.ok)throw Error(r.status===401?'Start Agents refused':r.status===503?'Start Agents not configured':'Start Agents failed ('+r.status+')');
       stop();timer=setInterval(poll,3000);
     }catch(err){set('error',err.message);}
     finally{btn.disabled=false;}
   });
 })();
-</script><!-- CHIEF_PRIVATE_READ_CONTROLS_BEGIN --><div id="chief-private-controls" style="position:fixed;right:12px;bottom:12px;z-index:50;padding:8px 10px;background:#111827;border:1px solid #475569;border-radius:8px;max-width:min(300px,90vw)"><div id="chief-private-status" class="meta" role="status">Private feed locked</div><input type="password" id="chief" name="chief" autocomplete="off" placeholder="chief" aria-label="chief"><button type="button" id="chief-enter-block">Enter the block</button><button type="button" id="chief-private-unlock">Unlock tasks</button><button type="button" id="chief-private-lock" hidden>Lock tasks</button></div><!-- CHIEF_PRIVATE_READ_CONTROLS_END --><script id="chief-private-task-feed">
+</script><script id="chief-task-feed">
 (function(){
- const status=document.getElementById('chief-private-status');
- const unlock=document.getElementById('chief-private-unlock');
- const lock=document.getElementById('chief-private-lock');
- const input=document.getElementById('chief');
- if(!status||!unlock||!lock||!input)return;
- let key='',generation=0,controller=null;
- function clear(message){window.__ownerStartKey='';document.dispatchEvent(new CustomEvent('owner-key-state',{detail:{unlocked:false}}));generation++;if(controller)controller.abort();controller=null;key='';window.applyChiefTaskSnapshot({dot:[],astra:[],grok:[]});status.textContent=message;input.value='';input.hidden=false;lock.hidden=true;unlock.hidden=false;}
- async function read(path,signal){const r=await fetch(path,{cache:'no-store',headers:{Authorization:'Bearer '+key},signal});if(!r.ok)throw Error(r.status===503?'Private feed not enabled':r.status===401?'Owner authentication failed':'Private feed unavailable');return r.json();}
- async function run(g){
-   controller=new AbortController();
-   const signal=controller.signal;
-   try{
-     let data=await read('/hub/chief-tasks',signal);
-     while(g===generation){
-       if(!data.ok||!data.queues)throw Error('Invalid private feed response');
-       if(window.__ownerStartKey!==key){
-         window.__ownerStartKey=key;
-         document.dispatchEvent(new CustomEvent('owner-key-state',{detail:{unlocked:true}}));
-       }
+ // Public Chief task feed (no key). Long-polls /hub/chief-tasks/changes and re-renders on change; retries after errors.
+ async function read(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error('Chief feed unavailable ('+r.status+')');return r.json();}
+ async function run(){
+   for(;;){
+     try{
+       const data=await read('/hub/chief-tasks');
+       if(!data.ok||!data.queues)throw Error('Invalid Chief feed response');
        window.applyChiefTaskSnapshot(data.queues);
-       status.textContent='Private tasks connected';
        const version=String(data.version);
-       let changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version),signal);
-       while(g===generation&&String(changed.version)===version)changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version),signal);
-       if(g!==generation)return;
-       data=await read('/hub/chief-tasks',signal);
-     }
-   }catch(e){if(g===generation)clear(e.message+' — unlock to reconnect');}
+       let changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version));
+       while(String(changed.version)===version)changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version));
+     }catch(e){await new Promise(function(r){setTimeout(r,5000);});}
+   }
  }
- unlock.addEventListener('click',function(){
-   const value=input.value.trim();
-   if(!value)return;
-   clear('Authenticating private task feed');key=value;input.hidden=true;lock.hidden=false;unlock.hidden=true;run(generation);
- });
- lock.addEventListener('click',()=>clear('Private feed locked'));
- window.addEventListener('pagehide',()=>clear('Private feed locked'));
+ run();
 })();
-</script><script id="chief-enter-block-js">
-(function(){
- var btn=document.getElementById('chief-enter-block'),input=document.getElementById('chief'),unlock=document.getElementById('chief-private-unlock'),status=document.getElementById('chief-private-status');
- if(!btn||!input||!unlock||!status)return;
- var K='chiefDeviceKey';
- function get(){try{return localStorage.getItem(K)||''}catch(e){return ''}}
- function put(v){try{localStorage.setItem(K,v)}catch(e){}}
- function drop(){try{localStorage.removeItem(K)}catch(e){}}
- function sync(){btn.hidden=unlock.hidden;}
- sync();
- new MutationObserver(sync).observe(unlock,{attributes:true,attributeFilter:['hidden']});
- new MutationObserver(function(){if(/authentication failed/i.test(status.textContent))drop();}).observe(status,{childList:true,characterData:true,subtree:true});
- btn.addEventListener('click',function(){
-  var v=input.value.trim();
-  if(v)put(v);else v=get();
-  if(!v){status.textContent='Type the key once, then press Enter the block';return;}
-  input.value=v;unlock.click();
- });
-})();
-</script></body></html>
+<\/script></body></html>

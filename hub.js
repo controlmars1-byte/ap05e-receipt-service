@@ -778,7 +778,7 @@ function renderDeployAuth(req, identify) {
   return a.length === b.length && crypto18.timingSafeEqual(a, b);
 }
 
-function makeRouter({ identify, send, readJson, CORS, WORKERS, authorizeOwner = () => "denied" }) {
+function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
   tokenCheckWorkers = WORKERS;
   const need = (res) => { if (!pool || !dbState.connected) { send(res, 503, { ok: false, error: 'hub postgres not connected', db: publicDb() }, CORS); return false; } return true; };
   return async function route(req, res, p, url) {
@@ -792,7 +792,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS, authorizeOwner = 
       }
       if (req.method === 'GET' && p === '/hub/state') {
         const out = await stateVisibility.read(req, url, {
-          authorizeOwner, health: dbState,
+          health: dbState, extras: () => ({ db: publicDb(), rules: RULES, ts: new Date().toISOString() }),
           readCounts: async () => (await pool.query('SELECT status, COUNT(*)::int AS n FROM hub_tasks GROUP BY status')).rows,
           readDetails: () => state(WORKERS)
         });
@@ -813,9 +813,6 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS, authorizeOwner = 
       if (req.method === 'GET' && (p === '/hub/dashboard' || p === '/hub/ui' || p === '/hub/overnight')) {
         // Static Overnight Control Panel. Contains NO secrets: the bearer token is typed by the operator and kept in sessionStorage only.
         let html = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
-        if (process.env.CHIEF_TASK_FEED_ENABLED !== 'true') {
-          html = html.replace(/<!-- CHIEF_PRIVATE_READ_CONTROLS_BEGIN -->[\s\S]*?<!-- CHIEF_PRIVATE_READ_CONTROLS_END -->/, '');
-        }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
           'Content-Security-Policy': dashboardPolicy(html) });
         return res.end(html), true;

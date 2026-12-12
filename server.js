@@ -115,7 +115,7 @@ function handleReceipt(res, id, body, forceFast) {
   return send(res, 200, { ok: true, receipt_id: rec.receipt_id, worker, action: rec.action, task, fast_path: fast, accepted_at: rec.accepted_at, ...(resumed ? { resumed: true } : {}) });
 }
 
-const hubRoute = hub.makeRouter({ identify, send, readJson, CORS, WORKERS, authorizeOwner });
+const hubRoute = hub.makeRouter({ identify, send, readJson, CORS, WORKERS });
 const GITHUB_COUNTS_PATH = '/hub/github-reader/counts';
 const GITHUB_COUNTS_HEADERS = { 'Cache-Control': 'no-store, private', 'Vary': 'Authorization', 'X-Content-Type-Options': 'nosniff' };
 // Test hook only. Production leaves fetch null so the reader uses global fetch. Never a token.
@@ -186,11 +186,8 @@ async function handleGithubChiefCounts(req, res) {
   }
 }
 
-// Owner-only (CHIEF_TASK_OWNER_TOKEN). Worker TOKEN_* (DOT_CHIEF, ASTRA, MASTER_GROK, ...), GitHub read tokens and anonymous callers are refused.
+// Public by owner instruction (13 Dec 2026): no key required. The webhook URL/secret stay server-side env only.
 async function handleStartAgents(req, res) {
-  const gate = authorizeOwner(req, process.env);
-  if (gate === 'unconfigured') return send(res, 503, { ok: false, error: 'owner credential not configured' }, startAgents.HEADERS);
-  if (gate !== 'ok') return send(res, 401, { ok: false, error: 'unauthorized' }, startAgents.HEADERS);
   if (req.method === 'GET') return send(res, 200, Object.assign({ ok: true }, startAgentsCtl.state()), startAgents.HEADERS);
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method not allowed' }, startAgents.HEADERS);
   const out = await startAgentsCtl.trigger();

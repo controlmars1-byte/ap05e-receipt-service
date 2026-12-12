@@ -1,24 +1,19 @@
 'use strict';
 const assert=require('node:assert/strict');
 const t=require('./chiefTasks');
-const env={CHIEF_TASK_FEED_ENABLED:'true',CHIEF_TASK_OWNER_TOKEN:'o'.repeat(40),CHIEF_TASK_SYNC_TOKEN_ASTRA:'a'.repeat(40),CHIEF_TASK_SYNC_TOKEN_DOT:'d'.repeat(40),CHIEF_TASK_SYNC_TOKEN_GROK:'g'.repeat(40),TOKEN_ASTRA:'w'.repeat(40)};
+const env={CHIEF_TASK_FEED_ENABLED:'true',CHIEF_TASK_SYNC_TOKEN_ASTRA:'a'.repeat(40),CHIEF_TASK_SYNC_TOKEN_DOT:'d'.repeat(40),CHIEF_TASK_SYNC_TOKEN_GROK:'g'.repeat(40),TOKEN_ASTRA:'w'.repeat(40)};
 const h=k=>({authorization:'Bearer '+k});
 assert.equal(t.configured({}),false);
-assert.equal(t.configured({...env,CHIEF_TASK_OWNER_TOKEN:env.TOKEN_ASTRA}),false);
+assert.equal(t.configured({...env,CHIEF_TASK_SYNC_TOKEN_ASTRA:env.TOKEN_ASTRA}),false);
 assert.equal(t.configured({...env,CHIEF_TASK_SYNC_TOKEN_DOT:env.CHIEF_TASK_SYNC_TOKEN_ASTRA}),false);
 assert.equal(t.configured(env),true);
-// Owner key minimum is 4 chars; sync tokens still require 32.
-assert.equal(t.configured({...env,CHIEF_TASK_OWNER_TOKEN:'ab1C'}),true);
-assert.equal(t.configured({...env,CHIEF_TASK_OWNER_TOKEN:'ab1'}),false);
 assert.equal(t.configured({...env,CHIEF_TASK_SYNC_TOKEN_DOT:'short'}),false);
-assert.equal(t.authorize(h('ab1C'),{...env,CHIEF_TASK_OWNER_TOKEN:'ab1C'},null),true);
-assert.equal(t.authorize(h('ab1D'),{...env,CHIEF_TASK_OWNER_TOKEN:'ab1C'},null),false);
-assert.equal(t.authorize({},env,null),false);
-assert.equal(t.authorize(h(env.TOKEN_ASTRA),env,null),false);
+// No owner key exists any more: sync tokens authorize only their own seat; nothing authorizes a null (owner) seat.
+assert.equal(t.authorize({},env,'astra'),false);
+assert.equal(t.authorize(h(env.TOKEN_ASTRA),env,'astra'),false);
 assert.equal(t.authorize(h(env.CHIEF_TASK_SYNC_TOKEN_ASTRA),env,null),false);
 assert.equal(t.authorize(h(env.CHIEF_TASK_SYNC_TOKEN_ASTRA),env,'dot'),false);
 assert.equal(t.authorize(h(env.CHIEF_TASK_SYNC_TOKEN_ASTRA),env,'astra'),true);
-assert.equal(t.authorize(h(env.CHIEF_TASK_OWNER_TOKEN),env,null),true);
 const b={id:'COS-021',ask:'Fictional test only',status:'queued',revision:1,drive_saved:true};
 assert.equal(t.validate({...b,id:'COS-020'}),null);
 assert.equal(t.validate({...b,id:'COS-0021'}),null);
@@ -47,11 +42,24 @@ async function run(){
  r=await t.save(tx,'astra',t.validate({...b,id:'COS-022',status:'active'}));assert.equal(r.status,409);
  r=await t.save(tx,'astra',t.validate(b));assert.equal(r.status,409);
  assert.equal(map.size,1);assert.equal(version,2);
- for(const [e,header,expected] of [[{}, {},503],[env,{},401],[env,h(env.CHIEF_TASK_SYNC_TOKEN_ASTRA),401]]){
-  let result;const res={destroyed:false};
-  await t.route({req:{method:'GET',headers:header},res,p:'/hub/chief-tasks',url:{searchParams:{get:()=>null}},pool:null,tx:()=>{throw Error('unauthenticated DB access')},send:(_,status,body)=>{result={status,body}},readJson:null,ready:true,env:e});
-  assert.equal(result.status,expected);assert.equal('queues'in result.body,false);
- }
+ const snapTx=fn=>fn({query:async(q)=>{
+  if(q.startsWith('SELECT version'))return {rows:[{version:'7'}]};
+  return {rows:[]};
+ }});
+ const call=async(e,method,p,header,after)=>{let result;const res={destroyed:false};
+  await t.route({req:{method,headers:header},res,p,url:{searchParams:{get:k=>k==='after'?after:(k==='chief'?null:null)}},pool:{query:async()=>({rows:[{version:'7'}]})},tx:snapTx,send:(_,status,body)=>{result={status,body}},readJson:async()=>({}),ready:true,env:e});return result;};
+ // Reads are public: 200 with no key whenever the feed flag is on; 503 when it is off.
+ let o=await call(env,'GET','/hub/chief-tasks',{});
+ assert.equal(o.status,200);assert.equal(o.body.ok,true);assert.ok(o.body.queues);
+ o=await call(env,'GET','/hub/chief-tasks/changes',{},'1');
+ assert.equal(o.status,200);assert.equal(o.body.version,'7');
+ o=await call({CHIEF_TASK_FEED_ENABLED:'true'},'GET','/hub/chief-tasks',{});
+ assert.equal(o.status,200);
+ o=await call({},'GET','/hub/chief-tasks',{});
+ assert.equal(o.status,503);
+ // Writes (sync) still need their seat token.
+ o=await call(env,'POST','/hub/chief-tasks/sync',{});
+ assert.equal(o.status,401);
  console.log('Private Chief feed tests passed');
 }
 module.exports=run();

@@ -7,11 +7,9 @@ const STATUS=new Set(['queued','active','blocked','done','cancelled']);
 const RESET_ID=20;
 function eq(a,b){return crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());}
 function validKey(k){return typeof k==='string'&&k.length>=32;}
-// Owner key minimum length set by owner instruction (Tiffany). Sync tokens stay at 32.
-const OWNER_MIN=4;
-function validOwnerKey(k){return typeof k==='string'&&k.length>=OWNER_MIN;}
-function configured(env){const keys=[env.CHIEF_TASK_OWNER_TOKEN,...SEATS.map(s=>env['CHIEF_TASK_SYNC_TOKEN_'+s.toUpperCase()])];const workerKeys=Object.entries(env).filter(([k,v])=>k.startsWith('TOKEN_')&&typeof v==='string').map(([,v])=>v);return env.CHIEF_TASK_FEED_ENABLED==='true'&&validOwnerKey(env.CHIEF_TASK_OWNER_TOKEN)&&keys.slice(1).every(validKey)&&new Set(keys).size===keys.length&&keys.every(k=>!workerKeys.includes(k));}
-function authorize(headers,env,seat){const m=/^Bearer ([^\s]+)$/i.exec(headers.authorization||'');if(!configured(env)||!m)return false;const k=seat===null?env.CHIEF_TASK_OWNER_TOKEN:SEATS.includes(seat)?env['CHIEF_TASK_SYNC_TOKEN_'+seat.toUpperCase()]:null;return !!k&&eq(m[1],k);}
+function configured(env){const keys=SEATS.map(s=>env['CHIEF_TASK_SYNC_TOKEN_'+s.toUpperCase()]);const workerKeys=Object.entries(env).filter(([k,v])=>k.startsWith('TOKEN_')&&typeof v==='string').map(([,v])=>v);return env.CHIEF_TASK_FEED_ENABLED==='true'&&keys.every(validKey)&&new Set(keys).size===keys.length&&keys.every(k=>!workerKeys.includes(k));}
+// Sync (write) auth only: one token per Chief seat. Reads are public (owner-key gate removed 13 Dec 2026).
+function authorize(headers,env,seat){const m=/^Bearer ([^\s]+)$/i.exec(headers.authorization||'');if(!configured(env)||!m||!SEATS.includes(seat))return false;const k=env['CHIEF_TASK_SYNC_TOKEN_'+seat.toUpperCase()];return !!k&&eq(m[1],k);}
 function validate(body){
   const b=body||{};
   if(typeof b.id!=='string'||!/^COS-[0-9]{3,12}$/.test(b.id)||Number(b.id.slice(4))<=RESET_ID||'COS-'+String(Number(b.id.slice(4))).padStart(3,'0')!==b.id) return null;
@@ -80,7 +78,8 @@ async function route({req,res,p,url,pool,tx,send,readJson,ready,env=process.env}
  if(p!==prefix&&p!==prefix+'/changes'&&p!==prefix+'/sync')return false;
  const headers={'Cache-Control':'no-store, private','Vary':'Authorization','X-Content-Type-Options':'nosniff'};
  const reply=(status,body)=>{if(!res.destroyed)send(res,status,body,headers);return true;};
- if(!configured(env))return reply(503,{ok:false,error:'private feed disabled'});
+ const syncing=p===prefix+'/sync';
+ if(syncing?!configured(env):env.CHIEF_TASK_FEED_ENABLED!=='true')return reply(503,{ok:false,error:'private feed disabled'});
  if(!ready)return reply(503,{ok:false,error:'private feed unavailable'});
  try{
    if(p===prefix+'/sync'&&req.method==='POST'){
@@ -92,7 +91,6 @@ async function route({req,res,p,url,pool,tx,send,readJson,ready,env=process.env}
      if(result.body.version)notify();
      return reply(result.status,result.body);
    }
-   if(!authorize(req.headers,env,null))return reply(401,{ok:false,error:'unauthorized'});
    if(p===prefix&&req.method==='GET')return reply(200,await snapshot(tx));
    if(p===prefix+'/changes'&&req.method==='GET'){
      const after=url.searchParams.get('after')||'';

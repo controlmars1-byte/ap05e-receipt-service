@@ -224,6 +224,6 @@ $('save').onclick=function(){token=$('tok').value.trim();$('tok').value='';try{s
 $('forget').onclick=function(){token='';try{sessionStorage.removeItem('hubtok')}catch(e){}render()};
 $('lock').onclick=function(){act('/hub/roles/overnight',{overnight_mode:!(S&&S.controls&&S.controls.overnight_mode)})};
 $('all').onclick=function(){act('/hub/roles/resume-all',{})};
-load();setInterval(load,5000);
+load();setInterval(load,2000);
 })();
 </script></body></html>

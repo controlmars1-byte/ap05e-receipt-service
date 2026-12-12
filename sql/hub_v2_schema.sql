@@ -122,3 +122,14 @@ CREATE TABLE IF NOT EXISTS hub_report_history (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS hub_report_history_recorded_idx ON hub_report_history (recorded_at DESC);
+
+CREATE TABLE IF NOT EXISTS hub_clock_events (
+  id BIGSERIAL PRIMARY KEY,
+  agent TEXT NOT NULL,
+  lane TEXT NOT NULL,
+  action TEXT NOT NULL,
+  usage_pct DOUBLE PRECISION,
+  note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_hub_clock_events_created_at ON hub_clock_events (created_at DESC);

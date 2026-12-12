@@ -20,6 +20,16 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 .green .dot{background:var(--green)}.red .dot{background:var(--red)}@keyframes pulse{50%{opacity:.35}}.bq-flash-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(245,165,36,.18);border:1px solid var(--amber);color:var(--amber);font-size:11px;font-weight:800;margin-right:6px;vertical-align:middle;animation:bqFlash 1s infinite;}.card.bq-working{box-shadow:0 0 0 2px var(--amber),0 0 14px rgba(245,165,36,.45);animation:bqCardFlash 1.2s infinite;}@keyframes bqFlash{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.28;transform:scale(.88)}}@keyframes bqCardFlash{0%,100%{box-shadow:0 0 0 2px var(--amber),0 0 14px rgba(245,165,36,.45)}50%{box-shadow:0 0 0 2px rgba(245,165,36,.25),0 0 4px rgba(245,165,36,.15)}}
 .meta{color:var(--mut);font-size:12px;margin-bottom:10px}#msg{margin-top:12px;min-height:20px;font-size:13px}.err{color:var(--red)}.ok{color:var(--green)}
 .lockflag{color:var(--amber);font-weight:700}
+.bq-overflow{display:none;margin:0 0 10px;padding:10px 14px;border-radius:8px;background:rgba(255,90,95,.18);border:2px solid var(--red);color:#ffb3b5;font-weight:800;letter-spacing:.3px;animation:bqOver 1s infinite}
+@keyframes bqOver{0%,100%{opacity:1}50%{opacity:.35}}
+.cap-badge{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;border:1px solid var(--amber);color:var(--amber);font-size:12px;font-weight:800}.cap-badge.full{border-color:var(--red);color:var(--red)}
+.ck-table{width:100%;border-collapse:collapse;font-size:13px}.ck-table th{color:var(--mut);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}.ck-table td{padding:6px 8px;border-bottom:1px solid #1a2130}
+.card.custom-glow{border-color:#22e5c4;animation:customGlow 1.8s ease-in-out infinite}
+@keyframes customGlow{0%,100%{box-shadow:0 0 0 2px rgba(46,204,113,.9),0 0 22px 4px rgba(34,229,196,.55),0 0 46px 10px rgba(46,204,113,.25)}50%{box-shadow:0 0 0 2px rgba(34,229,196,.5),0 0 10px 2px rgba(46,204,113,.3),0 0 20px 4px rgba(34,229,196,.12)}}
+.card.custom-glow.bq-working{animation:customGlow 1.8s ease-in-out infinite}
+.active-task{font-size:20px;font-weight:800;line-height:1.25;margin:6px 0 8px;color:#eafff6;word-break:break-word}
+.pending-tasks{font-size:11px;opacity:.78;margin:0 0 8px}.pending-tasks div{margin:2px 0}
+.ck-on{color:var(--green);font-weight:800}.ck-off{color:var(--grey);font-weight:800}
 </style></head><body>
 <div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (BL-26) &amp; Grok Agent 3 (BL-27) — both <strong>OFFLINE/STANDBY</strong> by default. <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
@@ -41,8 +51,13 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <span id="lockinfo" class="meta"></span>
 </div>
 <div id="grid" class="grid"></div>
+<div id="clock-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--green);border-radius:10px;">
+  <h2 style="margin:0 0 8px;font-size:16px;color:var(--green);">Real-Time Clock &amp; Usage Dashboard <span class="meta" style="font-weight:400">(live, refreshes every 5s)</span></h2>
+  <div style="overflow-x:auto"><table class="ck-table"><thead><tr><th>Agent</th><th>Lane</th><th>Action</th><th>Timestamp</th><th>Session Usage %</th></tr></thead><tbody id="clock-feed"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
+</div>
 <div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
-  <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Available Pickup Work Items)</h2>
+  <div id="bq-overflow" class="bq-overflow" role="alert"></div>
+  <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Available Pickup Work Items)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
 </div>
 <div id="msg"></div>
@@ -130,6 +145,10 @@ var S=null, busy=false;
 var $=function(i){return document.getElementById(i)};
 function say(t,c){var m=$('msg');m.textContent=t;m.className=c||''}
 function hdr(){var h={'Content-Type':'application/json'};if(token)h['Authorization']='Bearer '+token;return h}
+var TZ='Australia/Melbourne';
+function fmtTime(iso){try{return new Date(iso).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:TZ}).toUpperCase()}catch(e){return ''}}
+function fmtStamp(iso){try{return new Date(iso).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true,timeZone:TZ}).toUpperCase()}catch(e){return ''}}
+function fmtPct(v){return v==null?'—':(Math.round(v*100)/100)+'%'}
 function age(s){if(s==null)return 'never';if(s<90)return s+'s ago';return Math.round(s/60)+' min ago'}
 async function load(){
   try{var r=await fetch('/hub/state',{cache:'no-store'});var j=await r.json();S=j.hub;render()}catch(e){say('Cannot read /hub/state: '+e.message,'err')}
@@ -149,17 +168,33 @@ function render(){
     var v=c.agents[a]; if(!v)return;
     var activeBlkClaim=blks.some(function(t){return t.claimed_by===a && t.status==='claimed';});
     var freshBlkReport=blks.some(function(t){return t.status==='blocked' && t.assigned_to===a;});
-    var d=document.createElement('div');d.className='card '+v.color+(activeBlkClaim?' bq-working':'');
+    var d=document.createElement('div');var working=(v.clock_state==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+v.color+(activeBlkClaim?' bq-working':'')+((v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');
     var n=document.createElement('div');n.className='name';var dot=document.createElement('span');dot.className='dot';n.appendChild(dot);n.appendChild(document.createTextNode(NAMES[a]||a));
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
-    var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));var p=document.createElement('div');p.className='pill '+v.color;p.textContent=cs+' · '+(v.status||'').toUpperCase();d.appendChild(p);
-    var m=document.createElement('div');m.className='meta';m.textContent='Heartbeat: '+age(v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s)+' · claims '+(v.can_claim_tasks?'enabled':'disabled');d.appendChild(m);
+    var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
+    var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'No active task';if(!v.active_task)at.style.cssText='font-size:13px;font-weight:600;opacity:.5';d.appendChild(at);
+    var pt=v.pending_tasks||[];if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}
+    var m=document.createElement('div');m.className='meta';m.textContent='Heartbeat: '+age(v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s)+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
     var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||locked||busy;
     if(locked){b.title='Locked by Overnight Mode'}
     b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};d.appendChild(b);
     g.appendChild(d);
   });
+  var cf=$('clock-feed');
+  if(cf){
+    cf.textContent='';var evs=S.clock_events||[];
+    if(!evs.length){var er=document.createElement('tr'),ec=document.createElement('td');ec.colSpan=5;ec.textContent='No clock events yet.';er.appendChild(ec);cf.appendChild(er);}
+    evs.forEach(function(e){
+      var tr=document.createElement('tr');
+      [NAMES[e.agent]||e.agent,e.lane,e.action,fmtStamp(e.created_at),fmtPct(e.usage_pct)].forEach(function(txt,i){
+        var td=document.createElement('td');td.textContent=txt;if(i===2)td.className=e.action==='CLOCK ON'?'ck-on':'ck-off';tr.appendChild(td)});
+      cf.appendChild(tr);
+    });
+  }
+  var qc=S.block_queue_count||0,qm=S.block_queue_max||10,cap=$('bq-cap'),ov=$('bq-overflow');
+  if(cap){cap.textContent=qc+' / '+qm;cap.className='cap-badge'+(qc>=qm?' full':'')}
+  if(ov){if(S.block_queue_overflow){ov.style.display='block';ov.textContent='BLOCK QUEUE OVERFLOW — ALERT TIFFANY ('+qc+' / '+qm+')'}else{ov.style.display='none';ov.textContent=''}}
   var bq=$('block-queue');
   if(bq){
     var blks=(S.tasks||[]).filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0)});
@@ -188,6 +223,6 @@ $('save').onclick=function(){token=$('tok').value.trim();$('tok').value='';try{s
 $('forget').onclick=function(){token='';try{sessionStorage.removeItem('hubtok')}catch(e){}render()};
 $('lock').onclick=function(){act('/hub/roles/overnight',{overnight_mode:!(S&&S.controls&&S.controls.overnight_mode)})};
 $('all').onclick=function(){act('/hub/roles/resume-all',{})};
-load();setInterval(load,10000);
+load();setInterval(load,5000);
 })();
-<\/script></body></html>
+</script></body></html>

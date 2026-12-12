@@ -14,7 +14,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
 (async () => {
   // fresh schema
   const { Client } = require('pg'); const admin = new Client({ connectionString: DB }); await admin.connect();
-  await admin.query('DROP TABLE IF EXISTS hub_events, hub_tasks, hub_leaderboard, hub_cooldowns, hub_heartbeats, hub_run_bots, hub_role_controls, hub_report_history CASCADE');
+  await admin.query('DROP TABLE IF EXISTS hub_events, hub_tasks, hub_leaderboard, hub_cooldowns, hub_heartbeats, hub_run_bots, hub_role_controls, hub_report_history, hub_clock_events CASCADE');
   const st = await hub.init(DB); assert.ok(st.connected && st.migrated, 'db init ' + JSON.stringify(st));
   await hub.migrate(); // idempotent re-run
   await new Promise(r => server.listen(0, r));
@@ -395,6 +395,39 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     }
     assert.strictEqual((await fetch(base + '/hub/reports')).status, 401);
     assert.strictEqual((await call('GET', '/hub/reports', 'MASTER_GROK'))[0], 200);
+  });
+
+  await test('CLOCK: lane mapping, clock-on/off events, usage_pct, timestamps, task fields, card mode, GET /hub/clock-events', async () => {
+    assert.strictEqual(hub.laneFor('GROK_BUILD'), 'Lane 6 (Grok 4.7 Build)'); assert.strictEqual(hub.laneFor('GROK_AGENT_3'), 'Lane 7 (Grok Agent 3 / Free)');
+    assert.strictEqual(hub.laneFor('MASTER_GROK'), 'Lane 5 (Master Bot)'); assert.strictEqual(hub.laneFor('NEW_AGENT', 'Lane 9 (New)'), 'Lane 9 (New)'); assert.strictEqual(hub.laneFor('NEW_AGENT'), 'NEW_AGENT');
+    let [c, j] = await call('POST', '/hub/clock-on', 'GEMINI', { task_id: 'LOL NBA Street Game Plan', usage_pct: '1.5', note: 'start' });
+    assert.strictEqual(c, 200); assert.strictEqual(j.clock_state, 'CLOCKED ON'); assert.strictEqual(j.usage_pct, 1.5); assert.ok(!isNaN(Date.parse(j.clocked_at)));
+    assert.strictEqual(j.agents.GEMINI.lane, 'Lane 4 (Gemini)'); assert.strictEqual(j.agents.GEMINI.last_clock_action, 'CLOCK ON');
+    [c, j] = await call('GET', '/hub/roles'); const g = j.agents.GEMINI;
+    assert.strictEqual(g.clock_state, 'CLOCKED ON'); assert.strictEqual(g.color, 'green'); assert.strictEqual(g.active_task, 'LOL NBA Street Game Plan'); assert.strictEqual(g.card_display_mode, 'custom');
+    assert.ok(Object.values(j.agents).every(a => a.card_display_mode === 'custom' && Array.isArray(a.pending_tasks)));
+    [c, j] = await call('POST', '/hub/clock-off', 'MASTER_GROK', { agent: 'GROK_BUILD', usage_pct: 0, note: 'off' });
+    assert.strictEqual(c, 200); assert.strictEqual(j.clock_state, 'CLOCKED OFF'); assert.strictEqual(j.usage_pct, 0);
+    [c, j] = await call('POST', '/hub/clock-off', 'MASTER_GROK', { agent: 'GROK_AGENT_3', usage_pct: 'abc' }); assert.strictEqual(j.usage_pct, null);
+    [c, j] = await call('POST', '/hub/clock-off', 'MASTER_GROK', { agent: 'NOT_AN_AGENT' }); assert.strictEqual(c, 400);
+    [c, j] = await call('GET', '/hub/roles');
+    for (const a of ['GROK_BUILD', 'GROK_AGENT_3']) { const x = j.agents[a]; assert.strictEqual(x.clock_state, 'CLOCKED OFF'); assert.strictEqual(x.color, 'grey'); assert.strictEqual(x.last_heartbeat_age_s, null); assert.ok(x.last_clock_at); assert.strictEqual(x.last_clock_action, 'CLOCK OFF'); assert.strictEqual(x.active_task, null); }
+    assert.strictEqual(j.agents.GROK_BUILD.last_session_usage_pct, 0);
+    assert.strictEqual((await q("SELECT COUNT(*)::int n FROM hub_heartbeats WHERE agent IN ('GROK_BUILD','GROK_AGENT_3')")).rows[0].n, 0);
+    assert.strictEqual(j.agents.MASTER_GROK.last_clock_at, null, 'untouched lane has no clock event');
+    [c, j] = await call('GET', '/hub/clock-events');
+    assert.strictEqual(c, 200); assert.ok(j.ok && j.events.length === 3 && j.events[0].action === 'CLOCK OFF' && j.events[2].action === 'CLOCK ON'); assert.strictEqual(j.events[2].lane, 'Lane 4 (Gemini)');
+    const [, s] = await call('GET', '/hub/state'); assert.strictEqual(s.hub.clock_events.length, 3);
+    assert.strictEqual(s.hub.agents.find(a => a.agent === 'GEMINI').active_task, 'LOL NBA Street Game Plan');
+  });
+
+  await test('BLOCK QUEUE: count/max/overflow in /hub/state', async () => {
+    let [, s] = await call('GET', '/hub/state'); const base0 = s.hub.block_queue_count;
+    assert.strictEqual(s.hub.block_queue_max, 10); assert.strictEqual(s.hub.block_queue_overflow, base0 >= 10);
+    for (let i = 0; i < 10 - base0; i++) await mk('BLK-CAP-' + i);
+    [, s] = await call('GET', '/hub/state'); assert.strictEqual(s.hub.block_queue_count, 10); assert.strictEqual(s.hub.block_queue_overflow, true);
+    await q("DELETE FROM hub_tasks WHERE task_id LIKE 'BLK-CAP-%'");
+    [, s] = await call('GET', '/hub/state'); assert.strictEqual(s.hub.block_queue_overflow, false);
   });
 
   server.close(); await hub.close(); await admin.end();

@@ -260,7 +260,7 @@ async function deadLetter() {
 }
 async function state(workers) {
   const swept = await sweepNow();
-  const [tasks, hb, counts, tp, bp, rb, roles, rh, ctl] = await Promise.all([
+  const [tasks, hb, counts, tp, bp, rb, roles, rh, ctl, clk, clkEvents, bq] = await Promise.all([
     pool.query(`SELECT task_id, title, task_family, kind, priority, difficulty, status, assigned_to, protected, triage_owner, claimed_by,
         lease_expires_at, attempt_count, completed_by, reviewed_by, points_awarded, updated_at FROM hub_tasks
         WHERE status IN ('open','claimed','completed','dead_letter') ORDER BY priority DESC, created_at LIMIT 200`),
@@ -270,7 +270,8 @@ async function state(workers) {
     pool.query('SELECT * FROM hub_run_bots ORDER BY created_at DESC, id DESC LIMIT 1'),
     pool.query("SELECT * FROM hub_role_controls WHERE role_key <> 'overnight_mode' AND role_key NOT LIKE 'agent\\_run:%' ORDER BY role_key"),
     pool.query('SELECT COUNT(*)::int AS n FROM hub_report_history'),
-    readControls(pool)]);
+    readControls(pool), latestClockBy(), recentClockEvents(25),
+    pool.query("SELECT COUNT(*)::int AS n FROM hub_tasks WHERE status = 'blocked' OR (task_id LIKE 'BLK-%' AND status IN ('open','claimed'))")]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r]));
   const agents = workers.map(w => {
     const h = hbBy[w]; const claims = tasks.rows.filter(t => t.status === 'claimed' && t.claimed_by === w).map(t => t.task_id);
@@ -279,9 +280,11 @@ async function state(workers) {
     const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'grey';
     return { agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
-      controllable: cv.controllable, paused: cv.paused, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.paused ? 'CLOCKED OFF' : (cv.color === 'green' ? 'CLOCKED ON' : 'OFFLINE'), can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s };
+      controllable: cv.controllable, paused: cv.paused, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.paused ? 'CLOCKED OFF' : (cv.color === 'green' ? 'CLOCKED ON' : 'OFFLINE'), can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) };
   });
+  const blockQueueCount = bq.rows[0].n;
   return { counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
+    clock_events: clkEvents, block_queue_count: blockQueueCount, block_queue_max: BLOCK_QUEUE_MAX, block_queue_overflow: blockQueueCount >= BLOCK_QUEUE_MAX,
     podium: { tasks: tp, blockers: bp }, swept,
     run_bots: rb.rows[0] || null, roles: roles.rows, report_history_count: rh.rows[0].n,
     overnight_mode: ctl.overnight_mode,
@@ -393,6 +396,28 @@ async function importReports(agent, body) {
 // Pausing never touches heartbeats/processes: it only (a) rejects new /hub/claim calls and (b) turns the dashboard status grey.
 const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_THREE', 'GEMINI', 'MASTER_GROK', 'GROK_BUILD', 'GROK_AGENT_3']); // + Grok 4.7 Build, Grok Agent 3 (12 Dec)
 const AGENT_KEY_PREFIX = 'agent_run:';
+const BLOCK_QUEUE_MAX = Math.max(1, parseInt(process.env.HUB_BLOCK_QUEUE_MAX || '10', 10) || 10);
+const LANES = Object.freeze({ DOT_CHIEF: 'Lane 1 (Chief Dot)', DOT_TWO: 'Lane 2 (Dot 2)', DOT_THREE: 'Lane 3 (Dot 3)', GEMINI: 'Lane 4 (Gemini)',
+  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 6 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 7 (Grok Agent 3 / Free)' });
+const laneFor = (target, lane) => LANES[target] || (typeof lane === 'string' && lane.trim() ? lane.trim().slice(0, 80) : target);
+const usagePct = v => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+const CLOCK_COLS = 'id, agent, lane, action, usage_pct, note, created_at';
+async function recentClockEvents(limit) {
+  const { rows } = await pool.query('SELECT ' + CLOCK_COLS + ' FROM hub_clock_events ORDER BY created_at DESC, id DESC LIMIT $1', [limit]);
+  return rows.map(r => Object.assign(r, { created_at: new Date(r.created_at).toISOString() }));
+}
+// Latest clock event per agent -> { agent: { last_clock_at, last_clock_action, last_session_usage_pct } }
+async function latestClockBy() {
+  const { rows } = await pool.query('SELECT DISTINCT ON (agent) agent, action, usage_pct, created_at FROM hub_clock_events ORDER BY agent, created_at DESC, id DESC');
+  return Object.fromEntries(rows.map(r => [r.agent, { last_clock_at: new Date(r.created_at).toISOString(), last_clock_action: r.action, last_session_usage_pct: r.usage_pct }]));
+}
+const CARD_DISPLAY_MODE = 'custom';
+// active_task = task id reported on the agent's last clock-on/heartbeat (only while clocked on); pending_tasks = open tasks assigned to it
+const taskFields = (agent, hbRow, paused, openRows) => ({ card_display_mode: CARD_DISPLAY_MODE,
+  active_task: !paused && hbRow && hbRow.last_task_id ? hbRow.last_task_id : null,
+  last_task_id: hbRow && hbRow.last_task_id ? hbRow.last_task_id : null,
+  pending_tasks: openRows.filter(t => t.assigned_to === agent).map(t => ({ task_id: t.task_id, title: t.title })) });
+const clockFields = (agent, by) => Object.assign({ lane: laneFor(agent), last_clock_at: null, last_clock_action: null, last_session_usage_pct: null }, by[agent] || {});
 const OVERNIGHT_KEY = 'overnight_mode';
 const isReservedRoleKey = k => k === OVERNIGHT_KEY || k.startsWith(AGENT_KEY_PREFIX);
 const normAgent = x => String(x === undefined || x === null ? '' : x).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -429,10 +454,11 @@ function controlView(ctl, agent, hbRow) {
       updated_by: ctl.agents[agent] ? ctl.agents[agent].updated_by : null, updated_at: ctl.agents[agent] ? ctl.agents[agent].updated_at : null });
 }
 async function getControls() {
-  const [ctl, hb] = await Promise.all([readControls(pool),
-    pool.query('SELECT agent, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats')]);
+  const [ctl, hb, clk, open] = await Promise.all([readControls(pool),
+    pool.query('SELECT agent, last_task_id, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats'), latestClockBy(),
+    pool.query("SELECT task_id, title, assigned_to FROM hub_tasks WHERE status = 'open' AND assigned_to IS NOT NULL ORDER BY priority DESC, created_at LIMIT 200")]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r]));
-  const views = CONTROL_AGENTS.map(a => controlView(ctl, a, hbBy[a]));
+  const views = CONTROL_AGENTS.map(a => (v => Object.assign(v, clockFields(a, clk), taskFields(a, hbBy[a], v.paused, open.rows)))(controlView(ctl, a, hbBy[a])));
   return { overnight_mode: ctl.overnight_mode, overnight_updated_by: ctl.overnight_updated_by, overnight_updated_at: ctl.overnight_updated_at,
     locked: ctl.overnight_mode, control_agents: CONTROL_AGENTS, agents: Object.fromEntries(views.map(v => [v.agent, v])), list: views };
 }
@@ -537,6 +563,10 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         const [roles, controls] = await Promise.all([getRoles(), getControls()]);
         return send(res, 200, { ok: true, roles, overnight_mode: controls.overnight_mode, locked: controls.locked, control_agents: CONTROL_AGENTS, agents: controls.agents, controls: controls.list }, CORS), true;
       }
+      if (req.method === 'GET' && p === '/hub/clock-events') {
+        if (!need(res)) return true;
+        return send(res, 200, { ok: true, events: await recentClockEvents(50) }, CORS), true;
+      }
       if (req.method === 'GET' && p === '/hub/reports') {
         // Report history is private: same server-side worker bearer tokens (TOKEN_*) as POST /hub/reports/import.
         // Auth is checked before the DB check so unauthenticated callers always get 401.
@@ -557,19 +587,20 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
       const CTL = { '/hub/roles/toggle': 'toggle', '/hub/roles/pause': 'pause', '/hub/roles/resume': 'resume', '/hub/roles/overnight': 'overnight', '/hub/roles/resume-all': 'resume_all' };
-      if (p === '/hub/clock-on') {
-        const target = String(b.agent || agent).toUpperCase();
-        await setAgentPaused(agent, target, false);
-        await pool.query(`INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1)
-          ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = COALESCE($2, hub_heartbeats.last_task_id), pings_in_window = 1`,
-          [target, typeof b.task_id === 'string' ? b.task_id.trim() || null : null]);
-        hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
-        return send(res, 200, Object.assign({ ok: true, agent: target, clock_state: 'CLOCKED ON' }, await getControls()), CORS), true;
-      }
-      if (p === '/hub/clock-off') {
-        const target = String(b.agent || agent).toUpperCase();
-        await setAgentPaused(agent, target, true);
-        return send(res, 200, Object.assign({ ok: true, agent: target, clock_state: 'CLOCKED OFF' }, await getControls()), CORS), true;
+      if (p === '/hub/clock-on' || p === '/hub/clock-off') {
+        const on = p === '/hub/clock-on';
+        const target = normAgent(b.agent || agent);
+        await setAgentPaused(agent, target, !on); // validates agent; clock-off = atomic hard clock-out (deletes heartbeat, clears memo, forces grey)
+        const usage = usagePct(b.usage_pct), lane = laneFor(target, b.lane), note = optStr(b.note, 500);
+        const evt = await tx(async c => {
+          if (on) await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
+            'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = COALESCE($2, hub_heartbeats.last_task_id), pings_in_window = 1',
+            [target, typeof b.task_id === 'string' ? b.task_id.trim() || null : null]);
+          return (await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5) RETURNING created_at',
+            [target, lane, on ? 'CLOCK ON' : 'CLOCK OFF', usage, note])).rows[0];
+        });
+        if (on) hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
+        return send(res, 200, Object.assign({ ok: true, agent: target, lane, clock_state: on ? 'CLOCKED ON' : 'CLOCKED OFF', clocked_at: new Date(evt.created_at).toISOString(), usage_pct: usage }, await getControls()), CORS), true;
       }
       if (CTL[p]) return send(res, 200, Object.assign({ ok: true, agent, action: CTL[p] }, await controlAction(agent, CTL[p], b)), CORS), true;
       const tid = typeof b.task_id === 'string' ? b.task_id.trim() : '';
@@ -604,4 +635,4 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
 }
 function publicDb() { return { configured: dbState.configured, connected: dbState.connected, migrated: dbState.migrated, error: dbState.error }; }
 
-module.exports = { RULES, CONTROL_AGENTS, getControls, init, close, migrate, makeRouter, claim, complete, fail, review, heartbeat, createTask, requeue, sweepNow, podium, deadLetter, state, publicDb, _hbMemo: hbMemo, _pool: () => pool };
+module.exports = { RULES, BLOCK_QUEUE_MAX, LANES, laneFor, CONTROL_AGENTS, getControls, init, close, migrate, makeRouter, claim, complete, fail, review, heartbeat, createTask, requeue, sweepNow, podium, deadLetter, state, publicDb, _hbMemo: hbMemo, _pool: () => pool };

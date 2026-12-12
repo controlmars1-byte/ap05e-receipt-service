@@ -1370,7 +1370,7 @@ window.updateOverallBar=function(steps,agMap){
     if (filter !== window._psFilter) { filter = window._psFilter; page = 0; }
     filters.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.psFilter === filter)));
     const rows = [...list.querySelectorAll('tr.ps-row-pending,tr.ps-row-resolved')];
-    const pageSize = 3;
+    const pageSize = 4;
     page = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
     const start = page * pageSize;
     rows.forEach((row, i) => { row.hidden = i < start || i >= start + pageSize; });

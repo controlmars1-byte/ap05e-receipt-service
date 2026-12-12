@@ -10,7 +10,8 @@
     "test:github-reader": "node test-github-reader.js",
     "test:hub": "node test-hub.js",
     "test:hooks": "node test-hooks.js",
-    "test:queues": "node test-agent-queues.js"
+    "test:queues": "node test-agent-queues.js",
+    "test:start-agents": "node test-start-agents.js"
   },
   "engines": {
     "node": ">=18"

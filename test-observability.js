@@ -6,6 +6,7 @@ const { eventOf, authOwner, create } = require('./hubObservability');
 const { createPreviewTelemetry } = require('./previewTelemetryClient');
 
 const OWNER='x'.repeat(43), W1='dot_two_fixture_'+randomUUID(), W2='dot_three_fixture_'+randomUUID();
+const W0='dot_one_fixture_'+randomUUID();
 const path='/hub/observability/events';
 const app=(payload={})=>({id:randomUUID(),task_id:'OBS-FIXTURE-01',kind:'step',step:'read',status:'started',...payload});
 
@@ -52,13 +53,13 @@ test('HTTP/Postgres preview stores an authorized trace and metered receipt and s
     process.env.PGSSL='disable';
     process.env.HUB_OBSERVABILITY_ENABLED='true';
     process.env.HUB_OBSERVABILITY_OWNER_TOKEN=OWNER;
-    process.env.TOKEN_DOT_TWO=W1; process.env.TOKEN_DOT_THREE=W2;
+    process.env.TOKEN_GROK_AGENT_3=W0; process.env.TOKEN_DOT_TWO=W1; process.env.TOKEN_DOT_THREE=W2;
     const {server,hub}=require('./server');
     try {
       const init=await hub.init(db.toString());
       assert(init.migrated,'local migration must succeed');
       const pool=hub._pool();
-      for(const [task,agent,interval] of [['OBS-FIXTURE-01','DOT_TWO','2 minutes'],['OBS-FIXTURE-02','DOT_THREE','2 minutes'],['OBS-FIXTURE-03','DOT_TWO','-1 second']])
+      for(const [task,agent,interval] of [['OBS-FIXTURE-01','DOT_TWO','2 minutes'],['OBS-FIXTURE-02','DOT_THREE','2 minutes'],['OBS-FIXTURE-03','DOT_TWO','-1 second'],['OBS-FIXTURE-04','GROK_AGENT_3','2 minutes']])
         await pool.query("INSERT INTO hub_tasks(task_id,title,status,claimed_by,claimed_at,lease_expires_at,attempt_count) VALUES($1,'hidden fixture title','claimed',$2,now(),now()+$3::interval,1)",[task,agent,interval]);
       await new Promise((ok,bad)=>server.listen(0,'127.0.0.1',ok).once('error',bad));
       const origin='http://127.0.0.1:'+server.address().port;
@@ -108,6 +109,18 @@ test('HTTP/Postgres preview stores an authorized trace and metered receipt and s
       assert.equal((await call('/hub/observability/stalls?agent=DOT_TWO',OWNER))[1].claims[0].diagnostic,'blocked');
       await pool.query("UPDATE hub_observability_events SET status='started',reason=NULL WHERE worker='DOT_TWO' AND step='handoff'");
       assert.equal((await call('/hub/observability/stalls?agent=DOT_TWO',OWNER))[1].claims[0].diagnostic,'suspected_stall');
+      // Dot 1 uses the deployed Lane 8 identity; Dot 2 and Dot 3 use their own identities.
+      const lanes=[[W0,'OBS-FIXTURE-04','GROK_AGENT_3'],[W1,'OBS-FIXTURE-01','DOT_TWO'],[W2,'OBS-FIXTURE-02','DOT_THREE']];
+      for (const [token,task_id,agent] of lanes) {
+        const fixture=app({task_id,step:'write',status:'ok'});
+        const other=lanes.find(([peer])=>peer!==token)[0];
+        assert.equal((await call(path,other,fixture))[0],403);
+        const [accepted]=await call(path,token,fixture);
+        assert.equal(accepted,201);
+        const [readStatus,readback]=await call(path+'?agent='+agent,OWNER);
+        assert.equal(readStatus,200);
+        assert(readback.events.some(x=>x.task_id===task_id && x.step==='write' && x.status==='ok'));
+      }
     } finally {
       if (server.listening) await new Promise(ok=>{server.close(ok);server.closeAllConnections();});
       await hub.close();

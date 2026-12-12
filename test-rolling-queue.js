@@ -85,7 +85,7 @@ async function run(){
  const push=JSON.stringify({ref:'refs/heads/main',after:sha,repository:{full_name:'controlmars1-byte/ap05e-receipt-service'}});
  w=await r.handleWebhook({req:req({'x-github-event':'push'},push),env:{},fetch,now:20000});
  assert.equal(w.status,200);assert.equal(w.body.refreshed,true);
- assert.ok(urls.every(u=>u.includes('ref='+sha)&&u.startsWith('https://api.github.com/repos/controlmars1-byte/ap05e-receipt-service/contents/chief-backlog/')));
+ assert.ok(urls.every(u=>u.startsWith('https://raw.githubusercontent.com/controlmars1-byte/ap05e-receipt-service/'+sha+'/chief-backlog/')));
  assert.deepEqual(r._state.orders.dot.ids,['D-30']);
  s=await ct.snapshot(tx);assert.equal(s.queues.dot[0].task_id,'D-30');
  const secret='fictional-test-secret';

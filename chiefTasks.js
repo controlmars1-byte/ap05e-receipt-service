@@ -3,6 +3,7 @@
 // generic webhooks, receipt logs, agent queues, or public endpoints.
 const crypto=require('crypto');
 const SEATS=Object.freeze(['astra','dot','grok']);
+const AGENTS=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 const STATUS=new Set(['queued','active','blocked','done','cancelled']);
 const RESET_ID=20;
 function eq(a,b){return crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());}
@@ -13,10 +14,12 @@ function validate(body){
   const b=body||{};
   if(typeof b.id!=='string'||!/^COS-[0-9]{3,12}$/.test(b.id)||Number(b.id.slice(4))<=RESET_ID||'COS-'+String(Number(b.id.slice(4))).padStart(3,'0')!==b.id) return null;
   if(typeof b.ask!=='string'||!b.ask.trim()||b.ask.length>2000||!STATUS.has(b.status)||!Number.isSafeInteger(b.revision)||b.revision<1||b.drive_saved!==true)return null;
-  return {id:b.id,ask:b.ask.trim(),status:b.status,revision:b.revision};
+  if(b.assignee!=null&&!AGENTS.includes(b.assignee))return null;
+  return {id:b.id,assignee:b.assignee??null,ask:b.ask.trim(),status:b.status,revision:b.revision};
 }
 async function migrate(c){
  await c.query("CREATE TABLE IF NOT EXISTS chief_private_tasks (id TEXT PRIMARY KEY, seat TEXT NOT NULL CHECK (seat IN ('astra','dot','grok')), ask TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('queued','active','blocked','done','cancelled')), revision BIGINT NOT NULL CHECK(revision>0), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now())");
+ await c.query("ALTER TABLE chief_private_tasks ADD COLUMN IF NOT EXISTS assignee TEXT");
  await c.query("CREATE UNIQUE INDEX IF NOT EXISTS chief_private_one_active ON chief_private_tasks(seat) WHERE status='active'");
  await c.query("CREATE INDEX IF NOT EXISTS chief_private_recent ON chief_private_tasks(seat,created_at DESC,id DESC)");
  await c.query("CREATE TABLE IF NOT EXISTS chief_private_cursor (singleton BOOLEAN PRIMARY KEY DEFAULT true CHECK(singleton), version BIGINT NOT NULL DEFAULT 0)");
@@ -26,17 +29,17 @@ async function save(tx,seat,b){
   return tx(async c=>{
     // Serialize all imports, including conflicting ownership of an ID.
     await c.query("SELECT version FROM chief_private_cursor WHERE singleton FOR UPDATE");
-    const prior=(await c.query("SELECT seat,ask,status,revision FROM chief_private_tasks WHERE id=$1",[b.id])).rows[0];
+    const prior=(await c.query("SELECT seat,ask,status,revision,assignee FROM chief_private_tasks WHERE id=$1",[b.id])).rows[0];
     if(prior&&prior.seat!==seat)return {status:409,body:{ok:false,error:'request ID belongs to another Chief'}};
     if(prior&&BigInt(prior.revision)>=BigInt(b.revision)){
-      const same=BigInt(prior.revision)===BigInt(b.revision)&&prior.ask===b.ask&&prior.status===b.status;
+      const same=BigInt(prior.revision)===BigInt(b.revision)&&prior.ask===b.ask&&prior.status===b.status&&(prior.assignee??null)===(b.assignee??null);
       return same?{status:200,body:{ok:true,id:b.id,duplicate:true}}:{status:409,body:{ok:false,error:'stale or conflicting revision'}};
     }
     if(b.status==='active'){
       const other=(await c.query("SELECT id FROM chief_private_tasks WHERE seat=$1 AND status='active' AND id<>$2",[seat,b.id])).rows[0];
       if(other)return {status:409,body:{ok:false,error:'finish or block current task before starting another'}};
     }
-    await c.query("INSERT INTO chief_private_tasks(id,seat,ask,status,revision) VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO UPDATE SET ask=EXCLUDED.ask,status=EXCLUDED.status,revision=EXCLUDED.revision,updated_at=now()",[b.id,seat,b.ask,b.status,b.revision]);
+    await c.query("INSERT INTO chief_private_tasks(id,seat,ask,status,revision,assignee) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET ask=EXCLUDED.ask,status=EXCLUDED.status,revision=EXCLUDED.revision,assignee=EXCLUDED.assignee,updated_at=now()",[b.id,seat,b.ask,b.status,b.revision,b.assignee??null]);
     const v=(await c.query("UPDATE chief_private_cursor SET version=version+1 WHERE singleton RETURNING version")).rows[0].version;
     return {status:200,body:{ok:true,id:b.id,version:String(v)}};
   });
@@ -56,7 +59,11 @@ async function snapshot(tx){
                 created_at DESC,id DESC LIMIT 20`,[seat,next?.id ?? null])).rows;
      queues[seat]=view(recent,next?.id);
    }
-   return {ok:true,version,queues};
+   // One row per global primary key. COS sequence survives out-of-order imports
+   // and retries. Never derive the combined list from the capped seat views.
+   const requests=(await c.query(`SELECT id,seat,assignee,ask,status FROM chief_private_tasks
+     ORDER BY CAST(substr(id,5) AS BIGINT) DESC,id DESC LIMIT 60`)).rows;
+   return {ok:true,version,queues,requests};
  });
 }
 const listeners=new Set();

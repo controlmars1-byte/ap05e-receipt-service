@@ -3,6 +3,7 @@
 // Read Google Docs and send records only to the canonical Hub. Do not log owner text or tokens.
 const HUB = 'https://ap05e-receipt-service.onrender.com';
 const SEATS = ['astra', 'dot', 'grok'];
+const AGENTS=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 const RESET_ID = 20;
 const PREFIX = 'CHIEF_TASK_V1 ';
 function parseChiefRecords(text) {
@@ -15,10 +16,10 @@ function parseChiefRecords(text) {
     if (!x || typeof x.id !== 'string' || !/^COS-[0-9]{3,12}$/.test(x.id) ||
         x.id !== 'COS-'+String(Number(x.id.slice(4))).padStart(3,'0') ||
         Number(x.id.slice(4)) <= RESET_ID || !SEATS.includes(x.chief) ||
-        !statuses.includes(x.status) || !Number.isSafeInteger(x.revision) || x.revision < 1 ||
+        (x.assignee!=null&&!AGENTS.includes(x.assignee)) || !statuses.includes(x.status) || !Number.isSafeInteger(x.revision) || x.revision < 1 ||
         typeof x.ask !== 'string' || !x.ask.trim() || x.ask.length > 2000) throw Error('Invalid Chief task record');
     if (records.has(x.id)) throw Error('Duplicate Chief request ID; update existing record instead');
-    records.set(x.id,{id:x.id,chief:x.chief,ask:x.ask.trim(),status:x.status,revision:x.revision,drive_saved:true});
+    records.set(x.id,{id:x.id,chief:x.chief,...(x.assignee?{assignee:x.assignee}:{}),ask:x.ask.trim(),status:x.status,revision:x.revision,drive_saved:true});
   }
   for (const seat of SEATS) {
     if ([...records.values()].filter(x=>x.chief===seat&&x.status==='active').length>1) throw Error('Multiple active requests for one Chief');
@@ -97,7 +98,7 @@ function syncChiefRequests() {
       if(old[r.id]===h)continue;
       const response=UrlFetchApp.fetch(HUB+'/hub/chief-tasks/sync?chief='+encodeURIComponent(r.chief),{
         method:'post',contentType:'application/json',headers:{Authorization:'Bearer '+keys[r.chief]},
-        payload:JSON.stringify({id:r.id,ask:r.ask,status:r.status,revision:r.revision,drive_saved:true}),
+        payload:JSON.stringify({id:r.id,assignee:r.assignee,ask:r.ask,status:r.status,revision:r.revision,drive_saved:true}),
         followRedirects:false, muteHttpExceptions:true,validateHttpsCertificates:true
       });
       const code=response.getResponseCode();

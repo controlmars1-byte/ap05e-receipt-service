@@ -133,3 +133,10 @@ CREATE TABLE IF NOT EXISTS hub_clock_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_hub_clock_events_created_at ON hub_clock_events (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS hub_agent_progress (
+  agent TEXT PRIMARY KEY,
+  progress_pct INTEGER NOT NULL DEFAULT 0,
+  progress_label TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

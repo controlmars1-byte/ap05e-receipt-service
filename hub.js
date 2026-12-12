@@ -272,7 +272,7 @@ async function state(workers) {
     pool.query('SELECT COUNT(*)::int AS n FROM hub_report_history'),
     readControls(pool), latestClockBy(), recentClockEvents(25),
     pool.query("SELECT COUNT(*)::int AS n FROM hub_tasks WHERE status = 'blocked' OR (task_id LIKE 'BLK-%' AND status IN ('open','claimed'))")]);
-  const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r]));
+  const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r])); const prg = await latestProgressBy();
   const agents = workers.map(w => {
     const h = hbBy[w]; const claims = tasks.rows.filter(t => t.status === 'claimed' && t.claimed_by === w).map(t => t.task_id);
     const age = h ? h.age_s : null;
@@ -280,7 +280,7 @@ async function state(workers) {
     const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'grey';
     return { agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
-      controllable: cv.controllable, paused: cv.paused, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.paused ? 'CLOCKED OFF' : (cv.color === 'green' ? 'CLOCKED ON' : 'OFFLINE'), can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) };
+      controllable: cv.controllable, paused: cv.paused, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.paused ? 'CLOCKED OFF' : (cv.color === 'green' ? 'CLOCKED ON' : 'OFFLINE'), can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...progressFields(w, prg), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) };
   });
   const blockQueueCount = bq.rows[0].n;
   return { counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
@@ -407,6 +407,19 @@ async function recentClockEvents(limit) {
   return rows.map(r => Object.assign(r, { created_at: new Date(r.created_at).toISOString() }));
 }
 // Latest clock event per agent -> { agent: { last_clock_at, last_clock_action, last_session_usage_pct } }
+const clampPct = v => { if (v === undefined || v === null || v === '') return null; const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : null; };
+async function latestProgressBy() {
+  try {
+    const { rows } = await pool.query('SELECT agent, progress_pct, progress_label, updated_at FROM hub_agent_progress');
+    return Object.fromEntries(rows.map(r => [r.agent, { progress_pct: Number(r.progress_pct) || 0, progress_label: r.progress_label || null, progress_updated_at: new Date(r.updated_at).toISOString() }]));
+  } catch { return {}; }
+}
+const progressFields = (agent, by) => Object.assign({ progress_pct: 0, progress_label: null, progress_updated_at: null }, by[agent] || {});
+async function upsertProgress(q, agent, pct, label) {
+  await q.query('INSERT INTO hub_agent_progress (agent, progress_pct, progress_label, updated_at) VALUES ($1,$2,$3,now()) ' +
+    'ON CONFLICT (agent) DO UPDATE SET progress_pct = EXCLUDED.progress_pct, progress_label = COALESCE(EXCLUDED.progress_label, hub_agent_progress.progress_label), updated_at = now()',
+    [agent, pct, label || null]);
+}
 async function latestClockBy() {
   const { rows } = await pool.query('SELECT DISTINCT ON (agent) agent, action, usage_pct, created_at FROM hub_clock_events ORDER BY agent, created_at DESC, id DESC');
   return Object.fromEntries(rows.map(r => [r.agent, { last_clock_at: new Date(r.created_at).toISOString(), last_clock_action: r.action, last_session_usage_pct: r.usage_pct }]));
@@ -457,8 +470,8 @@ async function getControls() {
   const [ctl, hb, clk, open] = await Promise.all([readControls(pool),
     pool.query('SELECT agent, last_task_id, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats'), latestClockBy(),
     pool.query("SELECT task_id, title, assigned_to FROM hub_tasks WHERE status = 'open' AND assigned_to IS NOT NULL ORDER BY priority DESC, created_at LIMIT 200")]);
-  const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r]));
-  const views = CONTROL_AGENTS.map(a => (v => Object.assign(v, clockFields(a, clk), taskFields(a, hbBy[a], v.paused, open.rows)))(controlView(ctl, a, hbBy[a])));
+  const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r])); const prg = await latestProgressBy();
+  const views = CONTROL_AGENTS.map(a => (v => Object.assign(v, clockFields(a, clk), progressFields(a, prg), taskFields(a, hbBy[a], v.paused, open.rows)))(controlView(ctl, a, hbBy[a])));
   return { overnight_mode: ctl.overnight_mode, overnight_updated_by: ctl.overnight_updated_by, overnight_updated_at: ctl.overnight_updated_at,
     locked: ctl.overnight_mode, control_agents: CONTROL_AGENTS, agents: Object.fromEntries(views.map(v => [v.agent, v])), list: views };
 }
@@ -587,15 +600,32 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
       const CTL = { '/hub/roles/toggle': 'toggle', '/hub/roles/pause': 'pause', '/hub/roles/resume': 'resume', '/hub/roles/overnight': 'overnight', '/hub/roles/resume-all': 'resume_all' };
+      if (p === '/hub/progress') {
+        const target = normAgent(b.agent || agent);
+        if (!CONTROL_AGENTS.includes(target)) throw new HubError(400, 'VALIDATION', 'agent must be one of ' + CONTROL_AGENTS.join(', '));
+        const pct = clampPct(b.progress_pct);
+        if (pct === null) throw new HubError(400, 'VALIDATION', 'progress_pct (0-100) required');
+        const label = optStr(b.progress_label, 160);
+        await upsertProgress(pool, target, pct, label);
+        const snap = await getControls();
+        return send(res, 200, Object.assign({ ok: true, agent: target, progress_pct: pct, progress_label: label }, snap), CORS), true;
+      }
       if (p === '/hub/clock-on' || p === '/hub/clock-off') {
         const on = p === '/hub/clock-on';
         const target = normAgent(b.agent || agent);
         await setAgentPaused(agent, target, !on); // validates agent; clock-off = atomic hard clock-out (deletes heartbeat, clears memo, forces grey)
         const usage = usagePct(b.usage_pct), lane = laneFor(target, b.lane), note = optStr(b.note, 500);
         const evt = await tx(async c => {
-          if (on) await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
-            'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = COALESCE($2, hub_heartbeats.last_task_id), pings_in_window = 1',
-            [target, typeof b.task_id === 'string' ? b.task_id.trim() || null : null]);
+          if (on) {
+            await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
+              'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = COALESCE($2, hub_heartbeats.last_task_id), pings_in_window = 1',
+              [target, typeof b.task_id === 'string' ? b.task_id.trim() || null : null]);
+            const initPct = clampPct(b.progress_pct);
+            await upsertProgress(c, target, initPct === null ? 0 : initPct, optStr(b.progress_label, 160));
+          } else {
+            const endPct = clampPct(b.progress_pct);
+            if (endPct !== null) await upsertProgress(c, target, endPct, optStr(b.progress_label, 160));
+          }
           return (await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5) RETURNING created_at',
             [target, lane, on ? 'CLOCK ON' : 'CLOCK OFF', usage, note])).rows[0];
         });

@@ -1,6 +1,6 @@
 # List of Instructions from Owner
 
-Single source of truth for Tiffany Lam's direct instructions (Melbourne / AEDT). New direct instructions and questions are appended sequentially and pushed to chat via the GitHub push webhook (`Owner Instructions GitHub Sync`).
+Single source of truth for Tiffany Lam's direct instructions (Melbourne / AEDT). **No cap on entries:** every instruction from #1 onward is kept permanently (no rolling window, no entries ever dropped), with each new instruction appended at the bottom and mirrored to chat via GitHub push webhook `724025428` (`Owner Instructions GitHub Sync`).
 
 1. Restore the clean Black Label Ai Agent Desk layout and remove the unauthorized Overnight Control Panel.
 2. Fix Master Bot (Lane 6) responsiveness.
@@ -13,4 +13,5 @@ Single source of truth for Tiffany Lam's direct instructions (Melbourne / AEDT).
 9. Restyle the **Master Chief** (Chief of Staff) tab to be big and green with a slightly bigger glowing icon, green current-activity highlight, and stronger client interactivity.
 10. Add 20 small numbered boxes (1–20, 10 on each side) along the bottom of the Master Chief panel logging only Tiffany's direct asks to Chief of Staff, starting at entry #1.
 11. Add the **Chief Grok** tab between **Astra** and **Master Chief** linked to Master Bot (Lane 6), and link Chief Dot / Astra Chief to Lane 1 Astra (`G-CD-CK11-ID`).
-12. Create `OWNER_INSTRUCTIONS.md` on GitHub as the single source of truth for the List of Instructions from Owner and wire a webhook so every new direct instruction or question is appended sequentially and pushed to chat as an updated list card. *(Auto-appended 2026-12-12 3:45 PM AEDT)*
+12. From now on, every time Tiffany asks for something, Master Bot must provide a recommendation alongside the action — suggest tweaks or improvements without changing the core concept unless Tiffany says otherwise.
+13. Permanent default rule: Every time Tiffany asks Master Bot to do something, Master Bot must automatically surface a recommendation if there is a better, more sufficient, or more efficient way to do it — brought up proactively before or alongside executing, without changing the concept unless Tiffany approves. *(No cap on entries; all instructions kept permanently.)*

@@ -405,7 +405,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 <div id="msg"></div>
 
 <div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="grok-selected-chief" aria-live="polite">Chief of Dot</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Chief of Grok</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
-  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
+  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><div id="chief-private-status" class="meta" role="status">Private feed locked</div><input type="password" id="chief-private-key" autocomplete="off" placeholder="Owner task key" aria-label="Owner task access key"><button type="button" id="chief-private-unlock">Unlock tasks</button><button type="button" id="chief-private-lock" hidden>Lock tasks</button><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
   <div id="bq-overflow" class="bq-overflow" role="alert"></div>
   <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
@@ -665,7 +665,8 @@ var TZ='Australia/Melbourne';
 function fmtTime(iso){try{return new Date(iso).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:TZ}).toUpperCase()}catch(e){return ''}}
 function fmtStamp(iso){try{return new Date(iso).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true,timeZone:TZ}).toUpperCase()}catch(e){return ''}}
 function fmtPct(v){return v==null?'—':(Math.round(v*100)/100)+'%'}
-function age(s){if(s==null)return 'never';if(s<90)return s+'s ago';return Math.round(s/60)+' min ago'}
+function age(s){if(s==null||!Number.isFinite(Number(s))||Number(s)<0)return 'never';s=Number(s);if(s<90)return Math.round(s)+'s ago';return Math.round(s/60)+' min ago'}
+function escapeHubText(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 async function load(){
   try{
     var r=await fetch('/hub/state',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
@@ -707,10 +708,10 @@ function render(){
     var p=document.createElement('div');p.className='pill '+displayColor;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=isChief?(chiefOnline?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED'):cs+stamp;d.appendChild(p);
     var roleNote=a==='DOT_CHIEF'?'Lane 1 — Astra 6.3 (Meshy Lead · Master Bot covers when offline)':(a==='GROK_AGENT_3'||a==='DOT_TWO'||a==='DOT_TWO_THREE'||a==='DOT_THREE'?'Reports to Astra 6.3 (Lane 1)':'');
     if(roleNote){var rn=document.createElement('div');rn.className='meta';rn.style.cssText='margin:2px 0 4px;font-weight:700;color:#38bdf8';rn.textContent=roleNote;d.appendChild(rn);}
-    var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>'+(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
+    var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>' +escapeHubText(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
     var spPts=(function(){var base=cs==='CLOCKED ON'?[2,3,4,5,6,Math.max(3,Math.round(pct/14))]:(pct>=100?[3,5,7,8,9,10]:[1,1,1,0,0,0]);var pts=base.map(function(val,i){return (i*21)+','+(18-Math.min(16,val*1.6));}).join(' ');var scol=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#64748b'));return '<div class="spark-wrap"><span class="spark-lbl">1h throughput</span><svg class="spark-svg" viewBox="0 0 110 20" preserveAspectRatio="none"><polyline fill="none" stroke="'+scol+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg></div>';})();var spEl=document.createElement('div');spEl.innerHTML=spPts;d.appendChild(spEl.firstChild);
     var pt=Array.isArray(v.lane_tasks)?v.lane_tasks.filter(function(t){return !t.lane_agent||t.lane_agent===a}):(v.pending_tasks||[]);if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}
-    var m=document.createElement('div');m.className='meta';m.innerHTML=(isChief||cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null?'':hbSec)+'" data-at="'+Date.now()+'">'+age(hbSec)+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
+    var m=document.createElement('div');m.className='meta';m.innerHTML=(isChief||cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null||!Number.isFinite(Number(hbSec))?'':Number(hbSec))+'" data-at="'+Date.now()+'">'+escapeHubText(age(hbSec))+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
     if(a==='GROK_AGENT_3'){var lk=document.createElement('a');lk.className='lane-link-chip';lk.href='https://ap05e-receipt-service.onrender.com/hub/dashboard';lk.target='_blank';lk.rel='noopener';lk.textContent='Assigned Dashboard: Hub V2 Live ↗';d.appendChild(lk);}
     var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||busy;
     b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};d.appendChild(b);
@@ -760,7 +761,7 @@ function render(){
       var snapLine=asleep
         ? ('Snapshot: '+(sn.task_id||'Idle')+' ('+(sn.progress_pct!=null?sn.progress_pct:0)+'%)'+(sn.last_commit?' · '+sn.last_commit:''))
         : ('Active: '+(v.active_task||'Idle')+' ('+(v.progress_pct||0)+'%)');
-      btn.innerHTML='<div class="sleep-num">'+num+'</div><div style="font-weight:800;font-size:14px">'+(NAMES[a]||a)+'</div><div style="font-size:12px;font-weight:700;margin-top:3px;color:'+(asleep?'#a5b4fc':'#4ade80')+'">'+(asleep?'SLEEPING (0% usage)':'AWAKE — ON')+'</div><div class="sleep-snap">'+snapLine+'</div>';
+      btn.innerHTML='<div class="sleep-num">'+num+'</div><div style="font-weight:800;font-size:14px">'+(NAMES[a]||a)+'</div><div style="font-size:12px;font-weight:700;margin-top:3px;color:'+(asleep?'#a5b4fc':'#4ade80')+'">'+(asleep?'SLEEPING (0% usage)':'AWAKE — ON')+'</div><div class="sleep-snap">'+escapeHubText(snapLine)+'</div>';
       btn.onclick=function(){act(asleep?'/hub/wake':'/hub/sleep',{agent:a})};
       sg.appendChild(btn);
     });
@@ -809,10 +810,10 @@ function render(){
         var col=st==='resolved'?'#38bdf8':(st==='inflight'?'#4ade80':'#fca5a5');
         var bg=st==='resolved'?'rgba(56,189,248,.12)':(st==='inflight'?'rgba(34,197,94,.12)':'rgba(239,68,68,.12)');
         var tr=document.createElement('tr');
-        tr.innerHTML='<td style="padding:6px 8px;border-bottom:1px solid #1e293b;white-space:nowrap;font-weight:700">'+t.task_id+'</td>'
+        tr.innerHTML='<td style="padding:6px 8px;border-bottom:1px solid #1e293b;white-space:nowrap;font-weight:700">'+escapeHubText(t.task_id)+'</td>'
           +'<td style="padding:6px 8px;border-bottom:1px solid #1e293b;white-space:nowrap"><span style="padding:2px 7px;border-radius:999px;font-weight:800;font-size:10px;background:'+bg+';color:'+col+'">'+(st==='resolved'?'RESOLVED':(st==='inflight'?'IN-FLIGHT':'PENDING'))+'</span></td>'
-          +'<td style="padding:6px 8px;border-bottom:1px solid #1e293b;white-space:nowrap">'+(NAMES[t.assigned_to]||t.assigned_to||'—')+'</td>'
-          +'<td style="padding:6px 8px;border-bottom:1px solid #1e293b">'+(t.title||'')+'</td>';
+          +'<td style="padding:6px 8px;border-bottom:1px solid #1e293b;white-space:nowrap">' +escapeHubText(NAMES[t.assigned_to]||t.assigned_to||'—')+'</td>'
+          +'<td style="padding:6px 8px;border-bottom:1px solid #1e293b">'+escapeHubText(t.title||'')+'</td>';
         tb.appendChild(tr);
       });
       tbl.appendChild(tb);gtl.appendChild(tbl);
@@ -830,7 +831,7 @@ function render(){
   }
   if(cbql){
     if(activeBlks.length){
-      cbql.innerHTML='<strong>Live Block Queue Activity:</strong> '+activeBlks.slice(0,4).map(function(t){return '#'+t.task_id+(t.claimed_by?' ('+(NAMES[t.claimed_by]||t.claimed_by)+')':' (unclaimed)');}).join(' · ');
+      cbql.innerHTML='<strong>Live Block Queue Activity:</strong> '+activeBlks.slice(0,4).map(function(t){return escapeHubText('#'+t.task_id+(t.claimed_by?' ('+(NAMES[t.claimed_by]||t.claimed_by)+')':' (unclaimed)'));}).join(' · ');
     }else{
       cbql.textContent='Live Block Queue Activity: Queue clear (0 active blockers).';
     }
@@ -841,8 +842,8 @@ function render(){
     else{activeBlks.forEach(function(t){
       var row=document.createElement('div');
       row.style.cssText='padding:8px 10px;margin:6px 0;background:#0b0e14;border:1px solid #334155;border-radius:8px;';
-      var claimTag=t.claimed_by?' <span style="color:#38bdf8;">(picked up by '+(NAMES[t.claimed_by]||t.claimed_by)+')</span>':'';
-      row.innerHTML='<span style="display:inline-flex;align-items:center;gap:0;"><span class="bq-flash-icon" title="Waiting in Block Queue">!</span><strong style="color:#fcd34d;">#'+t.task_id+'</strong></span> <span style="color:#94a3b8;">['+(t.status||'open').toUpperCase()+']</span>'+claimTag+' — '+(t.title||'');
+      var claimTag=t.claimed_by?' <span style="color:#38bdf8;">(picked up by '+escapeHubText(NAMES[t.claimed_by]||t.claimed_by)+')</span>':'';
+      row.innerHTML='<span style="display:inline-flex;align-items:center;gap:0;"><span class="bq-flash-icon" title="Waiting in Block Queue">!</span><strong style="color:#fcd34d;">#'+escapeHubText(t.task_id)+'</strong></span> <span style="color:#94a3b8;">[' +escapeHubText(String(t.status||'open').toUpperCase())+']</span>'+claimTag+' — '+escapeHubText(t.title||'');
       bq.appendChild(row);
     });}
   }
@@ -1034,6 +1035,7 @@ load();setInterval(load,2000);
   function esc(x){return String(x==null?'':x);}
   // Fresh start: legacy asks are archived. Each Chief owns a separate empty queue.
   var chiefQueues={dot:{},astra:{},grok:{}};
+  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=20)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
   var asks=chiefQueues.dot;
   function preview(slot){
     var pv=document.getElementById('mc-ask-preview');if(!pv)return;
@@ -1060,6 +1062,9 @@ load();setInterval(load,2000);
       var el=document.querySelector('.mc-ask-box[data-slot="'+k+'"]');if(!el)continue;
       var a=asks[k];
       el.classList.toggle('filled',!!a);
+      el.dataset.directStatus=a?a.display_status:'';
+      el.textContent=k+'. '+(a?a.ask:'—');
+      el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+k));
       el.title=a?('#'+k+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):('#'+k+' · waiting for Tiffany\'s next direct ask');
     }
   }
@@ -1157,12 +1162,13 @@ window.updateOverallBar=function(steps,agMap){
       el.innerHTML='<span class="astra-ask-num" style="flex:0 0 26px;text-align:center;font-weight:800;color:'+(a?'#041a14':'#86efac')+';background:'+(a?'#4ade80':'transparent')+';border:1.5px solid #4ade80;border-radius:5px;padding:1px 0">'+i+'</span>'
         +'<span class="astra-ask-text" style="flex:1;font-weight:600">'+(a?esc(a.ask)+'<span style="display:block;font-size:10px;font-weight:600;color:#86efac;margin-top:2px">'+esc(a.asked_by||'Tiffany')+(a.melbourne?' · '+esc(a.melbourne)+' Melbourne':'')+'</span>':'')+'</span>';
       el.classList.toggle('filled',!!a);
+      el.dataset.directStatus=a?a.display_status:'';
+      el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+i));
     }
     var c=document.getElementById('astra-ask-count');if(c)c.textContent='('+Object.keys(asks).length+' / 20 logged)';
   }
-  window.loadAstraAsks=function(){
-    // Do not pull pre-reset entries back into the new Astra list.
-    asks={};
+  window.loadAstraAsks=function(rows){
+    if(rows)asks=rows;
     build();
   };
   build();window.loadAstraAsks();
@@ -1319,44 +1325,7 @@ window.updateOverallBar=function(steps,agMap){
   choose(savedSeat);
   window.showAstraTasks=function(){showPage(2);document.getElementById('astra-direct-tasks').scrollIntoView({block:'start'});};
   if(location.hash==='#astra')window.showAstraTasks();
-  const astra=document.getElementById('astra-ask-grid');
-  const norm=s=>(s||'').trim().replace(/\s+/g,' ').toLowerCase();
-  function status(agent, rows) {
-    const card=document.querySelector('#grid .card[data-agent="'+agent+'"]');
-    const working=card?.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON');
-    const active=working?norm(card.querySelector('.active-task')?.textContent):'';
-    const next=norm(card?.querySelector('.pending-tasks > div')?.textContent.replace(/^Pending: /,''));
-    let markedActive=false, markedNext=false;
-    for(const [row, value] of rows){
-      const key=norm(value);
-      const state=key&&key===active&&!markedActive?'active':key&&key===next&&key!==active&&!markedNext?'next':'';
-      if(state==='active')markedActive=true;
-      if(state==='next')markedNext=true;
-      if(row.dataset.directStatus!==state)row.dataset.directStatus=state;
-      if(state)row.setAttribute('aria-label',(state==='active'?'Working: ':'Next: ')+value);
-      else row.removeAttribute('aria-label');
-    }
-  }
-  function show() {
-    const mc=[];
-    for(const row of list.querySelectorAll('.mc-ask-box')) {
-      const n=row.dataset.slot;
-      const value=row.classList.contains('filled') ? row.title.replace(/^#\d+ · /,'').replace(/ \([^()]* Melbourne\)$/,'') : '';
-      const text=n+'. '+(value||'—');
-      if(row.textContent!==text)row.textContent=text;
-      mc.push([row,value]);
-    }
-    status('MASTER_GROK',mc);
-    status('DOT_CHIEF',[...astra.querySelectorAll('.astra-ask-box')].map(row=>{
-      const label=row.querySelector('.astra-ask-text');
-      const text=label?.firstChild?.nodeType===3?label.firstChild.textContent:'';
-      return [row,text];
-    }));
-  }
-  new MutationObserver(show).observe(list,{subtree:true,childList:true,attributes:true,attributeFilter:['class','title']});
-  new MutationObserver(show).observe(astra,{subtree:true,childList:true});
-  new MutationObserver(show).observe(document.getElementById('grid'),{childList:true});
-  show();
+  // Private task colors come only from explicit saved request statuses, never lane text matching.
 })();
 </script><script id="grok-queue-pages">
 (() => {
@@ -1426,5 +1395,39 @@ window.updateOverallBar=function(steps,agMap){
     show();
   });
   new MutationObserver(function(){if(active)show();}).observe(title,{attributes:true,attributeFilter:['data-hub-status']});
+})();
+</script><script id="chief-private-task-feed">
+(function(){
+ const status=document.getElementById('chief-private-status');
+ const unlock=document.getElementById('chief-private-unlock');
+ const lock=document.getElementById('chief-private-lock');
+ const input=document.getElementById('chief-private-key');
+ let key='',generation=0,controller=null;
+ function clear(message){generation++;if(controller)controller.abort();controller=null;key='';window.applyChiefTaskSnapshot({dot:[],astra:[],grok:[]});status.textContent=message;input.value='';input.hidden=false;lock.hidden=true;unlock.hidden=false;}
+ async function read(path,signal){const r=await fetch(path,{cache:'no-store',headers:{Authorization:'Bearer '+key},signal});if(!r.ok)throw Error(r.status===503?'Private feed not enabled':r.status===401?'Owner authentication failed':'Private feed unavailable');return r.json();}
+ async function run(g){
+   controller=new AbortController();
+   const signal=controller.signal;
+   try{
+     let data=await read('/hub/chief-tasks',signal);
+     while(g===generation){
+       if(!data.ok||!data.queues)throw Error('Invalid private feed response');
+       window.applyChiefTaskSnapshot(data.queues);
+       status.textContent='Private tasks connected';
+       const version=String(data.version);
+       let changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version),signal);
+       while(g===generation&&String(changed.version)===version)changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version),signal);
+       if(g!==generation)return;
+       data=await read('/hub/chief-tasks',signal);
+     }
+   }catch(e){if(g===generation)clear(e.message+' — unlock to reconnect');}
+ }
+ unlock.addEventListener('click',function(){
+   const value=input.value.trim();
+   if(!value)return;
+   clear('Authenticating private task feed');key=value;input.hidden=true;lock.hidden=false;unlock.hidden=true;run(generation);
+ });
+ lock.addEventListener('click',()=>clear('Private feed locked'));
+ window.addEventListener('pagehide',()=>clear('Private feed locked'));
 })();
 </script></body></html>

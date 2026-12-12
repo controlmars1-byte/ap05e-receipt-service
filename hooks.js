@@ -3,13 +3,25 @@ const crypto = require('crypto');
 
 const DEDUPE_MS = 5000;
 const TIMEOUT_MS = 3000;
-const RECENT_MAX = 25;
+const RECENT_MAX = 40;
 
 const seen = new Map();
 const recent = [];
 let delivered = 0;
 let failed = 0;
 let lastMilestones = null;
+
+// Capability matrix for smart Block Queue auto-routing
+const CAPABILITIES = {
+  GROK_BUILD:    ['code', 'build', 'deploy', 'decimate', 'lod', 'android', 'glb', 'shader', 'api', 'backend', 'bug', 'fix', 'git', 'render'],
+  MASTER_GROK:   ['coord', 'hub', 'dashboard', 'props', 'odds', 'gambl', 'outlier', 'webhook', 'route', 'api', 'deploy', 'site'],
+  DOT_CHIEF:     ['meshy', '3d', 'character', 'court kingz', 'face', 'rig', 'model', 'reaper', 'curry', 'alien'],
+  DOT_TWO:       ['lod1', '3d', 'model', 'lol nba', 'curry', 'alien', 'reaper', 'mesh', 'texture', 'export'],
+  DOT_TWO_THREE: ['lod1', '3d', 'model', 'nba street', 'runtime', 'mesh', 'export', 'court kingz'],
+  DOT_THREE:     ['qa', 'loader', 'jpeg', 'png', 'verify', 'asset', 'compatibility', 'test', 'threejs'],
+  GEMINI:        ['research', 'plan', 'design', 'spec', 'balance', 'curve', 'props', 'qa', 'audit', 'doc'],
+  GROK_AGENT_3:  ['dashboard', 'ui', 'hub', 'css', 'theme', 'layout', 'qa', 'verify'],
+};
 
 function signStripeStyle(secret, tsSec, bodyStr) {
   const mac = crypto.createHmac('sha256', secret).update(`${tsSec}.${bodyStr}`).digest('hex');
@@ -54,6 +66,51 @@ function computeMilestones(tasks, agents) {
     tv_mode: Math.min(95, Math.round((pTv * 0.4 + pMb * 0.6) * 10) / 10),
     gambling_website: Math.min(95, Math.round(pGamble * 10) / 10),
   };
+}
+
+function computeQueueDepth(tasks) {
+  const tList = Array.isArray(tasks) ? tasks : [];
+  let pending = 0, in_progress = 0, completed = 0, blocked = 0;
+  const by_agent = {};
+  for (const t of tList) {
+    const st = String(t.status || '').toLowerCase();
+    const isBlk = st === 'blocked' || String(t.task_id || '').startsWith('BLK-');
+    if (isBlk && st !== 'done' && st !== 'completed' && st !== 'resolved') blocked++;
+    if (st === 'done' || st === 'completed' || st === 'resolved' || st === 'closed') completed++;
+    else if (st === 'in_progress' || st === 'claimed' || st === 'active') in_progress++;
+    else pending++;
+    const owner = t.assigned_to || t.claimed_by || 'UNASSIGNED';
+    if (st !== 'done' && st !== 'completed' && st !== 'resolved') {
+      by_agent[owner] = (by_agent[owner] || 0) + 1;
+    }
+  }
+  return { total: tList.length, pending, in_progress, completed, blocked, by_agent };
+}
+
+function matchCapableAgent(text, agents, excludeAgent) {
+  const hay = String(text || '').toLowerCase();
+  const list = Array.isArray(agents) ? agents : [];
+  const candidates = list.filter((a) => a && a.agent && a.agent !== excludeAgent);
+
+  let best = null;
+  let bestScore = -1e9;
+  for (const a of candidates) {
+    const kws = CAPABILITIES[a.agent] || [];
+    let kwScore = 0;
+    const matched = [];
+    for (const kw of kws) {
+      if (hay.includes(kw)) { kwScore += 10; matched.push(kw); }
+    }
+    const available = !a.sleeping && !a.paused && (a.clock_state === 'CLOCKED ON' || a.status === 'active');
+    const availBonus = available ? 25 : -10;
+    const loadPenalty = Math.min(15, (Array.isArray(a.pending_tasks) ? a.pending_tasks.length : 0));
+    const score = kwScore + availBonus - loadPenalty;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { agent: a.agent, score, available, matched_capabilities: matched };
+    }
+  }
+  return best || { agent: 'MASTER_GROK', score: 0, available: true, matched_capabilities: [] };
 }
 
 async function emitHubEvent(eventType, data, opts = {}) {
@@ -140,8 +197,8 @@ function getStatus() {
     delivered,
     failed,
     last_milestones: lastMilestones,
-    recent: recent.slice(0, 10),
+    recent: recent.slice(0, 15),
   };
 }
 
-module.exports = { emitHubEvent, fireAsync, computeMilestones, checkMilestones, getStatus, signStripeStyle };
+module.exports = { emitHubEvent, fireAsync, computeMilestones, computeQueueDepth, matchCapableAgent, checkMilestones, getStatus, signStripeStyle, CAPABILITIES };

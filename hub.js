@@ -633,6 +633,12 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       if (req.method === 'GET' && p === '/hub/hooks/status') {
         return send(res, 200, { ok: true, hooks: hooks.getStatus() }, CORS), true;
       }
+      if (req.method === 'GET' && p === '/hub/block-queue') {
+        if (!need(res)) return true;
+        const stNow = await state(WORKERS);
+        const items = (stNow.tasks || []).filter((t) => t.status === 'blocked' || String(t.task_id || '').startsWith('BLK-'));
+        return send(res, 200, { ok: true, cap: BLOCK_QUEUE_MAX, count: items.length, items }, CORS), true;
+      }
       if (req.method === 'GET' && p === '/hub/reports') {
         // Report history is private: same server-side worker bearer tokens (TOKEN_*) as POST /hub/reports/import.
         // Auth is checked before the DB check so unauthenticated callers always get 401.
@@ -653,13 +659,42 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
       const CTL = { '/hub/roles/toggle': 'toggle', '/hub/roles/pause': 'pause', '/hub/roles/resume': 'resume', '/hub/roles/overnight': 'overnight', '/hub/roles/resume-all': 'resume_all' };
+      if (p === '/hub/block-queue/push') {
+        const stNow = await state(WORKERS);
+        const fromAgent = normAgent(b.from_agent || agent);
+        const title = optStr(b.title, 200) || 'Blocked task pushed from ' + laneFor(fromAgent);
+        const reason = optStr(b.reason, 400) || 'Blocked in lane — needs pickup';
+        const blkId = (typeof b.task_id === 'string' && b.task_id.trim().startsWith('BLK-')) ? b.task_id.trim() : ('BLK-' + String(Date.now()).slice(-6));
+        const routed = hooks.matchCapableAgent(title + ' ' + reason + ' ' + (b.domain || ''), stNow.agents, fromAgent);
+        await pool.query(
+          `INSERT INTO hub_tasks (task_id, title, task_family, kind, priority, difficulty, status, assigned_to)
+           VALUES ($1, $2, 'block_queue', 'blocker', true, 2, 'blocked', $3)
+           ON CONFLICT (task_id) DO UPDATE SET title = EXCLUDED.title, status = 'blocked', assigned_to = EXCLUDED.assigned_to, updated_at = now()`,
+          [blkId, title + ' — ' + reason, routed.agent]
+        );
+        hooks.fireAsync('block_queue.pushed', { task_id: blkId, from_agent: fromAgent, title, reason });
+        hooks.fireAsync('block_queue.routed', { task_id: blkId, from_agent: fromAgent, assigned_to: routed.agent, lane: laneFor(routed.agent), matched_capabilities: routed.matched_capabilities, score: routed.score });
+        hooks.fireAsync('problem.state_changed', { task_id: blkId, title, from_state: 'none', to_state: 'pending', color: 'red', note: reason });
+        return send(res, 200, { ok: true, task_id: blkId, from_agent: fromAgent, routed_to: routed.agent, lane: laneFor(routed.agent), routing: routed }, CORS), true;
+      }
       if (p === '/hub/hooks/test') {
         const stNow = await state(WORKERS);
         const ms = hooks.computeMilestones(stNow.tasks, stNow.agents);
+        const qd = hooks.computeQueueDepth(stNow.tasks);
+        if (b.all) {
+          const sampleRoute = hooks.matchCapableAgent('Decimate high-poly Reaper GLB for Android build', stNow.agents, 'DOT_CHIEF');
+          const results = [];
+          results.push(await hooks.emitHubEvent('milestone.changed', { test: true, triggered_by: agent, milestones: ms, diffs: { tv_mode: { prev: ms.tv_mode, next: ms.tv_mode } } }, { force: true }));
+          results.push(await hooks.emitHubEvent('problem.state_changed', { test: true, triggered_by: agent, task_id: 'MILESTONE-SPEC-LOCK', title: 'Milestone Spec Lock', from_state: 'none', to_state: 'pending', color: 'red' }, { force: true }));
+          results.push(await hooks.emitHubEvent('task_queue.changed', { test: true, triggered_by: agent, action: 'test_snapshot', queue_depth: qd }, { force: true }));
+          results.push(await hooks.emitHubEvent('block_queue.routed', { test: true, triggered_by: agent, task_id: 'BLK-TEST-01', from_agent: 'DOT_CHIEF', assigned_to: sampleRoute.agent, lane: laneFor(sampleRoute.agent), matched_capabilities: sampleRoute.matched_capabilities, score: sampleRoute.score }, { force: true }));
+          return send(res, 200, { ok: true, all: true, fired: results.length, results, hooks: hooks.getStatus() }, CORS), true;
+        }
         const resHook = await hooks.emitHubEvent('hub.test', {
           triggered_by: agent,
           note: optStr(b.note, 200) || 'Live Hub V2 push-hook verification test',
           milestones: ms,
+          queue_depth: qd,
         }, { force: true });
         return send(res, 200, { ok: true, hook_result: resHook, hooks: hooks.getStatus() }, CORS), true;
       }
@@ -813,10 +848,19 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       const isBlk = (tid && tid.startsWith('BLK-')) || (out && out.task && (String(out.task.task_id || '').startsWith('BLK-') || out.task.status === 'blocked'));
       if (['/hub/claim', '/hub/complete', '/hub/fail', '/hub/review', '/hub/tasks', '/hub/requeue'].includes(p)) {
-        hooks.fireAsync('lane.task_changed', { action: p.slice(5), agent, task_id: tid || (out && out.task && out.task.task_id) || null, status: (out && out.task && out.task.status) || null });
-        if (isBlk && (p === '/hub/tasks' || p === '/hub/fail')) hooks.fireAsync('problem.added', { agent, task_id: tid || (out && out.task && out.task.task_id) || null, title: (out && out.task && out.task.title) || b.title || null });
-        if (isBlk && (p === '/hub/complete' || (p === '/hub/review' && b.verdict === 'approve'))) hooks.fireAsync('problem.resolved', { agent, task_id: tid, note: b.note || null });
-        state(WORKERS).then((stNow) => hooks.checkMilestones(stNow.tasks, stNow.agents)).catch(() => {});
+        const effId = tid || (out && out.task && out.task.task_id) || null;
+        const effSt = (out && out.task && out.task.status) || null;
+        hooks.fireAsync('lane.task_changed', { action: p.slice(5), agent, task_id: effId, status: effSt });
+        if (isBlk && (p === '/hub/tasks' || p === '/hub/fail' || p === '/hub/requeue')) {
+          hooks.fireAsync('problem.state_changed', { agent, task_id: effId, title: (out && out.task && out.task.title) || b.title || null, from_state: p === '/hub/requeue' ? 'resolved' : 'none', to_state: 'pending', color: 'red' });
+        }
+        if (isBlk && (p === '/hub/complete' || (p === '/hub/review' && b.verdict === 'approve'))) {
+          hooks.fireAsync('problem.state_changed', { agent, task_id: effId, title: (out && out.task && out.task.title) || null, from_state: 'pending', to_state: 'resolved', color: 'blue', note: b.note || null });
+        }
+        state(WORKERS).then((stNow) => {
+          hooks.fireAsync('task_queue.changed', { action: p.slice(5), agent, task_id: effId, queue_depth: hooks.computeQueueDepth(stNow.tasks) });
+          hooks.checkMilestones(stNow.tasks, stNow.agents);
+        }).catch(() => {});
       }
       return send(res, 200, { ok: true, agent, result: out }, CORS), true;
     } catch (e) {

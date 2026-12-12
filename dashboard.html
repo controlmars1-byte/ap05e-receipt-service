@@ -234,6 +234,13 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 
 </div>
 <div id="page-2-wrap" style="display:none">
+  <div id="p2-milestone-spec-lock" style="background:rgba(127,29,29,.22);border:1.5px solid #ef4444;border-radius:12px;padding:14px 16px;margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
+      <span style="font-size:15px;font-weight:800;color:#fca5a5">Milestone Spec Lock</span>
+      <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(239,68,68,.22);border:1px solid #ef4444;color:#fecaca">PENDING · NOT DONE</span>
+    </div>
+    <div style="font-size:13px;color:#fee2e2;line-height:1.45">Milestone Spec Lock: Milestone values need correction to Tiffany's specifications — TV Mode and any other Daily Milestone Strip values must be set to her exact intended numbers; confirm values with Tiffany before writing.</div>
+  </div>
   <div class="card" id="subscriptions-page2">
     <h2 style="margin:0 0 8px 0;font-size:1.1rem">Page 2 — Subscriptions &amp; Monthly Credits</h2>
     <p style="margin:0 0 12px 0;font-size:0.85rem;color:#94a3b8">Updated 12 Dec 2026 (AEDT). Unknown balances or reset dates are marked <strong>Unverified</strong> — never guessed.</p>
@@ -671,6 +678,9 @@ function render(){
     solvedBlks.slice().reverse().forEach(function(t){
       rows.push({state:'resolved',p:'#'+t.task_id+' — '+(t.title||'Resolved blocker'),s:t.note||('Resolved by '+(NAMES[t.claimed_by]||t.claimed_by||'desk'))});
     });
+    rows.unshift(
+      {state:'pending',p:'Milestone Spec Lock — Milestone values need correction to Tiffany\'s specifications',s:'TV Mode and any other Daily Milestone Strip values must be set to her exact intended numbers; confirm values with Tiffany before writing.'}
+    );
     rows.push(
       {state:'resolved',p:'#026 — Whop / web signing loop not authenticated',s:'Signed in on browser (#026) — verified authenticated & resolved.'},
       {state:'resolved',p:'Chief Dot (Lane 1) & Master Bot (Lane 6) cards stayed dark / red during runs',s:'Wired 20s batched heartbeat loops + fixed applyColorState ordering so Lanes 1 & 6 flip bright green on task claim and blue on 100% completion.'},

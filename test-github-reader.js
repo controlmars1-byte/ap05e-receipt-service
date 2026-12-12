@@ -46,6 +46,128 @@ function fixture(label, tasks) {
 
 const labels = { grok: 'Chief of Grok', chatgpt: 'Chief of ChatGPT', dot: 'Chief of Dot' };
 
+// ---- 60-second ETag poller ----
+function mockGithub(texts) {
+  const calls = [];
+  const tag = (text) => '"' + Buffer.from(text).toString('base64').length + '-' + text.length + '-' + (text.charCodeAt(text.length - 2) || 0) + '"';
+  const fetch = async (url, init) => {
+    const u = new URL(url);
+    const path = decodeURIComponent(u.pathname.split('/contents/')[1]);
+    const chief = Object.keys(reader.POLL_FILES).find((c) => reader.POLL_FILES[c] === path);
+    calls.push({ chief, ref: u.searchParams.get('ref'), ifNoneMatch: init.headers['If-None-Match'] || null, auth: init.headers.Authorization });
+    const etag = tag(texts[chief]);
+    if (init.headers['If-None-Match'] === etag) return { status: 304, ok: false, headers: { get: () => etag }, text: async () => '' };
+    return { status: 200, ok: true, headers: { get: (n) => (n === 'etag' ? etag : null) }, text: async () => fileBody(path, texts[chief]) };
+  };
+  return { calls, fetch };
+}
+
+async function pollerTests() {
+  const fourLabels = { dot: 'Chief of Dot', chatgpt: 'Chief of ChatGPT', grok: 'Chief of Grok', claude: 'Chief of Claude' };
+  const texts = {};
+  for (const c of reader.POLL_CHIEFS) texts[c] = fixture(fourLabels[c], { 1: { title: 'Example', id: 'COS-' + c.toUpperCase() + '-001', status: 'Template' } });
+  assert.deepEqual([...reader.POLL_CHIEFS], ['dot', 'chatgpt', 'grok', 'claude']);
+  assert.equal(reader.POLL_INTERVAL_MS, 60000);
+  assert.throws(() => reader.createEtagPoller({ ref: 'some-other-branch' }), (e) => e.code === 'invalid_ref');
+
+  const gh = mockGithub(texts);
+  let clock = 1000000;
+  const poller = reader.createEtagPoller({ env: envWithToken(), fetch: gh.fetch, now: () => clock });
+  assert.equal(poller.ref, reader.PREVIEW_BRANCH);
+
+  // 200 cold fetch: all four parsed, ETags captured.
+  const cold = await poller.poll();
+  assert.equal(cold.status, 200);
+  assert.deepEqual(cold.changed, ['dot', 'chatgpt', 'grok', 'claude']);
+  assert.deepEqual(Object.values(cold.statuses), [200, 200, 200, 200]);
+  for (const c of reader.POLL_CHIEFS) {
+    assert.equal(cold.counts[c].items, 20);
+    assert.equal(cold.counts[c].dashboardPush, 20);
+    assert.ok(cold.etags[c]);
+  }
+  assert.equal(gh.calls.length, 4);
+  assert.ok(gh.calls.every((c) => c.ref === reader.PREVIEW_BRANCH && c.ifNoneMatch === null && c.auth === 'Bearer ' + FIXTURE));
+  const raw = JSON.stringify(cold);
+  assert.equal(raw.includes(FIXTURE), false);
+  assert.equal(raw.includes('dashboard-push'), false);
+
+  // Inside 60 s: no GitHub call.
+  clock += 30000;
+  const early = await poller.poll();
+  assert.equal(early.status, 'skipped');
+  assert.equal(early.nextPollInMs, 30000);
+  assert.equal(gh.calls.length, 4);
+
+  // At 60 s: conditional GETs -> 304 cache hit, no re-parse.
+  clock += 30000;
+  const hit = await poller.poll();
+  assert.equal(hit.status, 304);
+  assert.deepEqual(hit.changed, []);
+  assert.deepEqual(Object.values(hit.statuses), [304, 304, 304, 304]);
+  assert.equal(gh.calls.length, 8);
+  assert.ok(gh.calls.slice(4).every((c) => c.ifNoneMatch === cold.etags[c.chief]));
+  assert.equal(hit.stats.reparsed, 1);
+  assert.equal(hit.stats.notModified, 1);
+
+  // Claude changes -> 200 for claude only, full re-parse, only claude reported.
+  texts.claude = fixture(fourLabels.claude, { 1: { title: 'Example', id: 'COS-CLAUDE-001', status: 'Template' }, 2: { title: 'Wire node', id: 'CL-2', status: 'Queued' } });
+  clock += 60000;
+  const upd = await poller.poll();
+  assert.equal(upd.status, 200);
+  assert.deepEqual(upd.changed, ['claude']);
+  assert.deepEqual(upd.statuses, { dot: 304, chatgpt: 304, grok: 304, claude: 200 });
+  assert.equal(upd.counts.claude.populated, 1);
+  assert.notEqual(upd.etags.claude, cold.etags.claude);
+
+  // Broken note: ETags and counts stay at the last clean parse.
+  const before = poller.state();
+  texts.dot = texts.dot.replace('dashboard-push: true', 'dashboard-push: false');
+  clock += 60000;
+  await assert.rejects(() => poller.poll(), (e) => e.name === 'ChiefSyncError');
+  const after = poller.state();
+  assert.deepEqual(after.etags, before.etags);
+  assert.deepEqual(after.counts, before.counts);
+
+  // Duplicate Task ID across chiefs is rejected too.
+  const dup = Object.assign({}, texts, { dot: fixture('Chief of Dot', { 2: { title: 'X', id: 'CL-2', status: 'Queued' } }) });
+  assert.throws(() => reader.validateChiefTexts(dup, reader.POLL_CHIEFS), /duplicate Task ID/);
+
+  // main keeps the three live chiefs only.
+  assert.deepEqual([...reader.createEtagPoller({ ref: 'main', env: envWithToken(), fetch: gh.fetch }).chiefs], ['grok', 'chatgpt', 'dot']);
+
+  // Endpoint: GET /hub/github-reader/poll (public, read-only, cached 60 s).
+  const { server, githubReaderRuntime, githubPollers, GITHUB_POLL_PATH } = require('./server');
+  const savedToken = process.env.BLACK_LABEL_AI_github_readonly_token;
+  process.env.BLACK_LABEL_AI_github_readonly_token = FIXTURE;
+  texts.dot = fixture('Chief of Dot');
+  const gh2 = mockGithub(texts);
+  githubReaderRuntime.fetch = gh2.fetch;
+  githubPollers.clear();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port + GITHUB_POLL_PATH;
+    const r1 = await (await globalThis.fetch(base)).json();
+    assert.equal(r1.status, 200);
+    assert.equal(r1.ref, reader.PREVIEW_BRANCH);
+    assert.equal(Object.keys(r1.counts).length, 4);
+    const r2 = await (await globalThis.fetch(base)).json();
+    assert.equal(r2.status, 'skipped');
+    assert.equal(gh2.calls.length, 4);
+    const bad = await globalThis.fetch(base + '?ref=evil');
+    assert.equal(bad.status, 400);
+    const post = await globalThis.fetch(base, { method: 'POST' });
+    assert.equal(post.status, 405);
+    assert.equal(JSON.stringify(r1).includes(FIXTURE), false);
+  } finally {
+    githubReaderRuntime.fetch = null;
+    githubPollers.clear();
+    await new Promise((resolve) => server.close(resolve));
+    if (savedToken === undefined) delete process.env.BLACK_LABEL_AI_github_readonly_token;
+    else process.env.BLACK_LABEL_AI_github_readonly_token = savedToken;
+  }
+  console.log('ETag poller tests passed');
+}
+
 async function main() {
   const src = fs.readFileSync(require.resolve('./githubReader.js'), 'utf8');
   const serverSrc = fs.readFileSync(require.resolve('./server.js'), 'utf8');
@@ -375,6 +497,7 @@ async function main() {
     else process.env.TOKEN_ASTRA = savedWorker;
     process.env.CHIEF_TASK_FEED_ENABLED = 'false';
   }
+  await pollerTests();
   console.log('GitHub reader tests passed');
 }
 

@@ -277,8 +277,149 @@ function buildSnapshot(texts, meta) {
   };
 }
 
+
+// ---- 60-second ETag poller (preview, read-only) -----------------------------
+// Conditional GETs of the chief-of-staff notes with If-None-Match. All 304 ->
+// no re-parse. Any 200 -> full parse of slots 1-20 for every polled chief
+// (each slot must carry 'dashboard-push: true'); ETags and cached text advance
+// only after a clean parse. Returns counts, statuses, changed chiefs and ETags;
+// slot text never leaves this module. Never writes to GitHub.
+const POLL_INTERVAL_MS = 60000;
+const PREVIEW_BRANCH = 'feature/chief-slot-orchestration';
+const POLL_REFS = Object.freeze([BRANCH, PREVIEW_BRANCH]);
+const POLL_CHIEFS = Object.freeze(['dot', 'chatgpt', 'grok', 'claude']);
+const POLL_FILES = Object.freeze(Object.assign({}, CHIEF_FILES, { claude: 'team-notes/chief-of-staff-claude.md' }));
+
+function headerValue(res, name) {
+  const headers = res && res.headers;
+  if (!headers) return null;
+  if (typeof headers.get === 'function') return headers.get(name);
+  const key = Object.keys(headers).find((k) => k.toLowerCase() === name);
+  return key ? headers[key] : null;
+}
+
+async function conditionalFetch(filePath, ref, etag, opts) {
+  const token = githubReadonlyToken(opts.env);
+  if (!token) throw Object.assign(new Error('missing BLACK_LABEL_AI_github_readonly_token'), { code: 'missing_token' });
+  const headers = authHeaders(token, 'application/vnd.github+json');
+  if (etag) headers['If-None-Match'] = etag;
+  const fetchImpl = opts.fetch || globalThis.fetch;
+  const res = await fetchImpl(contentsUrl(filePath, ref), { method: 'GET', redirect: 'manual', headers });
+  const status = res && res.status;
+  if (status === 304) return { status: 304, etag };
+  if (status >= 300 && status < 400) throw Object.assign(new Error('GitHub contents redirect refused'), { code: 'redirect', status });
+  if (!res || !res.ok) throw Object.assign(new Error('GitHub contents read failed (' + status + ')'), { code: 'github', status });
+  const raw = typeof res.text === 'function' ? await res.text() : '';
+  let body;
+  try { body = JSON.parse(raw || 'null'); }
+  catch { throw Object.assign(new Error('GitHub contents response was not JSON'), { code: 'not_json', status }); }
+  return { status: 200, etag: headerValue(res, 'etag'), text: decodeFile(body).text };
+}
+
+// Full parse of every polled chief plus cross-file duplicate Task IDs. Throws ChiefSyncError.
+function validateChiefTexts(texts, chiefs) {
+  const parsed = chiefs.map((chief) => typeof texts[chief] === 'string'
+    ? parseChiefFile(chief, texts[chief]) : { chief, slots: [], errors: [chief + ': file content missing'] });
+  const errors = parsed.flatMap((p) => p.errors);
+  const seen = new Map();
+  for (const p of parsed) {
+    for (const slot of p.slots) {
+      if (!slot.taskId) continue;
+      const key = slot.taskId.toUpperCase();
+      const where = p.chief + ' slot ' + slot.slot;
+      if (seen.has(key)) errors.push("duplicate Task ID '" + slot.taskId + "' at " + where + ' and ' + seen.get(key));
+      else seen.set(key, where);
+    }
+  }
+  if (errors.length) throw new ChiefSyncError(errors);
+  const counts = {};
+  for (const p of parsed) {
+    counts[p.chief] = {
+      items: p.slots.length,
+      populated: p.slots.filter((s) => s.kind === 'populated').length,
+      template: p.slots.filter((s) => s.kind === 'template').length,
+      empty: p.slots.filter((s) => s.kind === 'empty').length,
+      dashboardPush: p.slots.filter((s) => s.dashboardPush).length,
+    };
+  }
+  return counts;
+}
+
+function createEtagPoller(options) {
+  const opts = options || {};
+  const ref = opts.ref || PREVIEW_BRANCH;
+  if (!POLL_REFS.includes(ref)) throw Object.assign(new Error('poll ref not allowed'), { code: 'invalid_ref' });
+  const chiefs = Object.freeze((opts.chiefs || (ref === BRANCH ? CHIEFS : POLL_CHIEFS)).slice());
+  for (const chief of chiefs) if (!POLL_FILES[chief]) throw Object.assign(new Error('unknown chief'), { code: 'invalid_chief' });
+  const intervalMs = Number.isInteger(opts.intervalMs) && opts.intervalMs > 0 ? opts.intervalMs : POLL_INTERVAL_MS;
+  const now = typeof opts.now === 'function' ? opts.now : Date.now;
+  const state = { etags: {}, texts: {}, counts: null, lastPollAt: null, polls: 0, notModified: 0, reparsed: 0 };
+  let inflight = null;
+  let timer = null;
+
+  function view(extra) {
+    return Object.assign({
+      ok: true, repo: REPO, ref, readOnly: true, intervalMs, chiefs: chiefs.slice(),
+      etags: Object.assign({}, state.etags), counts: state.counts,
+      polledAt: state.lastPollAt === null ? null : new Date(state.lastPollAt).toISOString(),
+      stats: { polls: state.polls, notModified: state.notModified, reparsed: state.reparsed },
+    }, extra);
+  }
+
+  async function run() {
+    const fetched = {};
+    for (const chief of chiefs) {
+      const reply = await conditionalFetch(POLL_FILES[chief], ref, state.etags[chief] || null, Object.assign({}, opts, { ref }));
+      if (reply.status === 304 && typeof state.texts[chief] !== 'string') {
+        throw Object.assign(new Error('304 without cached text'), { code: 'github', status: 304 });
+      }
+      fetched[chief] = reply;
+    }
+    const statuses = {};
+    for (const chief of chiefs) statuses[chief] = fetched[chief].status;
+    state.polls += 1;
+    if (chiefs.every((chief) => statuses[chief] === 304)) {
+      state.notModified += 1;
+      return view({ status: 304, statuses, changed: [] });
+    }
+    const texts = {};
+    for (const chief of chiefs) texts[chief] = fetched[chief].status === 200 ? fetched[chief].text : state.texts[chief];
+    const counts = validateChiefTexts(texts, chiefs); // throws before any cache update
+    const changed = chiefs.filter((chief) => texts[chief] !== state.texts[chief]);
+    state.texts = texts;
+    state.counts = counts;
+    for (const chief of chiefs) if (fetched[chief].status === 200) state.etags[chief] = fetched[chief].etag;
+    state.reparsed += 1;
+    return view({ status: 200, statuses, changed });
+  }
+
+  function poll(pollOptions) {
+    const force = Boolean(pollOptions && pollOptions.force);
+    if (inflight) return inflight;
+    if (!force && state.lastPollAt !== null && now() - state.lastPollAt < intervalMs) {
+      return Promise.resolve(view({ status: 'skipped', changed: [], nextPollInMs: intervalMs - (now() - state.lastPollAt) }));
+    }
+    state.lastPollAt = now(); // failures also wait a full interval (no hammering GitHub)
+    inflight = run().finally(() => { inflight = null; });
+    return inflight;
+  }
+
+  function start(onResult) {
+    if (timer) return stop;
+    timer = setInterval(() => {
+      poll().then((r) => { if (onResult && r.status === 200) onResult(r); }).catch(() => {});
+    }, intervalMs);
+    if (timer && typeof timer.unref === 'function') timer.unref();
+    return stop;
+  }
+  function stop() { if (timer) clearInterval(timer); timer = null; }
+
+  return { ref, chiefs, intervalMs, poll, start, stop, state: () => view({}) };
+}
+
 module.exports = {
   OWNER, REPO, BRANCH, CHIEFS, SLOT_COUNT, STATUSES, CHIEF_FILES,
   ChiefSyncError, githubReadonlyToken, feedSyncEnabled, contentsUrl, commitUrl, resolveCommitSha, fetchContents, readChiefFiles, readChiefCounts,
   parseChiefFile, buildSnapshot,
+  POLL_INTERVAL_MS, PREVIEW_BRANCH, POLL_REFS, POLL_CHIEFS, POLL_FILES, conditionalFetch, validateChiefTexts, createEtagPoller,
 };

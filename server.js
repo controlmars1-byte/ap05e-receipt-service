@@ -186,6 +186,33 @@ async function handleGithubChiefCounts(req, res) {
   }
 }
 
+// 60-second ETag poller (read-only). Public GET returns counts, statuses, changed chiefs and
+// ETags only (no slot text, no token). Repeat calls inside 60 s return the cached view, so the
+// endpoint cannot be used to hammer GitHub. Background polling stays OFF unless
+// GITHUB_READER_POLL_ENABLED is exactly "true".
+const GITHUB_POLL_PATH = '/hub/github-reader/poll';
+const githubPollers = new Map();
+function githubPoller(ref) {
+  if (!githubPollers.has(ref)) {
+    githubPollers.set(ref, githubReader.createEtagPoller({
+      ref, env: process.env, fetch: (...args) => (githubReaderRuntime.fetch || globalThis.fetch)(...args),
+    }));
+  }
+  return githubPollers.get(ref);
+}
+async function handleGithubPoll(req, res, url) {
+  if (req.method !== 'GET') return send(res, 405, { ok: false, error: 'method not allowed' }, GITHUB_COUNTS_HEADERS);
+  const ref = url.searchParams.get('ref') || githubReader.PREVIEW_BRANCH;
+  if (!githubReader.POLL_REFS.includes(ref)) return send(res, 400, { ok: false, error: 'ref not allowed' }, GITHUB_COUNTS_HEADERS);
+  try {
+    return send(res, 200, await githubPoller(ref).poll(), GITHUB_COUNTS_HEADERS);
+  } catch (err) {
+    const missing = err && err.code === 'missing_token';
+    const invalid = err && err.name === 'ChiefSyncError';
+    return send(res, missing ? 503 : 502, { ok: false, ref, error: missing ? 'github reader credential missing' : invalid ? 'chief notes failed validation' : 'github contents read failed' }, GITHUB_COUNTS_HEADERS);
+  }
+}
+
 // Public by owner instruction (13 Dec 2026): no key required. The webhook URL/secret stay server-side env only.
 async function handleStartAgents(req, res) {
   if (req.method === 'GET') return send(res, 200, Object.assign({ ok: true }, startAgentsCtl.state()), startAgents.HEADERS);
@@ -210,6 +237,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, receipts: receipts.slice(-limit).reverse() }, CORS);
     }
     if (path === GITHUB_COUNTS_PATH) return handleGithubChiefCounts(req, res);
+    if (path === GITHUB_POLL_PATH) return handleGithubPoll(req, res, url);
     if (path === START_AGENTS_PATH) return handleStartAgents(req, res);
     if (await hubRoute(req, res, path, url)) return;
     if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {
@@ -227,6 +255,7 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   const port = process.env.PORT || 10000;
   server.listen(port, '0.0.0.0', () => console.log(SERVICE + ' listening on ' + port + ' (workers with tokens: ' + WORKERS.filter(tokenFor).length + ')'));
+  if (process.env.GITHUB_READER_POLL_ENABLED === 'true') githubPoller(githubReader.PREVIEW_BRANCH).start();
   hub.init(process.env.DATABASE_URL).then(d => console.log('hub v2 postgres: configured=' + d.configured + ' connected=' + d.connected + ' migrated=' + d.migrated + (d.error ? ' error=' + d.error : '')));
 }
-module.exports = { server, hub, WORKERS, githubReaderRuntime, GITHUB_COUNTS_PATH, ownerToken };
+module.exports = { server, hub, WORKERS, githubReaderRuntime, GITHUB_COUNTS_PATH, GITHUB_POLL_PATH, githubPollers, ownerToken };

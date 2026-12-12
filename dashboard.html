@@ -137,13 +137,17 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   #tab-master-chief.mc-tab-glow:focus-visible{outline:3px solid #4ade80;outline-offset:3px}
   #tab-master-chief.mc-tab-glow.mc-tab-clicked{animation:mcTabClick .9s ease-out}
   @keyframes mcTabClick{0%{box-shadow:0 0 0 0 rgba(74,222,128,.95),0 0 30px 8px rgba(74,222,128,.7)}100%{box-shadow:0 0 0 14px rgba(74,222,128,0),0 0 22px 4px rgba(34,229,196,.55)}}
+  .mc-ask-box{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 2px;border-radius:4px;border:1px solid #334155;background:#0b0e14;color:#64748b;font-size:9px;font-weight:800;line-height:1;cursor:default;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+  .mc-ask-box.filled{border-color:#22c55e;background:rgba(34,197,94,.22);color:#4ade80;cursor:pointer;box-shadow:0 0 6px rgba(74,222,128,.45)}
+  .mc-ask-box.filled:hover,.mc-ask-box.filled.sel{transform:scale(1.18);border-color:#4ade80;box-shadow:0 0 10px rgba(74,222,128,.8)}
 </style></head><body>
 <h1>Black Label Ai — Agent Desk</h1>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs">
   <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2 — Subscriptions &amp; Credits</button>
   <button id="tab-master-grok" type="button" onclick="focusLane('DOT_CHIEF')" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
-  <button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Master Chief</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
+  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief Grok — Master Bot (Lane 6, Panel 6)" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Chief Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Master Bot · Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
+  <button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Master Chief</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;gap:3px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;gap:3px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3"></span></button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode (1–8)</button>
 </div>
 <div id="ultra-usage-bar" style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:rgba(56,189,248,.12);border:1px solid #38bdf8;font-size:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
@@ -746,6 +750,58 @@ load();setInterval(load,2000);
   mcTab();setInterval(mcTab,2000);
   var mb=document.getElementById('tab-master-chief');
   if(mb){mb.addEventListener('click',function(){mb.classList.remove('mc-tab-clicked');void mb.offsetWidth;mb.classList.add('mc-tab-clicked');setTimeout(function(){mb.classList.remove('mc-tab-clicked');},950);});}
+})();
+</script>
+<script>
+(function(){
+  function esc(x){return String(x==null?'':x);}
+  var asks={};
+  function preview(slot){
+    var pv=document.getElementById('mc-ask-preview');if(!pv)return;
+    var a=asks[slot];
+    document.querySelectorAll('.mc-ask-box.sel').forEach(function(b){b.classList.remove('sel');});
+    if(!a){pv.style.display='none';pv.textContent='';return;}
+    var b=document.querySelector('.mc-ask-box[data-slot="'+slot+'"]');if(b)b.classList.add('sel');
+    pv.textContent='#'+slot+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'');
+    pv.style.display='block';
+  }
+  function build(){
+    var L=document.getElementById('mc-ask-left'),R=document.getElementById('mc-ask-right');if(!L||!R)return;
+    if(!L.childNodes.length){
+      for(var i=1;i<=20;i++){
+        var b=document.createElement('span');b.className='mc-ask-box';b.setAttribute('data-slot',String(i));b.setAttribute('role','button');b.textContent=String(i);
+        (function(slot,el){
+          el.addEventListener('mouseenter',function(){if(asks[slot])preview(slot);});
+          el.addEventListener('click',function(ev){ev.stopPropagation();if(asks[slot])preview(slot);});
+        })(i,b);
+        (i<=10?L:R).appendChild(b);
+      }
+    }
+    for(var k=1;k<=20;k++){
+      var el=document.querySelector('.mc-ask-box[data-slot="'+k+'"]');if(!el)continue;
+      var a=asks[k];
+      el.classList.toggle('filled',!!a);
+      el.title=a?('#'+k+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):('#'+k+' · waiting for Tiffany\'s next direct ask');
+    }
+  }
+  async function loadAsks(){
+    try{var r=await fetch('/hub/cos-asks',{cache:'no-store'});var j=await r.json();asks={};(j.asks||[]).forEach(function(a){asks[a.slot]=a;});build();}catch(e){build();}
+  }
+  async function cgTab(){
+    try{
+      var r=await fetch('/hub/state',{cache:'no-store'});var j=await r.json();
+      var v=(((j||{}).hub||{}).controls||{}).agents||{};v=v.MASTER_GROK||{};
+      var el=document.getElementById('cg-tab-activity');if(!el)return;
+      var cs=v.clock_state||'';
+      var t=v.active_task?(String(v.active_task)+(v.progress_pct!=null?' · '+Math.max(0,Math.min(100,Number(v.progress_pct||0)))+'%':'')):cs;
+      el.textContent=(cs?cs+' · ':'')+t.replace(/ · \d+%$/,function(m){return m;});
+      if(v.active_task) el.textContent=cs+' · '+v.active_task+(v.progress_pct!=null?' · '+Math.max(0,Math.min(100,Number(v.progress_pct||0)))+'%':'');
+      var d=document.getElementById('dot-tab-cg');if(d){var col=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#7b8394'));d.style.background=col;}
+      var bt=document.getElementById('tab-chief-grok');if(bt)bt.title='Chief Grok — Master Bot (Lane 6, Panel 6)'+(cs?' — '+cs:'')+(v.active_task?' · '+v.active_task:'');
+    }catch(e){}
+  }
+  build();loadAsks();setInterval(loadAsks,5000);
+  cgTab();setInterval(cgTab,2000);
 })();
 </script>
 </body></html>

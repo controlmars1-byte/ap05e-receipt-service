@@ -48,8 +48,12 @@ async function snapshot(tx){
    const version=String((await c.query("SELECT version FROM chief_private_cursor WHERE singleton FOR SHARE")).rows[0].version);
    const queues={};
    for(const seat of SEATS){
-     const next=(await c.query("SELECT id FROM chief_private_tasks WHERE seat=$1 AND status='queued' ORDER BY created_at,id LIMIT 1",[seat])).rows[0];
-     const recent=(await c.query("SELECT id,ask,status FROM chief_private_tasks WHERE seat=$1 ORDER BY created_at DESC,id DESC LIMIT 20",[seat])).rows;
+     // Sync retries and active-last bridge delivery can change insertion order.
+     const next=(await c.query("SELECT id FROM chief_private_tasks WHERE seat=$1 AND status='queued' ORDER BY CAST(substr(id,5) AS BIGINT) LIMIT 1",[seat])).rows[0];
+     // Pin active and next before applying the 20-slot limit, then show recent history.
+     const recent=(await c.query(`SELECT id,ask,status FROM chief_private_tasks WHERE seat=$1
+       ORDER BY CASE WHEN status='active' THEN 0 WHEN id=$2 THEN 1 ELSE 2 END,
+                created_at DESC,id DESC LIMIT 20`,[seat,next?.id ?? null])).rows;
      queues[seat]=view(recent,next?.id);
    }
    return {ok:true,version,queues};

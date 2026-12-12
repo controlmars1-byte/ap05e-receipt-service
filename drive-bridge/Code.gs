@@ -1,6 +1,6 @@
 // Google Apps Script: runs under the private document owner's account.
 // Script Properties must be configured privately. Never put credentials in code.
-// The only destination is the canonical Hub. Do not log owner text or tokens.
+// Read Google Docs and send records only to the canonical Hub. Do not log owner text or tokens.
 const HUB = 'https://ap05e-receipt-service.onrender.com';
 const SEATS = ['astra', 'dot', 'grok'];
 const RESET_ID = 20;
@@ -29,12 +29,49 @@ function parseChiefRecords(text) {
 function digest(s) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,s,Utilities.Charset.UTF_8).map(b=>(b&255).toString(16).padStart(2,'0')).join('');
 }
+function sourceUrl(id) {
+  if(!id || !/^[A-Za-z0-9_-]+$/.test(id))throw Error('Private source document not configured');
+  return 'https://docs.googleapis.com/v1/documents/'+id+'?includeTabsContent=true';
+}
+function readChiefTabs(doc,id) {
+  if(!doc || doc.documentId!==id || !Array.isArray(doc.tabs) || !doc.tabs.length)throw Error('Unexpected source');
+  const titles = {Astra:'astra',Dot:'dot',Grok:'grok'};
+  const found=new Set(), lines=[], dedicated=new Set();
+  function visit(tab,archive) {
+    const seat=Object.prototype.hasOwnProperty.call(titles,tab.title)?titles[tab.title]:null;
+    if(seat){
+      if(found.has(seat))throw Error('Duplicate Chief tab');
+      found.add(seat);
+    }
+    const content=tab.documentTab?.body?.content;
+    if(!Array.isArray(content))throw Error('Unreadable Chief document tab');
+    for(const item of content){
+      if(!item.paragraph)continue;
+      const line=item.paragraph.elements.map(e=>e.textRun?.content||'').join('').replace(/\n$/,'');
+      if(!line.startsWith(PREFIX))continue;
+      if(!seat&&!archive)throw Error('Unrecognized Chief record location');
+      const rows=parseChiefRecords(line);
+      if(rows.length!==1 || (seat&&rows[0].chief!==seat))throw Error('Wrong Chief tab');
+      if(seat)dedicated.add(rows[0].id);
+      lines.push(line);
+    }
+    for(const child of tab.childTabs||[])visit(child,false);
+  }
+  doc.tabs.forEach((tab,i)=>visit(tab,i===0));
+  if(found.size!==0 && found.size!==SEATS.length)throw Error('Missing Chief tab');
+  return {rows:parseChiefRecords(lines.join('\n')),dedicated};
+}
 function sourceRecords(props) {
   const id=props.getProperty('CHIEF_SOURCE_DOC_ID');
-  if(!id)throw Error('Private source document not configured');
-  // Only one explicit owner-selected source; do not search or change sharing.
-  return parseChiefRecords(DocumentApp.openById(id).getBody().getText());
+  const response=UrlFetchApp.fetch(sourceUrl(id),{
+    headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},
+    followRedirects:false,muteHttpExceptions:true,validateHttpsCertificates:true
+  });
+  if(response.getResponseCode()!==200)throw Error('Private source read failed');
+  return readChiefTabs(JSON.parse(response.getContentText()),id).rows;
 }
+// Reuse exactly the same parser in trusted Node writer runtimes.
+if(typeof module!=='undefined')module.exports={HUB,SEATS,sourceUrl,readChiefTabs};
 function auditChiefBridge() {
   const p=PropertiesService.getScriptProperties(), records=sourceRecords(p);
   return {sourceReadable:true,recordCount:records.length,enabled:p.getProperty('CHIEF_BRIDGE_ENABLED')==='true',counts:Object.fromEntries(SEATS.map(s=>[s,records.filter(r=>r.chief===s).length]))};

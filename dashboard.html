@@ -211,6 +211,8 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-tv-work{grid-area:work;min-width:0;}
 #grok-tv-left{grid-area:left;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;}
 #grok-tv-left #grok-problems{grid-column:1/-1;}
+@media(min-width:501px){#grok-tv-left > #grok-tv-side,#grok-tv-left > #grok-triage{align-self:stretch;}#grok-tv-left > #grok-tv-side{display:grid;align-items:stretch;}}
+@media(min-width:761px){#grok-tv-wall{align-items:stretch;}#grok-tv-left{grid-template-rows:auto 1fr;}#grok-tv-left > #grok-problems{align-self:stretch;}#grok-tv-work{display:flex;flex-direction:column;}#grok-tv-work > #grok-tv-ops{flex:1;display:flex;flex-direction:column;}#grok-tv-ops > #grok-progress{flex:1;}}
 #grok-triage #block-queue-wrap{min-height:170px;}
 
 
@@ -1282,11 +1284,13 @@ window.updateOverallBar=function(steps,agMap){
     if (filter !== window._psFilter) { filter = window._psFilter; page = 0; }
     filters.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.psFilter === filter)));
     const rows = [...list.querySelectorAll('tr.ps-row-pending,tr.ps-row-resolved')];
-    page = Math.min(page, Math.max(0, rows.length-1));
-    rows.forEach((row, i) => { row.hidden = i !== page; });
+    const pageSize = 3;
+    page = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
+    const start = page * pageSize;
+    rows.forEach((row, i) => { row.hidden = i < start || i >= start + pageSize; });
     previous.disabled = page === 0;
-    next.disabled = page + 1 >= rows.length;
-    const label = rows.length ? (page + 1) + ' of ' + rows.length : '0 items';
+    next.disabled = start + pageSize >= rows.length;
+    const label = rows.length ? (start + 1) + '–' + Math.min(start + pageSize, rows.length) + ' of ' + rows.length : '0 items';
     if (count.textContent !== label) count.textContent = label;
   }
   previous.addEventListener('click', () => { if(page > 0) page--; update(); });

@@ -75,9 +75,9 @@ const CAPABILITIES = {
 
 // Owner instruction #22: every push payload starts with the canonical "<Agent Name> (lane <N>)" label.
 const CANON_LANES = Object.freeze({
-  DOT_CHIEF: [1, 'Astra'], DOT_TWO: [2, 'Dot 2'], DOT_TWO_THREE: [3, 'Dot 2.3'], DOT_THREE: [4, 'Dot 3'],
+  DOT_CHIEF: [1, 'Astra 6.3'], DOT_TWO: [2, 'Dot 2'], DOT_TWO_THREE: [3, 'Dot 2.3'], DOT_THREE: [4, 'Dot 3'],
   GEMINI: [5, 'Gemini'], MASTER_GROK: [6, 'Master Bot'], GROK_BUILD: [7, 'Grok 4.7 Build'], GROK_AGENT_3: [8, 'Dot 1'],
-  CLAUDE: [8, 'Dot 1'], DOT_1: [8, 'Dot 1'], DOT1: [8, 'Dot 1'], GROK_AGENT_FREE: [8, 'Dot 1'], ASTRA: [1, 'Astra'],
+  CLAUDE: [8, 'Dot 1'], DOT_1: [8, 'Dot 1'], DOT1: [8, 'Dot 1'], GROK_AGENT_FREE: [8, 'Dot 1'], ASTRA: [1, 'Astra 6.3'],
 });
 const canonLabel = (n, name) => name + ' (lane ' + n + ')';
 function resolveLaneAgent(d) {

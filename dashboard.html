@@ -151,6 +151,16 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
 </div>
+<div id="game-tasks-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #22c55e;border-radius:10px;">
+  <h2 style="margin:0 0 10px;font-size:16px;color:#4ade80;">LOL NBA (Basketball Cart) &amp; NBA Street — Live Game Task Queue <span id="gt-total-badge" class="cap-badge" style="border-color:#22c55e;color:#4ade80">0 tasks</span></h2>
+  <div class="ps-strip" id="gt-strip">
+    <span class="ps-stat pen">Pending (Red): <span id="gt-cnt-pen">0</span></span>
+    <span class="ps-stat res" style="color:#4ade80;border-color:#22c55e">In-Flight (Green): <span id="gt-cnt-run">0</span></span>
+    <span class="ps-stat tot" style="color:#38bdf8;border-color:#38bdf8">Resolved (Blue): <span id="gt-cnt-done">0</span></span>
+    <span id="gt-lane-summary" class="meta" style="margin-left:auto"></span>
+  </div>
+  <div id="game-tasks-list" style="max-height:360px;overflow-y:auto;font-size:12px">Loading game tasks…</div>
+</div>
 <div id="msg"></div>
 
 </div>
@@ -292,7 +302,7 @@ function render(){
     if(cardEls[a] && cardHash[a]===hKey){return;}
     cardHash[a]=hKey;
     var d=document.createElement('div');d.setAttribute('lang','en');d.setAttribute('data-agent',a);var working=(cs==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+v.color+(activeBlkClaim?' bq-working':'')+((v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');
-    var n=document.createElement('div');n.className='name';var dot=document.createElement('span');dot.className='dot';n.appendChild(dot);n.appendChild(document.createTextNode(NAMES[a]||a));
+    var n=document.createElement('div');n.className='name';var dot=document.createElement('span');dot.className='dot';n.appendChild(dot);var pIdx=ORDER.indexOf(a)+1; n.appendChild(document.createTextNode('Panel '+pIdx+' · '+(NAMES[a]||a)));
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
     var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
@@ -368,6 +378,45 @@ function render(){
   var qc=S.block_queue_count||0,qm=S.block_queue_max||10,cap=$('bq-cap'),ov=$('bq-overflow');
   if(cap){cap.textContent=qc+' / '+qm;cap.className='cap-badge'+(qc>=qm?' full':'')}
   if(ov){if(S.block_queue_overflow){ov.style.display='block';ov.textContent='BLOCK QUEUE OVERFLOW — ALERT TIFFANY ('+qc+' / '+qm+')'}else{ov.style.display='none';ov.textContent=''}}
+  var gtl=$('game-tasks-list');
+  if(gtl){
+    var gTasks=(S.tasks||[]).filter(function(t){
+      var f=(t.task_family||'').toLowerCase(), id=String(t.task_id||'');
+      return f==='lolnba'||f==='nbastreet'||id.indexOf('G-')===0;
+    });
+    var nP=0,nR=0,nD=0,byAg={};
+    gTasks.forEach(function(t){
+      var ag=NAMES[t.assigned_to]||t.assigned_to||'Unassigned';
+      byAg[ag]=(byAg[ag]||0)+1;
+      if(t.status==='done'||t.status==='completed'||t.status==='resolved')nD++;
+      else if(t.status==='claimed'||t.status==='in_progress')nR++;
+      else nP++;
+    });
+    if($('gt-total-badge'))$('gt-total-badge').textContent=gTasks.length+' tasks';
+    if($('gt-cnt-pen'))$('gt-cnt-pen').textContent=String(nP);
+    if($('gt-cnt-run'))$('gt-cnt-run').textContent=String(nR);
+    if($('gt-cnt-done'))$('gt-cnt-done').textContent=String(nD);
+    if($('gt-lane-summary'))$('gt-lane-summary').textContent=Object.keys(byAg).map(function(k){return k+': '+byAg[k]}).join(' · ');
+    gtl.textContent='';
+    if(!gTasks.length){gtl.textContent='No game tasks loaded yet.';}
+    else{
+      var tbl=document.createElement('table');tbl.className='ck-table';tbl.style.cssText='width:100%;border-collapse:collapse';
+      tbl.innerHTML='<thead><tr><th style="padding:6px 8px;text-align:left">ID</th><th style="padding:6px 8px;text-align:left">Status</th><th style="padding:6px 8px;text-align:left">Lane</th><th style="padding:6px 8px;text-align:left">Task</th></tr></thead>';
+      var tb=document.createElement('tbody');
+      gTasks.forEach(function(t){
+        var st=t.status==='done'||t.status==='completed'||t.status==='resolved'?'resolved':(t.status==='claimed'||t.status==='in_progress'?'inflight':'pending');
+        var col=st==='resolved'?'#38bdf8':(st==='inflight'?'#4ade80':'#fca5a5');
+        var bg=st==='resolved'?'rgba(56,189,248,.12)':(st==='inflight'?'rgba(34,197,94,.12)':'rgba(239,68,68,.12)');
+        var tr=document.createElement('tr');
+        tr.innerHTML='<td style="padding:6px 8px;border-bottom:1px solid #1e293b;white-space:nowrap;font-weight:700">'+t.task_id+'</td>'
+          +'<td style="padding:6px 8px;border-bottom:1px solid #1e293b;white-space:nowrap"><span style="padding:2px 7px;border-radius:999px;font-weight:800;font-size:10px;background:'+bg+';color:'+col+'">'+(st==='resolved'?'RESOLVED':(st==='inflight'?'IN-FLIGHT':'PENDING'))+'</span></td>'
+          +'<td style="padding:6px 8px;border-bottom:1px solid #1e293b;white-space:nowrap">'+(NAMES[t.assigned_to]||t.assigned_to||'—')+'</td>'
+          +'<td style="padding:6px 8px;border-bottom:1px solid #1e293b">'+(t.title||'')+'</td>';
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb);gtl.appendChild(tbl);
+    }
+  }
   var bq=$('block-queue');
   var allBlks=(S.tasks||[]).filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0)});
   var activeBlks=allBlks.filter(function(t){return t.status!=='done'&&t.status!=='completed'&&t.status!=='resolved'});

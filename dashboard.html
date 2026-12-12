@@ -101,6 +101,23 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   body.theme-glass .top-num.off{background:#dc2626;color:#fff;border-color:#b91c1c}
   .lane-link-chip{display:inline-block;margin:6px 0 2px;padding:4px 8px;border-radius:6px;background:rgba(56,189,248,.16);border:1px solid #38bdf8;color:#38bdf8;font-size:11px;font-weight:700;text-decoration:none}
   body.theme-glass .lane-link-chip{background:rgba(2,132,199,.12);color:#0369a1;border-color:#0284c7}
+
+  #master-roadmap-wrap{margin-top:20px;padding:16px 18px;background:var(--panel);border:1px solid #38bdf8;border-radius:12px}
+  body.theme-neon #master-roadmap-wrap{box-shadow:0 0 18px rgba(56,189,248,.22)}
+  body.theme-glass #master-roadmap-wrap{background:rgba(255,255,255,.78)!important;color:#0f172a!important;border-color:rgba(100,116,139,.55)!important}
+  body.theme-glass #master-roadmap-wrap *{color:#0f172a!important}
+  .rm-layer-hdr{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:5px;gap:8px;flex-wrap:wrap}
+  .rm-daily-track{position:relative;height:8px;border-radius:999px;background:#1e293b;overflow:hidden;border:1px solid #334155;margin-bottom:14px}
+  .rm-daily-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#38bdf8);transition:width .4s ease}
+  .rm-master-track{position:relative;height:18px;border-radius:999px;background:#0f172a;overflow:hidden;border:1px solid #38bdf8;margin-bottom:10px}
+  .rm-master-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e 0%,#38bdf8 60%,#818cf8 100%);transition:width .4s ease}
+  .rm-milestones{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+  .rm-ms{padding:6px 7px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,.55);font-size:11px;line-height:1.25}
+  body.theme-glass .rm-ms{background:rgba(241,245,249,.85)!important;border-color:#94a3b8!important}
+  .rm-ms.unlocked{border-color:#38bdf8;background:rgba(3,105,161,.25)}
+  .rm-ms.active{border-color:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.3)}
+  .rm-ms-date{font-weight:800;color:#38bdf8;display:block}
+  .rm-ms-label{color:#cbd5e1;display:block;margin-top:2px}
 </style></head><body>
 <div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 7) &amp; Dot 1 (Card 8, formerly Claude). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
@@ -173,6 +190,23 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
     <span id="gt-lane-summary" class="meta" style="margin-left:auto"></span>
   </div>
   <div id="game-tasks-list" style="max-height:360px;overflow-y:auto;font-size:12px">Loading game tasks…</div>
+</div>
+<div id="master-roadmap-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+    <h2 style="margin:0;font-size:16px;color:#38bdf8;">Master Project Progression Bar <span class="meta" style="font-weight:400">(2-Layer Autopilot — Website · Milestones · TV Mode · LOL NBA · NBA Street · Meshy · Block Queue · Lane Ops)</span></h2>
+    <span id="rm-autopilot-badge" class="cap-badge" style="border-color:#22c55e;color:#4ade80">AUTOPILOT LIVE</span>
+  </div>
+  <div class="rm-layer-hdr">
+    <span><strong style="color:#4ade80">Daily Milestone Strip</strong> <span id="rm-today-date" class="meta"></span> (resets daily)</span>
+    <span id="rm-daily-stats" style="font-weight:800;color:#4ade80">0%</span>
+  </div>
+  <div class="rm-daily-track"><div id="rm-daily-fill" class="rm-daily-fill" style="width:0%"></div></div>
+  <div class="rm-layer-hdr">
+    <span><strong style="color:#38bdf8">Master Project-Wide Roadmap</strong> (cumulative start-to-end across all 8 workstreams)</span>
+    <span id="rm-master-stats" style="font-weight:800;color:#38bdf8">0%</span>
+  </div>
+  <div class="rm-master-track"><div id="rm-master-fill" class="rm-master-fill" style="width:0%"></div></div>
+  <div id="rm-milestones" class="rm-milestones"></div>
 </div>
 <div id="msg"></div>
 
@@ -492,6 +526,62 @@ function render(){
   document.querySelectorAll('.ps-fbtn').forEach(function(btn){
     if(!btn._bound){btn._bound=true;btn.onclick=function(){window._psFilter=btn.getAttribute('data-ps-filter')||'all';document.querySelectorAll('.ps-fbtn').forEach(function(b){b.classList.toggle('active',b===btn)});render();};}
   });
+  
+  // Two-Layer Autopilot Project Progression Bar (auto-advances from live task green->blue completions + active progress)
+  (function updateRoadmap(){
+    var tasks=(h.tasks||[]);
+    var totalT=Math.max(tasks.length, 1);
+    var doneT=0, activeT=0;
+    var todayStr=new Date().toLocaleDateString('en-CA',{timeZone:'Australia/Melbourne'});
+    var doneToday=0, todayTarget=12;
+    tasks.forEach(function(t){
+      var st=String(t.status||'').toLowerCase();
+      if(st==='done'||st==='completed'||st==='resolved'){
+        doneT++;
+        var upd=String(t.updated_at||t.completed_at||t.created_at||'');
+        if(!upd || upd.indexOf(todayStr)===0) doneToday++;
+      } else if(st==='in_progress'||st==='claimed'||st==='active'){
+        activeT++;
+      }
+    });
+    // Add subtle fractional credit from live active lanes' progress_pct so bar creeps smoothly per task
+    var agMap=(h.controls&&h.controls.agents)||{};
+    var laneFrac=0, activeLanes=0;
+    Object.keys(agMap).forEach(function(k){
+      var ag=agMap[k]||{};
+      if(ag.color==='green'||ag.clock_state==='CLOCKED ON'){
+        activeLanes++;
+        laneFrac += Math.max(0, Math.min(100, Number(ag.progress_pct||0))) / 100;
+      }
+    });
+    var masterPct=Math.min(100, Math.round(((doneT + laneFrac*0.5) / totalT) * 1000) / 10);
+    var dailyPct=Math.min(100, Math.round(((doneToday + laneFrac) / todayTarget) * 1000) / 10);
+    var df=$('rm-daily-fill'), mf=$('rm-master-fill'), ds=$('rm-daily-stats'), ms=$('rm-master-stats'), td=$('rm-today-date');
+    if(td) td.textContent='· '+todayStr+' (AEDT)';
+    if(df) df.style.width=dailyPct+'%';
+    if(mf) mf.style.width=masterPct+'%';
+    if(ds) ds.textContent=dailyPct.toFixed(1)+'% ('+doneToday+' resolved today · '+activeLanes+' active lanes)';
+    if(ms) ms.textContent=masterPct.toFixed(1)+'% ('+doneT+' / '+totalT+' tasks resolved across all 8 workstreams)';
+    var steps=[
+      {day:'Dec 12',pct:10,label:'Hub V2 + 4-Dot Ops + Character Roster Split'},
+      {day:'Dec 13',pct:25,label:'LOD1 Local Exports (0 Meshy) + TV Mode Sync'},
+      {day:'Dec 14',pct:40,label:'JPEG/PNG Live Games Loader Verification'},
+      {day:'Dec 15',pct:55,label:'LOL NBA Kart Physics + NBA Street UI'},
+      {day:'Dec 16',pct:70,label:'Meshy Shared Bodies + Wall-Run / Dunk Rig'},
+      {day:'Dec 17',pct:85,label:'Full QA Sweep + Block Queue Zero'},
+      {day:'Dec 18',pct:100,label:'Full Dual-Game & Dashboard Launch Handoff'}
+    ];
+    var mEl=$('rm-milestones');
+    if(mEl){
+      mEl.innerHTML=steps.map(function(s,idx){
+        var prevPct=idx===0?0:steps[idx-1].pct;
+        var cls=masterPct>=s.pct?'rm-ms unlocked':(masterPct>=prevPct?'rm-ms active':'rm-ms');
+        var icon=masterPct>=s.pct?'✓ ':(masterPct>=prevPct?'▶ ':'○ ');
+        return '<div class="'+cls+'"><span class="rm-ms-date">'+icon+s.day+' ('+s.pct+'%)</span><span class="rm-ms-label">'+s.label+'</span></div>';
+      }).join('');
+    }
+  })();
+
   var ps=$('problems-solutions');
   if(ps){
     ps.textContent='';

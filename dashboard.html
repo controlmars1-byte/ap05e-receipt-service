@@ -118,6 +118,19 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   .rm-ms.active{border-color:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.3)}
   .rm-ms-date{font-weight:800;color:#38bdf8;display:block}
   .rm-ms-label{color:#cbd5e1;display:block;margin-top:2px}
+
+  body.theme-standard{background:#0f172a;color:#e2e8f0}
+  body.theme-standard .card{background:#1e293b;border-color:#334155;box-shadow:none}
+  body.theme-standard .card.green{border-color:#22c55e;box-shadow:none}
+  .theme-sw{position:relative;z-index:50;pointer-events:auto;display:inline-flex;align-items:center;gap:6px;padding:4px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8}
+  .theme-btn,.fs-btn{position:relative;z-index:51;pointer-events:auto;padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:13px;font-weight:800;cursor:pointer;touch-action:manipulation;min-height:38px}
+  .theme-btn.active{background:#0284c7;border-color:#38bdf8;color:#fff;box-shadow:0 0 10px rgba(56,189,248,.65)}
+  .fs-btn{border-color:#22c55e;background:#14532d;color:#bbf7d0}
+  .agent-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:2px solid #22c55e;background:rgba(34,197,94,.22);color:#4ade80;font-weight:900;font-size:13px;cursor:pointer;margin-right:8px;vertical-align:middle;touch-action:manipulation;transition:transform .15s ease,box-shadow .15s ease;pointer-events:auto}
+  .agent-icon-btn:hover{transform:scale(1.1)}
+  .agent-icon-btn.off{border-color:#ef4444;background:rgba(239,68,68,.22);color:#fca5a5}
+  :fullscreen body,body:fullscreen{overflow-y:auto!important;max-width:100vw!important;padding:14px 20px!important}
+  @media (min-width:1600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 </style></head><body>
 <div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 7) &amp; Dot 1 (Card 8, formerly Claude). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
@@ -148,7 +161,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <button id="all" class="all">Resume All</button>
   <div id="top-sleep-toggles" class="top-ctl-group" aria-label="Sleep/Wake Lane Toggles 1 to 8"></div>
   <div id="top-reset-btns" class="top-ctl-group" aria-label="Reset-to-Default Controls"></div>
-  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon">Neon</button><button type="button" class="theme-btn" data-theme="glass">Glass</button></div>
+  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')">Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button></div>
   <span id="lockinfo" class="meta"></span>
 </div>
 <div id="grid" class="grid"></div>
@@ -329,20 +342,32 @@ function showPage(n){
 if(location.hash==='#page2'||location.search.indexOf('page=2')!==-1){ showPage(2); }
 setInterval(function(){document.querySelectorAll('.hb-age').forEach(function(el){var b=el.getAttribute('data-base'),t=Number(el.getAttribute('data-at')||0);if(b!==''&&b!=null&&t){var cur=Number(b)+Math.floor((Date.now()-t)/1000);el.textContent=age(cur);}});},1000);
 
-(function(){
-  function setTheme(t){
-    t=(t==='glass')?'glass':'neon';
-    document.body.classList.remove('theme-neon','theme-glass');
-    document.body.classList.add('theme-'+t);
-    try{localStorage.setItem('hub_v2_theme',t);}catch(e){}
-    document.querySelectorAll('.theme-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-theme')===t);});
+window.setTheme=function(t){
+  t=(t==='glass'||t==='standard')?t:'neon';
+  document.body.classList.remove('theme-neon','theme-glass','theme-standard');
+  document.body.classList.add('theme-'+t);
+  try{localStorage.setItem('hub_v2_theme',t);}catch(e){}
+  document.querySelectorAll('.theme-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-theme')===t);});
+};
+window.toggleFullScreen=function(){
+  var doc=document, el=doc.documentElement;
+  var isFs=doc.fullscreenElement||doc.webkitFullscreenElement||doc.msFullscreenElement;
+  if(!isFs){
+    var req=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;
+    if(req){try{req.call(el);}catch(e){}}
+  } else {
+    var ex=doc.exitFullscreen||doc.webkitExitFullscreen||doc.msExitFullscreen;
+    if(ex){try{ex.call(doc);}catch(e){}}
   }
+};
+document.addEventListener('fullscreenchange',function(){
+  var b=document.getElementById('fs-toggle-btn');
+  if(b) b.textContent=(document.fullscreenElement?'Exit Full Screen':'Full Screen');
+});
+(function(){
   var saved='neon';
   try{saved=localStorage.getItem('hub_v2_theme')||'neon';}catch(e){}
-  setTheme(saved);
-  document.querySelectorAll('.theme-btn').forEach(function(b){
-    b.onclick=function(){setTheme(b.getAttribute('data-theme'));};
-  });
+  window.setTheme(saved);
 })();
 
 window.focusLane=function(ag){
@@ -390,7 +415,7 @@ function render(){
     if(cardEls[a] && cardHash[a]===hKey){return;}
     cardHash[a]=hKey;
     var d=document.createElement('div');d.setAttribute('lang','en');d.setAttribute('data-agent',a);var working=(cs==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+v.color+(activeBlkClaim?' bq-working':'')+((v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');
-    var n=document.createElement('div');n.className='name';var dot=document.createElement('span');dot.className='dot';n.appendChild(dot);var pIdx=ORDER.indexOf(a)+1; n.appendChild(document.createTextNode('Panel '+pIdx+' · '+(NAMES[a]||a)));
+    var n=document.createElement('div');n.className='name';var pIdx=ORDER.indexOf(a)+1;var isLaneOff=!!(v.sleeping||v.paused);var ic=document.createElement('button');ic.type='button';ic.className='agent-icon-btn'+(isLaneOff?' off':'');ic.textContent=String(pIdx);ic.title='Click icon to toggle Panel '+pIdx+' ('+(NAMES[a]||a)+') '+(isLaneOff?'ON (green)':'OFF (red)');ic.onclick=function(ev){ev.stopPropagation();if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isLaneOff?'/hub/wake':'/hub/sleep',{agent:a});};n.appendChild(ic);n.appendChild(document.createTextNode('Panel '+pIdx+' · '+(NAMES[a]||a)));
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
     var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
@@ -417,8 +442,8 @@ function render(){
       tb.className='top-num'+(num<=5?' big':'')+(isOff?' off':' on');
       tb.innerHTML='<span class="tn-num">'+num+'</span><span class="tn-lbl">'+(isOff?'OFF':'ON')+'</span>';
       tb.title=num+' = '+(NAMES[a]||a)+' ('+(isOff?'OFF / SLEEPING — click to turn ON':'ON / AWAKE — click to turn OFF')+')';
-      tb.disabled=!have||busy;
-      tb.onclick=function(){act(isOff?'/hub/wake':'/hub/sleep',{agent:a})};
+      tb.disabled=busy;
+      tb.onclick=function(){if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isOff?'/hub/wake':'/hub/sleep',{agent:a});};
       tst.appendChild(tb);
     });
   }

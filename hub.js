@@ -1,4 +1,5 @@
 const hooks = require('./hooks');
+const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
 const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
 'use strict';
 // Black Label AI Hub V2 — Postgres-backed task hub.
@@ -462,7 +463,7 @@ const CARD_DISPLAY_MODE = 'custom';
 const taskFields = (agent, hbRow, paused, openRows) => ({ card_display_mode: CARD_DISPLAY_MODE,
   active_task: !paused && hbRow && hbRow.last_task_id ? hbRow.last_task_id : null,
   last_task_id: hbRow && hbRow.last_task_id ? hbRow.last_task_id : null,
-  pending_tasks: openRows.filter(t => t.assigned_to === agent).map(t => ({ task_id: t.task_id, title: t.title })) });
+  ...(() => { const pending = openRows.filter(t => t.assigned_to === agent).map(t => ({ task_id: t.task_id, title: t.title })); return Object.assign({ pending_tasks: pending }, laneTasksFor(agent, pending)); })() });
 const clockFields = (agent, by) => Object.assign({ lane: laneFor(agent), last_clock_at: null, last_clock_action: null, last_session_usage_pct: null }, by[agent] || {});
 const OVERNIGHT_KEY = 'overnight_mode';
 const isReservedRoleKey = k => k === OVERNIGHT_KEY || k.startsWith(AGENT_KEY_PREFIX);

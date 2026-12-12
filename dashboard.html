@@ -140,59 +140,247 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   .mc-ask-box{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:24px;padding:0 3px;border-radius:5px;border:2px solid #22e5c4;background:#041a14;color:#e8fff9;font-size:13px;font-weight:800;line-height:1;cursor:default;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
   .mc-ask-box.filled{border-color:#22e5c4;background:#22e5c4;color:#041a14;cursor:pointer;box-shadow:0 0 10px rgba(34,229,196,.85)}
   .mc-ask-box.filled:hover,.mc-ask-box.filled.sel{transform:scale(1.18);border-color:#e8fff9;box-shadow:0 0 14px rgba(232,255,249,.95)}
+</style><script id="grok-theme-boot">try{if(localStorage.getItem('hub_v2_theme')==='glass')localStorage.setItem('hub_v2_theme','neon');}catch(e){}</script><script id="grok-ps-default">window._psFilter='pending';</script><style id="grok-layout-css">
+body.theme-neon{--bg:#07060d;--panel:#110c1c;--line:rgba(192, 132, 252, 0.38);--tx:#faf5ff;--mut:#c4b5dc;--green:#4ade80;--red:#fb7185;--amber:#fbbf24;--grey:#94a3b8;--grok-accent:#c084fc;--grok-line-strong:rgba(216, 180, 254, 0.72)}
+body{max-width:1920px;padding:clamp(8px,1.1vw,20px);margin:0 auto;}
+#grok-brand-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:5px 14px;margin-bottom:6px;}
+#grok-brand-row h1{align-self:start;margin-top:4px;}
+#grok-brand-row #ultra-usage-bar{margin-top:5px;}
+#grok-brand-row #overall-progression-bar{min-width:0;margin:0!important;padding:3px 0!important;border:0!important;background:none!important;box-shadow:none!important;}
+#grok-overall-label{gap:2px 8px!important;margin-bottom:3px!important;}
+#grok-overall-label > span:first-child{font-size:12px!important;color:var(--tx)!important;}
+#grok-overall-label #opb-pct{font-size:14px!important;}
+#grok-overall-track{height:6px!important;}
+#opb-pills[hidden]{display:none!important;}
+#rm-stacked-bars{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;margin:0 0 6px;padding:6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:8px;}
+#rm-stacked-bars > div{min-width:0;}
+#rm-stacked-bars .rm-layer-hdr{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 4px;line-height:1.2;margin-bottom:3px;font-size:11px;overflow-wrap:anywhere;}
+#rm-stacked-bars .rm-layer-hdr .meta{display:none;}
+#rm-stacked-bars .rm-master-track{height:5px;}
+body.theme-glass #rm-stacked-bars .rm-layer-hdr strong,body.theme-glass #rm-stacked-bars [id$="-pct"],body.theme-glass #grok-overall-label #opb-pct{color:var(--tx)!important;}
+@media(max-width:960px){#grok-brand-row{grid-template-columns:1fr auto;}#grok-brand-row #overall-progression-bar{grid-column:1/-1;grid-row:2;}#grok-brand-row #ultra-usage-bar{grid-column:2;grid-row:1;}}
+@media(max-width:620px){#rm-stacked-bars{grid-template-columns:repeat(2,minmax(0,1fr));}}
+#grok-brand-row #ultra-usage-bar{margin-left:auto;text-align:right;font-size:12px;font-weight:700;color:var(--tx)!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
+#page-tabs{flex-wrap:wrap;position:sticky;top:0;z-index:6;background:var(--bg);padding:6px 0;}
+.grok-layout-module{padding:10px;margin:10px 0;border:1px solid var(--line);background:var(--panel);border-radius:12px;min-width:0;}
+.grok-section-label{font-size:16px;display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;line-height:1.35}
+.grok-number{font:800 12px/1.6 ui-monospace,monospace;color:var(--grok-accent,#38bdf8);border:1px solid var(--line);border-radius:5px;padding:0 6px}
+#grid.grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:253.5px;gap:8px;}
+#grid .card{min-width:0;min-height:0;padding:8px;overflow:clip;overflow-wrap:anywhere;line-height:1.25;}
+#grid .name{font-size:14px;}
+#grid .pill{font-size:10px;margin:4px 0;}
+#grid .meta{font-size:11px;margin-bottom:4px;}
+#grid .pending-tasks{overflow:clip;}
+#grid .pending-tasks > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#grid .pending-tasks > div:nth-child(n+2){display:none;}
+#grid .agent-icon-btn{display:inline-flex;flex-direction:column;justify-content:center;gap:1px;min-width:34px;min-height:34px;width:34px;height:34px;padding:0;border-radius:5px;font-size:13px;line-height:1;}
+#grid .agent-icon-btn::after{content:'ON';font-size:8px;font-weight:900;}
+#grid .agent-icon-btn.off::after{content:'OFF';}
+#top-master-bar[hidden]{display:none!important;}
+#page-tabs #all{font-size:12px;padding:6px 9px;}
+#page-tabs #theme-switcher{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+#grid .prog-wrap{margin:3px 0;}
+#grid .card > button{font-size:11px;padding:4px 8px;}
+#grid .active-task{margin:4px 0;padding:4px 8px;}
+#grid .active-task{font-size:clamp(14px,1.15vw,18px);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:clip;}
+.grok-layout-module table{max-width:100%;}
+#top-master-bar,#page-tabs{gap:7px;}
+#tab-master-grok[hidden],#theme-switcher [data-theme="glass"][hidden]{display:none!important;}
+#astra-direct-tasks{scroll-margin-top:80px;}
+#page-2-wrap .card{min-width:0;}
+#grok-page2-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;}
+#grok-page2-grid>div,#grok-page2-grid>section,.grok-p2-column>*{min-width:0;margin:0!important;overflow-wrap:anywhere;}
+.grok-p2-column{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+#grok-page2-grid table{max-width:100%;}
+@media(max-width:700px){#grok-page2-grid{grid-template-columns:minmax(0,1fr);}}
+#grok-tv-wall{display:grid;grid-template-columns:minmax(180px,17%) minmax(180px,17%) minmax(0,1fr);grid-template-areas:"chief triage lanes" "queue queue progress";gap:10px;align-items:start;}
+#grok-tv-work{display:contents;}
+#grok-tv-side{grid-area:chief;}
+#grok-triage{grid-area:triage;}
+#grok-lanes{grid-area:lanes;}
+#grok-queue{grid-area:queue;}
+#grok-tv-ops{grid-area:progress;}
+#grok-triage > .grok-layout-module{margin:0;border:0;background:transparent;border-radius:0;padding:0;}
+#grok-triage > .grok-layout-module + .grok-layout-module{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);}
+#grok-tv-wall .grok-layout-module{margin-top:0;}
+#grok-tv-side,#grok-chief{min-width:0;}
+#grok-queue #game-tasks-wrap{margin:0!important;padding:8px!important;overflow-wrap:anywhere;}
+#grok-queue #game-tasks-wrap h2{font-size:12px!important;margin-bottom:6px!important;}
+#grok-queue #gt-strip{gap:4px;}
+#grok-queue #gt-lane-summary{margin-left:0!important;}
+#grok-queue #game-tasks-list{max-height:none!important;overflow:visible!important;}
+#grok-queue #game-tasks-list tr[hidden]{display:none!important;}
+#grok-queue #game-tasks-list table{table-layout:fixed;font-size:11px;}
+#grok-queue #game-tasks-list td,#grok-queue #game-tasks-list th{padding:3px 4px!important;white-space:normal!important;overflow-wrap:anywhere;}
+#grok-queue #game-tasks-list th:last-child{width:42%;}
+#grok-queue-pager{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;}
+#grok-queue-pager button{font-size:11px;padding:4px 7px;}
+#grok-problems #problems-solutions-wrap{margin:0!important;padding:4px 5px!important;min-width:0;line-height:1.2;}
+#grok-problems #ps-status-strip{gap:2px;margin-bottom:3px;}
+#grok-problems .ps-stat{font-size:10px;padding:1px 3px;}
+#grok-problems .ps-badge{font-size:9px;padding:1px 2px;margin-right:2px;}
+#grok-problems .ps-filters{flex-wrap:wrap;margin-left:0;}
+#grok-problems .ps-fbtn,#grok-ps-pager button{padding:4px 5px;font-size:11px;}
+#grok-problems #ps-table{table-layout:fixed;font-size:11px;overflow-wrap:anywhere;}
+#grok-problems #ps-table th,#grok-problems #ps-table td{padding:3px!important;}
+#grok-problems #ps-table tr[hidden]{display:none!important;}
+#grok-ps-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px;margin-top:6px;font-size:11px;}
+#page-tabs [data-chief-seat][aria-pressed=true]{border-color:#22e5c4!important;outline:1px solid #22e5c4;box-shadow:0 0 9px rgba(34,229,196,.35);}
+#grok-selected-chief{padding:7px 9px;border:1px solid #22e5c4;border-radius:8px;color:var(--tx);font-size:15px;font-weight:800;box-shadow:0 0 12px rgba(34,229,196,.24);}
+#grok-chief[data-chief-seat=grok] #grok-selected-chief,#grok-chief:not([data-chief-seat=grok]) #tab-master-chief{display:none!important;}
+#grok-chief #tab-master-chief{width:100%;max-width:100%;min-width:0;white-space:normal;}
+#grok-chief-asks{border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:8px;min-width:0;}
+#grok-chief-asks h3{margin:0;font-size:12px;}
+#grok-chief #mc-ask-boxes,#astra-direct-tasks #astra-ask-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;}
+#grok-chief .mc-ask-side{display:flex!important;flex-direction:column;gap:3px!important;width:auto!important;min-width:0;}
+#grok-chief .mc-ask-box,#grok-chief .mc-ask-box.filled,#astra-direct-tasks .astra-ask-box,#astra-direct-tasks .astra-ask-num{display:block;border:0!important;border-radius:0!important;background:transparent!important;color:var(--tx)!important;box-shadow:none!important;transform:none!important;padding:0!important;min-width:0!important;min-height:0!important;height:auto!important;line-height:1.25!important;font-size:11px!important;font-weight:600!important;text-align:left!important;overflow-wrap:anywhere;}
+#grok-chief .mc-ask-box:not(.filled){color:var(--mut)!important;}
+#astra-direct-tasks .astra-ask-box{display:flex!important;gap:5px!important;}
+#astra-direct-tasks .astra-ask-num{flex:0 0 20px!important;}
+#astra-direct-tasks .astra-ask-text > span{display:none!important;}
+#astra-direct-tasks .astra-ask-text{min-width:0;}
+#grok-chief #mc-ask-preview{display:none!important;}
+#grok-chief .mc-ask-box,#grok-chief .mc-ask-box.filled,#astra-direct-tasks .astra-ask-text{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.25;}
+#grok-chief .mc-ask-box[data-direct-status=active],#astra-direct-tasks .astra-ask-box[data-direct-status=active] .astra-ask-text{color:#4ade80!important;}
+#grok-chief .mc-ask-box[data-direct-status=next],#astra-direct-tasks .astra-ask-box[data-direct-status=next] .astra-ask-text{color:#fdba74!important;}
+#grok-chief .meta{margin:9px 0 0;}
+#grok-tv-ops{display:block;min-width:0;}
+#grok-tv-ops .grok-layout-module{min-width:0;}
+#grok-tv-ops #overall-progression-bar,#grok-tv-ops #master-roadmap-wrap,#grok-blocks #block-queue-wrap{margin:4px 0!important;padding:8px 10px!important;}
+#grok-tv-ops #rm-milestones{gap:4px;margin-bottom:6px!important;}
+#grok-tv-ops #rm-stacked-bars{gap:4px!important;}
+#grok-tv-ops #opb-pct{font-size:18px!important;}
+#grok-blocks #block-queue{overflow-wrap:anywhere;max-height:17rem;overflow:auto;scrollbar-width:thin;}
+@media(max-width:1050px){#grok-tv-wall{grid-template-columns:minmax(158px,20%) minmax(158px,20%) minmax(0,1fr);}#grid.grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:760px){#grok-tv-wall{grid-template-columns:minmax(0,1fr);grid-template-areas:"chief" "triage" "lanes" "queue" "progress";}}
+
+body{isolation:isolate;}
+#grok-signal-backdrop{position:fixed;left:50%;top:50%;width:108vmin;height:108vmin;transform:translate(-50%,-50%);pointer-events:none;z-index:-1;overflow:visible;}
+#grok-signal-backdrop circle{fill:none;}
+#grok-signal-backdrop .signal-guide{stroke:var(--grok-accent,#67e8f9);stroke-width:.23;opacity:.1;}
+#grok-signal-backdrop .signal-arc{stroke:var(--grok-accent,#67e8f9);stroke-width:1.45;stroke-linecap:round;stroke-dasharray:9.4 90.6;opacity:.07;transition:opacity .35s ease,stroke .35s ease;}
+#grok-signal-backdrop .signal-live{stroke:#5eead4;opacity:.53;filter:drop-shadow(0 0 1.6px #2dd4bf);}
+#grok-signal-backdrop.ring-working .signal-guide{stroke:#4ade80!important;stroke-width:.8;opacity:.51!important;filter:drop-shadow(0 0 2px #22c55e);transition:opacity .35s ease,stroke .35s ease;}
+#grok-signal-backdrop.ring-working .signal-arc.signal-live{stroke:#86efac!important;opacity:.72!important;}
+@supports(background:color-mix(in srgb,black 90%,transparent)){#grid .card,.grok-layout-module{background:color-mix(in srgb,var(--panel) 89%,transparent);}}
+@media(prefers-reduced-motion:reduce){#grok-signal-backdrop .signal-arc,#grok-signal-backdrop.ring-working .signal-guide{transition:none;}}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #c084fc;outline-offset:3px;}
+@media (max-width:900px){#grid.grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (max-width:475px){#grid.grid{grid-template-columns:minmax(0,1fr);}}
+@media (prefers-reduced-motion:reduce){.grok-layout-module *,#page-tabs *{animation-duration:.001s!important;transition-duration:.001s!important;scroll-behavior:auto!important;}}
+</style><style id="grok-neon-recommended">/* Deep-blue Neon preview. Paint only; status behavior and dimensions are unchanged. */
+body.theme-neon{
+  --bg:#070b14;--panel:#0f1624;--line:rgba(96,165,250,.24);
+  --tx:#eff6ff;--mut:#b8c8de;--grok-accent:#80aaff;
+  --grok-line-strong:rgba(96,165,250,.52);
+  background:radial-gradient(ellipse at 51% 12%,#15243e 0%,#090f1c 60%,#070b14 96%);
+  color:var(--tx);
+}
+body.theme-neon #page-tabs{
+  background:rgba(7,11,20,.96);
+  box-shadow:inset 0 -1px 0 rgba(96,165,250,.29);
+}
+body.theme-neon #rm-stacked-bars,
+body.theme-neon .grok-layout-module,
+body.theme-neon #block-queue-wrap,
+body.theme-neon #problems-solutions-wrap,
+body.theme-neon #master-roadmap-wrap,
+body.theme-neon #game-tasks-wrap,
+body.theme-neon #queue-push-feed{
+  background:linear-gradient(150deg,rgba(20,33,58,.87),rgba(9,15,29,.91))!important;
+  border-color:rgba(116,159,255,.25)!important;
+  box-shadow:inset 0 1px 0 rgba(170,205,255,.16),0 3px 14px rgba(0,0,0,.38)!important;
+}
+body.theme-neon #grok-triage>.grok-layout-module{background:transparent!important;box-shadow:none!important;}
+body.theme-neon .grok-number{color:#c4b5fd;background:rgba(139,92,246,.14);border-color:rgba(167,139,250,.37);}
+body.theme-neon #grok-signal-backdrop .signal-guide{stroke:#a78bfa;opacity:.13;}
+body.theme-neon #grok-signal-backdrop .signal-arc{stroke:#6f87b7;opacity:.08;}
+body.theme-neon #grok-signal-backdrop .signal-live{stroke:#5eead4;opacity:.68;filter:drop-shadow(0 0 2px rgba(45,212,191,.75));}
+body.theme-neon #grid .card{background:linear-gradient(150deg,rgba(23,33,55,.86),rgba(10,16,30,.94));box-shadow:inset 0 1px 0 rgba(157,186,255,.16);}
+body.theme-neon #grid .card.green{box-shadow:inset 0 1px 0 rgba(134,239,172,.26),inset 0 0 16px rgba(74,222,128,.10),0 0 16px rgba(74,222,128,.22);}
+body.theme-neon #grid .card.blue{box-shadow:0 0 12px rgba(56,189,248,.25);}
+body.theme-neon #grid .card.red{box-shadow:0 0 12px rgba(248,113,113,.23);}
+body.theme-neon #grid .card.custom-glow:not(.bq-working){animation:none;}
+body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-shadow:inset 0 1px 0 rgba(191,219,254,.32);}
+</style><style id="desk-candidate-fit">/* Fit all interactive controls within the approved 253.5px card. */
+#grid .card .name{line-height:1.16;}
+#grid .card .pill{margin:2px 0;}
+#grid .card .active-task{margin:2px 0;padding:2px 5px;font-size:15px!important;line-height:1.12;}
+#grid .card .prog-wrap{margin:2px 0;}
+#grid .card .prog-head{margin-bottom:1px;}
+#grid .card .spark-wrap{margin:3px 0 2px;padding:2px 4px;gap:3px;}
+#grid .card .spark-wrap svg{height:16px;max-width:64%;}
+#grid .card .meta{margin-bottom:2px;line-height:1.18;}
+#grid .card .lane-link-chip{margin:2px 0;padding:2px 4px;line-height:1.12;}
+#grid .card .pending-tasks{margin:2px 0;padding:2px 4px;}
+#grid .card > button{padding:3px 6px;}
 </style></head><body>
-<h1>Black Label Ai — Agent Desk</h1>
-<div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs">
-  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief Grok — Master Bot (Lane 6, Panel 6)" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Chief Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Master Bot · Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
-  <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
-  <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2 — Subscriptions &amp; Credits</button>
-  <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
-  <button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Master Chief</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></button>
-  <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode (1–8)</button>
-</div>
-<div id="ultra-usage-bar" style="margin:0 0 10px;padding:8px 12px;border-radius:8px;background:rgba(56,189,248,.12);border:1px solid #38bdf8;font-size:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-  <strong>Ultra Shared Weekly Allowance:</strong>
-  <span style="color:#4ade80;font-weight:800">80.7% remaining</span>
-  <span style="color:#cbd5e1">(19.3% used · shared across apps on plan · $0 on-demand)</span>
-  <span style="color:#38bdf8;font-weight:700">Resets Fri Dec 18, 6:07 PM AEDT</span>
-  <span style="margin-left:auto;color:#fde68a;font-weight:700">4-Dot Hierarchy: Astra supervises Dot 1 (Lane 8), Dot 2 (Lane 2), Dot 3 (Lane 4) &amp; Dot 2.3 (Lane 3)</span>
-</div>
-<div id="page-1-wrap">
-<div id="queue-push-feed" style="margin:0 0 10px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,.6);border:1px solid #334155;font-size:11px;line-height:1.4;color:#cbd5e1">
-  <div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center"><strong style="color:#38bdf8">Queue Fill Push Feed</strong><span id="qpf-counts" style="color:#e2e8f0">loading…</span></div>
-  <div id="qpf-latest" style="margin-top:3px;color:#fde68a;font-weight:700"></div>
-  <div id="qpf-top" style="margin-top:2px;color:#94a3b8"></div>
-</div>
+<svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="DOT_CHIEF"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="GROK_AGENT_3"></circle></svg><header id="grok-brand-row"><h1>Black Label AI Agent’s Desk</h1>
 <div id="overall-progression-bar" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#041a14;border:2px solid #22e5c4;box-shadow:0 0 18px rgba(34,229,196,.45)">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px">
-    <span style="font-size:16px;font-weight:800;color:#e8fff9;letter-spacing:.02em">Overall Progression <span class="meta" style="font-weight:600;color:#86efac">(all 4 milestones + 8 lanes · live)</span></span>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px" id="grok-overall-label">
+    <span style="font-size:16px;font-weight:800;color:#e8fff9;letter-spacing:.02em">Overall Progress<span class="meta" style="font-weight:600;color:#86efac" hidden="hidden">(all 4 milestones + 8 lanes · live)</span></span>
     <span id="opb-pct" style="font-size:22px;font-weight:800;color:#22e5c4;text-shadow:0 0 10px rgba(34,229,196,.7)">0.0%</span>
   </div>
-  <div style="height:16px;border-radius:999px;background:#0b1f1a;border:1px solid #22e5c4;overflow:hidden"><div id="opb-fill" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#22e5c4,#4ade80);box-shadow:0 0 14px #22e5c4;transition:width .6s ease"></div></div>
-  <div id="opb-pills" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;font-size:12px;font-weight:700"></div>
+  <div style="height:16px;border-radius:999px;background:#0b1f1a;border:1px solid #22e5c4;overflow:hidden" id="grok-overall-track"><div id="opb-fill" style="height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#22e5c4,#4ade80);box-shadow:0 0 14px #22e5c4;transition:width .6s ease"></div></div>
+  <div id="opb-pills" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:9px;font-size:12px;font-weight:700" hidden="hidden"></div>
 </div>
 
+<div id="ultra-usage-bar">Shared weekly allowance: 80.7%</div>
+</header><div id="rm-stacked-bars" style="display:flex;flex-direction:column;gap:10px" role="region" aria-label="Project progress">
+    <div>
+      <div class="rm-layer-hdr"><span><strong style="color:#38bdf8">1. TV Mode</strong> <span class="meta">(website TV mode)</span></span><span id="rm-bar-tv-pct" style="font-weight:800;color:#38bdf8">0%</span></div>
+      <div class="rm-master-track" style="margin-bottom:0"><div id="rm-bar-tv" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#38bdf8,#818cf8)"></div></div>
+    </div>
+    <div>
+      <div class="rm-layer-hdr"><span><strong style="color:#f87171">2. Gambling Website</strong> <span class="meta">(unfinished · in progress)</span></span><span id="rm-bar-gamble-pct" style="font-weight:800;color:#f87171">0%</span></div>
+      <div class="rm-master-track" style="margin-bottom:0;border-color:#ef4444"><div id="rm-bar-gamble" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#ef4444,#f59e0b)"></div></div>
+    </div>
+    <div>
+      <div class="rm-layer-hdr"><span><strong style="color:#4ade80">3. LOL NBA Card Game</strong> <span class="meta">(started · live task autopilot)</span></span><span id="rm-bar-lol-pct" style="font-weight:800;color:#4ade80">0%</span></div>
+      <div class="rm-master-track" style="margin-bottom:0;border-color:#22c55e"><div id="rm-bar-lol" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#22c55e,#4ade80)"></div></div>
+    </div>
+    <div>
+      <div class="rm-layer-hdr"><span><strong style="color:#fbbf24">4. NBA Street</strong> <span class="meta">(second game · live task autopilot)</span></span><span id="rm-bar-street-pct" style="font-weight:800;color:#fbbf24">0%</span></div>
+      <div class="rm-master-track" style="margin-bottom:0;border-color:#f59e0b"><div id="rm-bar-street" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#f59e0b,#38bdf8)"></div></div>
+    </div>
+  </div>
+<div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs" aria-label="Dashboard views">
+  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief Grok — Master Bot (Lane 6, Panel 6)" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left" data-chief-seat="grok" aria-pressed="false"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Chief Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Master Bot · Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
+  <button type="button" data-chief-seat="astra" aria-pressed="false">Chief of Astra</button><button type="button" data-chief-seat="dot" aria-pressed="true">Chief of Dot</button><button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1</button>
+  <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2</button>
+  <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
+  <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
+<button id="all" class="all">Resume All</button>
+  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button></div>
+  </div>
+<div id="page-1-wrap">
 <div class="bar" style="display:none">
   <label>Bearer token <input id="tok" type="password" autocomplete="off" placeholder="paste worker token (kept in this tab only)"></label>
   <button id="save">Use token</button><button id="forget">Forget</button>
   <span id="auth" class="meta"></span>
 </div>
-<div class="bar" id="top-master-bar">
+<div class="bar" id="top-master-bar" aria-label="Live agent controls" hidden="hidden">
   <button id="lock" class="lock" style="display:none">Overnight Mode: …</button>
-  <button id="all" class="all">Resume All</button>
   <div id="top-sleep-toggles" class="top-ctl-group" aria-label="Sleep/Wake Lane Toggles 1 to 8"></div>
-  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')">Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button></div>
   </div>
-<div id="grid" class="grid"></div>
-<div id="problems-solutions-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #38bdf8;border-radius:10px;">
-  <h2 style="margin:0 0 10px;font-size:16px;color:#38bdf8;">Problems &amp; Solutions <span class="meta" style="font-weight:400">(RULE: Pending &amp; in-progress rows stay RED with a proposed next step; BLUE is ONLY for verified resolutions — never in-progress work)</span></h2>
+<div id="msg"></div>
+
+<div id="grok-tv-wall"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="grok-selected-chief" aria-live="polite">Chief of Dot</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Chief of Grok</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
+  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Master Bot Direct Tasks</h3><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue and Problems &amp; Solutions"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
+  <div id="bq-overflow" class="bq-overflow" role="alert"></div>
+  <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
+  <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
+</div>
+</section><section id="grok-problems" class="grok-layout-module" aria-labelledby="grok-problems-title"><h2 id="grok-problems-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">08</span>Problems &amp; Solutions</h2><div id="problems-solutions-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #38bdf8;border-radius:10px;">
+  <h2 style="margin:0 0 10px;font-size:16px;color:#38bdf8;" hidden="hidden">Problems &amp; Solutions <span class="meta" style="font-weight:400">(RULE: Pending &amp; in-progress rows stay RED with a proposed next step; BLUE is ONLY for verified resolutions — never in-progress work)</span></h2>
   <div class="ps-strip" id="ps-status-strip">
     <span class="ps-stat tot">Total: <span id="ps-cnt-total">0</span></span>
     <span class="ps-stat pen">Pending: <span id="ps-cnt-pending">0</span></span>
     <span class="ps-stat res">Resolved: <span id="ps-cnt-resolved">0</span></span>
-    <div class="ps-filters" role="group" aria-label="Filter Problems & Solutions">
-      <button type="button" class="ps-fbtn active" data-ps-filter="all">All</button>
-      <button type="button" class="ps-fbtn" data-ps-filter="pending">Pending only</button>
+    <div class="ps-filters" role="group" aria-label="Filter Problems &amp; Solutions">
+      <button type="button" class="ps-fbtn" data-ps-filter="all">All</button>
+      <button type="button" class="ps-fbtn active" data-ps-filter="pending">Pending only</button>
       <button type="button" class="ps-fbtn" data-ps-filter="resolved">Resolved only</button>
     </div>
   </div>
@@ -207,23 +395,9 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
       <tbody id="problems-solutions"><tr><td colspan="2">Loading…</td></tr></tbody>
     </table>
   </div>
-</div>
-<div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
-  <div id="bq-overflow" class="bq-overflow" role="alert"></div>
-  <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
-  <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
-</div>
-<div id="game-tasks-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #22c55e;border-radius:10px;">
-  <h2 style="margin:0 0 10px;font-size:16px;color:#4ade80;">LOL NBA (Basketball Cart) &amp; NBA Street — Live Game Task Queue <span id="gt-total-badge" class="cap-badge" style="border-color:#22c55e;color:#4ade80">0 tasks</span></h2>
-  <div class="ps-strip" id="gt-strip">
-    <span class="ps-stat pen">Pending (Red): <span id="gt-cnt-pen">0</span></span>
-    <span class="ps-stat res" style="color:#4ade80;border-color:#22c55e">In-Flight (Green): <span id="gt-cnt-run">0</span></span>
-    <span class="ps-stat tot" style="color:#38bdf8;border-color:#38bdf8">Resolved (Blue): <span id="gt-cnt-done">0</span></span>
-    <span id="gt-lane-summary" class="meta" style="margin-left:auto"></span>
-  </div>
-  <div id="game-tasks-list" style="max-height:360px;overflow-y:auto;font-size:12px">Loading game tasks…</div>
-</div>
-<div id="master-roadmap-wrap">
+<div id="grok-ps-pager" aria-label="Problems &amp; Solutions pages"><button id="grok-ps-prev" type="button" disabled>Previous</button><span id="grok-ps-count" aria-live="polite">Loading…</span><button id="grok-ps-next" type="button" disabled>Next</button></div></div>
+</section></aside><div id="grok-tv-work"><section id="grok-lanes" class="grok-layout-module" aria-labelledby="grok-lanes-title"><h2 id="grok-lanes-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">01</span>Agent lanes</h2><div id="grid" class="grid"></div>
+</section><section id="grok-tv-ops" aria-label="Progress and milestones"><section id="grok-progress" class="grok-layout-module" aria-labelledby="grok-progress-title"><h2 id="grok-progress-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">05</span>Progress and milestones</h2><div id="master-roadmap-wrap">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
     <h2 style="margin:0;font-size:16px;color:#38bdf8;">Master Project Progression Bar <span class="meta" style="font-weight:400">(2-Layer Autopilot — Website · Milestones · TV Mode · LOL NBA · NBA Street · Meshy · Block Queue · Lane Ops)</span></h2>
     <span id="rm-autopilot-badge" class="cap-badge" style="border-color:#22c55e;color:#4ade80">AUTOPILOT LIVE</span>
@@ -234,38 +408,21 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   </div>
   <div class="rm-daily-track"><div id="rm-daily-fill" class="rm-daily-fill" style="width:0%"></div></div>
   <div id="rm-milestones" class="rm-milestones" style="margin-bottom:14px"></div>
-  <div id="rm-stacked-bars" style="display:flex;flex-direction:column;gap:10px">
-    <div>
-      <div class="rm-layer-hdr"><span><strong style="color:#38bdf8">1. TV Mode</strong> <span class="meta">(website TV mode)</span></span><span id="rm-bar-tv-pct" style="font-weight:800;color:#38bdf8">0%</span></div>
-      <div class="rm-master-track" style="margin-bottom:0"><div id="rm-bar-tv" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#38bdf8,#818cf8)"></div></div>
-    </div>
-    <div>
-      <div class="rm-layer-hdr"><span><strong style="color:#f87171">2. Gambling Website</strong> <span class="meta">(unfinished · in progress)</span></span><span id="rm-bar-gamble-pct" style="font-weight:800;color:#f87171">0%</span></div>
-      <div class="rm-master-track" style="margin-bottom:0;border-color:#ef4444"><div id="rm-bar-gamble" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#ef4444,#f59e0b)"></div></div>
-    </div>
-    <div>
-      <div class="rm-layer-hdr"><span><strong style="color:#4ade80">3. LOL NBA (Card Game)</strong> <span class="meta">(started · live task autopilot)</span></span><span id="rm-bar-lol-pct" style="font-weight:800;color:#4ade80">0%</span></div>
-      <div class="rm-master-track" style="margin-bottom:0;border-color:#22c55e"><div id="rm-bar-lol" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#22c55e,#4ade80)"></div></div>
-    </div>
-    <div>
-      <div class="rm-layer-hdr"><span><strong style="color:#fbbf24">4. NBA Street</strong> <span class="meta">(second game · live task autopilot)</span></span><span id="rm-bar-street-pct" style="font-weight:800;color:#fbbf24">0%</span></div>
-      <div class="rm-master-track" style="margin-bottom:0;border-color:#f59e0b"><div id="rm-bar-street" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#f59e0b,#38bdf8)"></div></div>
-    </div>
   </div>
-</div>
-<div id="msg"></div>
-
-</div>
-<div id="page-2-wrap" style="display:none">
-  <div id="p2-milestone-spec-lock" style="background:rgba(127,29,29,.22);border:1.5px solid #ef4444;border-radius:12px;padding:14px 16px;margin-bottom:16px">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
-      <span style="font-size:15px;font-weight:800;color:#fca5a5">Milestone Spec Lock</span>
-      <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(239,68,68,.22);border:1px solid #ef4444;color:#fecaca">PENDING · NOT DONE</span>
-    </div>
-    <div style="font-size:13px;color:#fee2e2;line-height:1.45">Milestone Spec Lock: Milestone values need correction to Tiffany's specifications — TV Mode and any other Daily Milestone Strip values must be set to her exact intended numbers; confirm values with Tiffany before writing.</div>
+</section></section></div><section id="grok-queue" class="grok-layout-module" aria-labelledby="grok-queue-title"><h2 id="grok-queue-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">03</span>Task Queue for Agents</h2><div id="game-tasks-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #22c55e;border-radius:10px;">
+  <h2 style="margin:0 0 10px;font-size:16px;color:#4ade80;">LOL NBA (Basketball Cart) &amp; NBA Street — Live Game Task Queue <span id="gt-total-badge" class="cap-badge" style="border-color:#22c55e;color:#4ade80">0 tasks</span></h2>
+  <div class="ps-strip" id="gt-strip">
+    <span class="ps-stat pen">Pending (Red): <span id="gt-cnt-pen">0</span></span>
+    <span class="ps-stat res" style="color:#4ade80;border-color:#22c55e">In-Flight (Green): <span id="gt-cnt-run">0</span></span>
+    <span class="ps-stat tot" style="color:#38bdf8;border-color:#38bdf8">Resolved (Blue): <span id="gt-cnt-done">0</span></span>
+    <span id="gt-lane-summary" class="meta" style="margin-left:auto"></span>
   </div>
-  <div class="card" id="subscriptions-page2">
-    <h2 style="margin:0 0 8px 0;font-size:1.1rem">Page 2 — Subscriptions &amp; Monthly Credits</h2>
+  <div id="game-tasks-list" style="max-height:360px;overflow-y:auto;font-size:12px">Loading game tasks…</div>
+<div id="grok-queue-pager" aria-label="Agent task queue pages"><button type="button" id="grok-queue-prev">Previous</button><span id="grok-queue-count" aria-live="polite">0 tasks</span><button type="button" id="grok-queue-next">Next</button></div></div>
+</section></div></div>
+<div id="page-2-wrap" style="display:none" class="grok-audit">
+  <div id="grok-page2-grid"><div id="grok-p2-left" class="grok-p2-column"><div class="card" id="subscriptions-page2">
+    <h2 style="margin:0 0 8px 0;font-size:1.1rem">Subscriptions and Monthly Credits</h2>
     <p style="margin:0 0 12px 0;font-size:0.85rem;color:#94a3b8">Updated 12 Dec 2026 (AEDT). Unknown balances or reset dates are marked <strong>Unverified</strong> — never guessed.</p>
     <div style="overflow-x:auto">
       <table style="width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left">
@@ -318,8 +475,28 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
       </table>
     </div>
   </div>
-    <div class="card" id="connectors-apis-page2" style="margin-top:16px">
-    <h2 style="margin:0 0 8px 0;font-size:1.05rem;color:#38bdf8">Connectors &amp; APIs <span class="meta" style="font-weight:400">(relocated to Page 2 — removed from Page 1)</span></h2>
+    <div id="p2-milestone-spec-lock" style="background:rgba(127,29,29,.22);border:1.5px solid #ef4444;border-radius:12px;padding:14px 16px;margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
+      <span style="font-size:15px;font-weight:800;color:#fca5a5">Milestone Spec Lock</span>
+      <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(239,68,68,.22);border:1px solid #ef4444;color:#fecaca">PENDING · NOT DONE</span>
+    </div>
+    <div style="font-size:13px;color:#fee2e2;line-height:1.45">Milestone Spec Lock: Milestone values need correction to Tiffany's specifications — TV Mode and any other Daily Milestone Strip values must be set to her exact intended numbers; confirm values with Tiffany before writing.</div>
+  </div>
+  </div><div id="grok-p2-right" class="grok-p2-column"><div id="astra-direct-tasks" style="background:#041a14;border:2px solid #22c55e;border-radius:12px;padding:16px;margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:20px;color:#bbf7d0">Chief of Staff Requests <span id="astra-ask-count" class="meta" style="font-weight:600;color:#86efac">(0 / 20 logged)</span></h2>
+        <div style="font-size:12px;color:#86efac;font-weight:600">Requests you logged for the Chief of Staff.</div>
+      </div>
+      <button id="astra-jump-lane1" type="button" onclick="focusLane('DOT_CHIEF')" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:700;font-size:12px">Jump to Lane 1 Live Card</button>
+    </div>
+    <div id="astra-ask-grid" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <div id="astra-ask-left" class="astra-ask-col" style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px"></div>
+      <div id="astra-ask-right" class="astra-ask-col" style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+<div class="card" id="connectors-apis-page2" style="margin-top:16px">
+    <h2 style="margin:0 0 8px 0;font-size:1.05rem;color:#38bdf8">Connectors &amp; APIs <span class="meta" style="font-weight:400" hidden="hidden">(relocated to Page 2 — removed from Page 1)</span></h2>
     <div style="overflow-x:auto">
       <table class="ck-table" style="width:100%;border-collapse:collapse;font-size:0.9rem;text-align:left">
         <thead>
@@ -340,11 +517,16 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
       </table>
     </div>
   </div>
-  <div class="card" id="clock-history-page2" style="margin-top:16px">
-    <h2 style="margin:0 0 8px 0;font-size:1.05rem;color:#4ade80">Clock History &amp; Session Usage <span class="meta" style="font-weight:400">(moved from Page 1 — live, refreshes every 2s)</span></h2>
+  </div><div class="card" id="clock-history-page2" style="margin-top:16px">
+    <h2 style="margin:0 0 8px 0;font-size:1.05rem;color:#4ade80">Clock History &amp; Session Usage <span class="meta" style="font-weight:400" hidden="hidden">(moved from Page 1 — live, refreshes every 2s)</span></h2>
     <div style="overflow-x:auto"><table class="ck-table"><thead><tr><th>Agent</th><th>Lane</th><th>Action</th><th>Timestamp</th><th>Session Usage %</th></tr></thead><tbody id="clock-feed"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
   </div>
+<section id="grok-delivery" class="grok-layout-module" aria-labelledby="grok-delivery-title"><h2 id="grok-delivery-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">07</span>Queue Delivery</h2><div id="queue-push-feed" style="margin:0 0 10px;padding:6px 10px;border-radius:8px;background:rgba(15,23,42,.6);border:1px solid #334155;font-size:11px;line-height:1.4;color:#cbd5e1">
+  <div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center"><strong style="color:#38bdf8">Queue Fill Push Feed</strong><span id="qpf-counts" style="color:#e2e8f0">loading…</span></div>
+  <div id="qpf-latest" style="margin-top:3px;color:#fde68a;font-weight:700"></div>
+  <div id="qpf-top" style="margin-top:2px;color:#94a3b8"></div>
 </div>
+</section></div></div>
 <div id="page-3-wrap" style="display:none" lang="en">
   <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px">
     <h2 style="margin:0 0 6px;font-size:17px">Sleep Mode — Lane Toggles (1–8)</h2>
@@ -353,20 +535,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   </div>
 </div>
 <div id="page-astra-wrap" style="display:none" lang="en">
-  <div id="astra-direct-tasks" style="background:#041a14;border:2px solid #22c55e;border-radius:12px;padding:16px;margin-bottom:14px">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
-      <div>
-        <h2 style="margin:0 0 4px;font-size:20px;color:#bbf7d0">Your Direct Tasks <span id="astra-ask-count" class="meta" style="font-weight:600;color:#86efac">(0 / 20 logged)</span></h2>
-        <div style="font-size:12px;color:#86efac;font-weight:600">Astra / Chief Dot direct asks only — separate from Master Chief</div>
-      </div>
-      <button id="astra-jump-lane1" type="button" onclick="focusLane('DOT_CHIEF')" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:700;font-size:12px">Jump to Lane 1 Live Card</button>
-    </div>
-    <div id="astra-ask-grid" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
-      <div id="astra-ask-left" class="astra-ask-col" style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px"></div>
-      <div id="astra-ask-right" class="astra-ask-col" style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px"></div>
-    </div>
   </div>
-</div>
 <script>
 function showPage(n){
   var p1=document.getElementById('page-1-wrap'), p2=document.getElementById('page-2-wrap'), p3=document.getElementById('page-3-wrap');
@@ -923,4 +1092,143 @@ window.updateOverallBar=function(steps,agMap){
   build();window.loadAstraAsks();setInterval(window.loadAstraAsks,5000);
 })();
 </script>
-</body></html>
+<script id="grok-signal-status">
+(() => {
+  const grid=document.getElementById('grid');
+  const arcs=[...document.querySelectorAll('#grok-signal-backdrop [data-lane]')];
+  function update() {
+    let working=false;
+    for(const arc of arcs) {
+      const card=grid.querySelector('.card[data-agent="'+arc.dataset.lane+'"]');
+      const hb=card?.querySelector('.hb-age');
+      const reported=hb?.dataset.base;
+      const at=Number(hb?.dataset.at);
+      const age=Number(reported)+(Date.now()-at)/1000;
+      const fresh=reported!=null&&reported!==''&&Number.isFinite(age)&&age>=0&&age<=60;
+      const on=fresh&&card.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON');
+      const hasTask=!!card?.querySelector('.active-task')?.textContent.trim();
+      arc.classList.toggle('signal-live',!!on);
+      working=working||!!(on&&hasTask);
+    }
+    document.getElementById('grok-signal-backdrop').classList.toggle('ring-working',working);
+  }
+  new MutationObserver(update).observe(grid,{childList:true});
+  setInterval(update,1000);
+  update();
+})();
+</script><script id="grok-direct-lines"> 
+(() => {
+  const list=document.getElementById('mc-ask-boxes');
+  const chief=document.getElementById('tab-master-chief');
+  function labelChief() {
+    if(chief.title.startsWith('Master Chief')) chief.title=chief.title.replace('Master Chief','Chief of Grok');
+  }
+  new MutationObserver(labelChief).observe(chief,{attributes:true,attributeFilter:['title']});
+  labelChief();
+  const panel=document.getElementById('grok-chief');
+  const selected=document.getElementById('grok-selected-chief');
+  const seats=[...document.querySelectorAll('#page-tabs [data-chief-seat]')];
+  const names={dot:'Chief of Dot',astra:'Chief of Astra',grok:'Chief of Grok'};
+  function choose(seat) {
+    panel.dataset.chiefSeat=seat;
+    selected.textContent=names[seat];
+    document.getElementById('grok-chief-handoff').textContent=names[seat]+' selected in preview. No request sent.';
+    for(const btn of seats)btn.setAttribute('aria-pressed',String(btn.dataset.chiefSeat===seat));
+  }
+  for(const btn of seats)btn.addEventListener('click',event=>{
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    choose(btn.dataset.chiefSeat);
+    showPage(1);
+  },true);
+  choose('dot');
+  window.showAstraTasks=function(){showPage(2);document.getElementById('astra-direct-tasks').scrollIntoView({block:'start'});};
+  if(location.hash==='#astra')window.showAstraTasks();
+  const astra=document.getElementById('astra-ask-grid');
+  const norm=s=>(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+  function status(agent, rows) {
+    const card=document.querySelector('#grid .card[data-agent="'+agent+'"]');
+    const working=card?.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON');
+    const active=working?norm(card.querySelector('.active-task')?.textContent):'';
+    const next=norm(card?.querySelector('.pending-tasks > div')?.textContent.replace(/^Pending: /,''));
+    let markedActive=false, markedNext=false;
+    for(const [row, value] of rows){
+      const key=norm(value);
+      const state=key&&key===active&&!markedActive?'active':key&&key===next&&key!==active&&!markedNext?'next':'';
+      if(state==='active')markedActive=true;
+      if(state==='next')markedNext=true;
+      if(row.dataset.directStatus!==state)row.dataset.directStatus=state;
+      if(state)row.setAttribute('aria-label',(state==='active'?'Working: ':'Next: ')+value);
+      else row.removeAttribute('aria-label');
+    }
+  }
+  function show() {
+    const mc=[];
+    for(const row of list.querySelectorAll('.mc-ask-box')) {
+      const n=row.dataset.slot;
+      const value=row.classList.contains('filled') ? row.title.replace(/^#\d+ · /,'').replace(/ \([^()]* Melbourne\)$/,'') : '';
+      const text=n+'. '+(value||'—');
+      if(row.textContent!==text)row.textContent=text;
+      mc.push([row,value]);
+    }
+    status('MASTER_GROK',mc);
+    status('DOT_CHIEF',[...astra.querySelectorAll('.astra-ask-box')].map(row=>{
+      const label=row.querySelector('.astra-ask-text');
+      const text=label?.firstChild?.nodeType===3?label.firstChild.textContent:'';
+      return [row,text];
+    }));
+  }
+  new MutationObserver(show).observe(list,{subtree:true,childList:true,attributes:true,attributeFilter:['class','title']});
+  new MutationObserver(show).observe(astra,{subtree:true,childList:true});
+  new MutationObserver(show).observe(document.getElementById('grid'),{childList:true});
+  show();
+})();
+</script><script id="grok-queue-pages">
+(() => {
+  const list=document.getElementById('game-tasks-list');
+  const prev=document.getElementById('grok-queue-prev');
+  const next=document.getElementById('grok-queue-next');
+  const count=document.getElementById('grok-queue-count');
+  let page=0;
+  function show(){
+    const rows=[...list.querySelectorAll('tbody tr')];
+    page=Math.max(0,Math.min(page,Math.ceil(rows.length/4)-1));
+    const start=page*4;
+    rows.forEach((row,i)=>{row.hidden=i<start||i>=start+4});
+    prev.disabled=page===0;
+    next.disabled=start+4>=rows.length;
+    const label=rows.length?(start+1)+'–'+Math.min(start+4,rows.length)+' of '+rows.length:'0 tasks';
+    if(count.textContent!==label)count.textContent=label;
+  }
+  prev.addEventListener('click',()=>{if(!prev.disabled){page--;show();}});
+  next.addEventListener('click',()=>{if(!next.disabled){page++;show();}});
+  new MutationObserver(show).observe(list,{childList:true});
+  show();
+})();
+</script><script id="grok-ps-pages">
+(() => {
+  const list = document.getElementById('problems-solutions');
+  const previous = document.getElementById('grok-ps-prev');
+  const next = document.getElementById('grok-ps-next');
+  const count = document.getElementById('grok-ps-count');
+  const filters = document.querySelectorAll('#problems-solutions-wrap [data-ps-filter]');
+  let page = 0;
+  let filter = window._psFilter;
+  function update() {
+    if (filter !== window._psFilter) { filter = window._psFilter; page = 0; }
+    filters.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.psFilter === filter)));
+    const rows = [...list.querySelectorAll('tr.ps-row-pending,tr.ps-row-resolved')];
+    page = Math.min(page, Math.max(0, Math.ceil(rows.length/3)-1));
+    const start = page * 3;
+    rows.forEach((row, i) => { row.hidden = i < start || i >= start + 3; });
+    previous.disabled = page === 0;
+    next.disabled = start + 3 >= rows.length;
+    const label = rows.length ? (start + 1) + '–' + Math.min(start + 3, rows.length) + ' of ' + rows.length : '0 items';
+    if (count.textContent !== label) count.textContent = label;
+  }
+  previous.addEventListener('click', () => { if(page > 0) page--; update(); });
+  next.addEventListener('click', () => { if(!next.disabled) page++; update(); });
+  new MutationObserver(update).observe(list,{childList:true});
+  update();
+})();
+</script></body></html>

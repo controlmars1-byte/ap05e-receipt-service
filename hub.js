@@ -1,4 +1,5 @@
 const hooks = require('./hooks');
+const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
 'use strict';
 // Black Label AI Hub V2 — Postgres-backed task hub.
 // All mutations write hub_events AND materialized state (hub_tasks / hub_leaderboard / hub_cooldowns /
@@ -76,7 +77,7 @@ async function init(databaseUrl) {
 async function migrate() {
   const sql = fs.readFileSync(path.join(__dirname, 'sql', 'hub_v2_schema.sql'), 'utf8');
   const c = await pool.connect();
-  try { await c.query('SELECT pg_advisory_lock(hashtext($1))', ['hub_v2_migrate']); await c.query(sql); }
+  try { await c.query('SELECT pg_advisory_lock(hashtext($1))', ['hub_v2_migrate']); await c.query(sql); await agentQueues.migrate(c); }
   finally { await c.query('SELECT pg_advisory_unlock(hashtext($1))', ['hub_v2_migrate']).catch(() => {}); c.release(); }
 }
 async function close() { if (pool) await pool.end(); pool = null; }
@@ -773,6 +774,10 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         if (!need(res)) return true;
         return send(res, 200, { ok: true, events: await recentClockEvents(50) }, CORS), true;
       }
+      if (req.method === 'GET' && p === '/hub/agent-queues') {
+        if (!need(res)) return true;
+        return send(res, 200, await agentQueues.overview(pool), CORS), true;
+      }
       if (req.method === 'GET' && p === '/hub/cos-asks') {
         if (!need(res)) return true;
         return send(res, 200, Object.assign({ ok: true }, await listCosAsks()), CORS), true;
@@ -819,6 +824,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         return send(res, 200, Object.assign({ ok: true, agent }, await importReports(agent, imp)), CORS), true;
       }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
+      if (p.startsWith('/hub/agent-queues/')) { const aq = await agentQueues.handlePost(pool, p, agent, b); return send(res, aq.status, aq.body, CORS), true; }
       const CTL = { '/hub/roles/toggle': 'toggle', '/hub/roles/pause': 'pause', '/hub/roles/resume': 'resume', '/hub/roles/overnight': 'overnight', '/hub/roles/resume-all': 'resume_all' };
       if (p === '/hub/block-queue/push') {
         const stNow = await state(WORKERS);

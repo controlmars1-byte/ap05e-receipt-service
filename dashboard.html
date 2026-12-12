@@ -71,13 +71,18 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 </div>
 <div id="grid" class="grid"></div>
 <div id="clock-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--green);border-radius:10px;">
-  <h2 style="margin:0 0 8px;font-size:16px;color:var(--green);">Real-Time Clock &amp; Usage Dashboard <span class="meta" style="font-weight:400">(live, refreshes every 5s)</span></h2>
+  <h2 style="margin:0 0 8px;font-size:16px;color:var(--green);">Real-Time Clock &amp; Usage Dashboard <span class="meta" style="font-weight:400">(live, refreshes every 2s)</span> <span id="clock-bq-sync" class="cap-badge" style="border-color:var(--green);color:#4ade80">Block Queue: 0 active</span></h2>
+  <div id="clock-bq-live" style="font-size:12px;color:#cbd5e1;margin:0 0 8px"></div>
   <div style="overflow-x:auto"><table class="ck-table"><thead><tr><th>Agent</th><th>Lane</th><th>Action</th><th>Timestamp</th><th>Session Usage %</th></tr></thead><tbody id="clock-feed"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
 </div>
 <div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
   <div id="bq-overflow" class="bq-overflow" role="alert"></div>
-  <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Available Pickup Work Items)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
+  <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Blockers Only)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
+</div>
+<div id="problems-solutions-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #38bdf8;border-radius:10px;">
+  <h2 style="margin:0 0 8px;font-size:16px;color:#38bdf8;">Problems &amp; Solutions Log <span class="meta" style="font-weight:400">(dedicated panel — separate from Block Queue)</span></h2>
+  <div id="problems-solutions" style="font-size:13px;color:var(--tx);">Loading…</div>
 </div>
 <div id="msg"></div>
 
@@ -276,17 +281,48 @@ function render(){
   if(cap){cap.textContent=qc+' / '+qm;cap.className='cap-badge'+(qc>=qm?' full':'')}
   if(ov){if(S.block_queue_overflow){ov.style.display='block';ov.textContent='BLOCK QUEUE OVERFLOW — ALERT TIFFANY ('+qc+' / '+qm+')'}else{ov.style.display='none';ov.textContent=''}}
   var bq=$('block-queue');
+  var allBlks=(S.tasks||[]).filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0)});
+  var activeBlks=allBlks.filter(function(t){return t.status!=='done'&&t.status!=='completed'&&t.status!=='resolved'});
+  var solvedBlks=allBlks.filter(function(t){return t.status==='done'||t.status==='completed'||t.status==='resolved'});
+  var cbq=$('clock-bq-sync'), cbql=$('clock-bq-live');
+  if(cbq){
+    cbq.textContent='Block Queue: '+activeBlks.length+' active';
+    cbq.style.borderColor=activeBlks.length?'#f59e0b':'#22c55e';
+    cbq.style.color=activeBlks.length?'#fcd34d':'#4ade80';
+  }
+  if(cbql){
+    if(activeBlks.length){
+      cbql.innerHTML='<strong>Live Block Queue Activity:</strong> '+activeBlks.slice(0,4).map(function(t){return '#'+t.task_id+(t.claimed_by?' ('+(NAMES[t.claimed_by]||t.claimed_by)+')':' (unclaimed)');}).join(' · ');
+    }else{
+      cbql.textContent='Live Block Queue Activity: Queue clear (0 active blockers).';
+    }
+  }
   if(bq){
-    var blks=(S.tasks||[]).filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0)});
     bq.textContent='';
-    if(!blks.length){bq.textContent='No blocked items in queue.';}
-    else{blks.forEach(function(t){
+    if(!activeBlks.length){bq.textContent='No active blocked items in queue.';}
+    else{activeBlks.forEach(function(t){
       var row=document.createElement('div');
       row.style.cssText='padding:8px 10px;margin:6px 0;background:#0b0e14;border:1px solid #334155;border-radius:8px;';
       var claimTag=t.claimed_by?' <span style="color:#38bdf8;">(picked up by '+(NAMES[t.claimed_by]||t.claimed_by)+')</span>':'';
       row.innerHTML='<span style="display:inline-flex;align-items:center;gap:0;"><span class="bq-flash-icon" title="Waiting in Block Queue">!</span><strong style="color:#fcd34d;">#'+t.task_id+'</strong></span> <span style="color:#94a3b8;">['+(t.status||'open').toUpperCase()+']</span>'+claimTag+' — '+(t.title||'');
       bq.appendChild(row);
     });}
+  }
+  var ps=$('problems-solutions');
+  if(ps){
+    ps.textContent='';
+    var items=[
+      {p:'Reaper GLB raw export exceeded threshold (74 MB / 3M+ tris)',s:'Auto-escalated to Grok 4.7 Build -> kept local decimation LOD0 (342 KB / 5,200 tris) + phone LOD1 (113 KB / 1,450 tris), 0 extra Meshy credits.'},
+      {p:'Overnight Mode locked manual clock-on with 409 error',s:'Patched hub.js setAgentPaused with forceOverride so Manual Clock-On Always Wins + added 2-Agent Approval Code Guard.'},
+      {p:'60s heartbeat persistence window dropped 20s pings',s:'Lowered HEARTBEAT_WINDOW_SECONDS to 15s and batched heartbeat writes into 1 UNNEST DB call per tick.'}
+    ];
+    solvedBlks.forEach(function(t){items.unshift({p:'#'+t.task_id+' — '+(t.title||'Blocked item'),s:t.note||'Resolved by '+(NAMES[t.claimed_by]||t.claimed_by||'desk')});});
+    items.forEach(function(it){
+      var r=document.createElement('div');
+      r.style.cssText='padding:8px 10px;margin:6px 0;background:#0b0e14;border:1px solid #1e3a5f;border-radius:8px;';
+      r.innerHTML='<div><strong style="color:#fca5a5">Problem:</strong> '+it.p+'</div><div style="margin-top:3px"><strong style="color:#4ade80">Solution:</strong> '+it.s+'</div>';
+      ps.appendChild(r);
+    });
   }
 }
 async function act(path,body){

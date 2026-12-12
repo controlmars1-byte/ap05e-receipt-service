@@ -391,7 +391,7 @@ async function importReports(agent, body) {
 // Persisted in the EXISTING hub_role_controls table (no schema change): one row per controlled agent
 // (role_key 'agent_run:<AGENT>', mode 'active'|'paused') and one row 'overnight_mode' (mode 'on'|'off').
 // Pausing never touches heartbeats/processes: it only (a) rejects new /hub/claim calls and (b) turns the dashboard status grey.
-const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_THREE', 'GEMINI', 'MASTER_GROK']);
+const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_THREE', 'GEMINI', 'MASTER_GROK', 'GROK_BUILD', 'GROK_AGENT_3']); // + Grok 4.7 Build, Grok Agent 3 (12 Dec)
 const AGENT_KEY_PREFIX = 'agent_run:';
 const OVERNIGHT_KEY = 'overnight_mode';
 const isReservedRoleKey = k => k === OVERNIGHT_KEY || k.startsWith(AGENT_KEY_PREFIX);

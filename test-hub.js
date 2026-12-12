@@ -279,6 +279,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
 
   // ===== Run/Pause toggles, Overnight Mode lock, Resume All =====
   const FIVE = ['DOT_CHIEF', 'DOT_TWO', 'DOT_THREE', 'GEMINI', 'MASTER_GROK'];
+  const CTRL = FIVE.concat(['GROK_BUILD', 'GROK_AGENT_3']);
   const agentOf = (j, a) => j.hub.agents.find(x => x.agent === a);
   const beatAll = async () => { hub._hbMemo.clear(); for (const a of FIVE) { await q('DELETE FROM hub_heartbeats WHERE agent=$1', [a]); assert.strictEqual((await call('POST', '/hub/heartbeat', a, {}))[0], 200); } };
 
@@ -290,7 +291,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     assert.strictEqual(agentOf(j, 'ASTRA').controllable, false);
     assert.ok(!j.hub.roles.some(r => r.role_key === 'overnight_mode' || r.role_key.startsWith('agent_run:')), 'control rows hidden from legacy roles list');
     [c, j] = await call('GET', '/hub/roles'); assert.strictEqual(c, 200); assert.strictEqual(j.overnight_mode, false);
-    assert.deepStrictEqual(j.control_agents, FIVE); assert.strictEqual(j.controls.length, 5);
+    assert.deepStrictEqual(j.control_agents, CTRL); assert.strictEqual(j.controls.length, 7);
     for (const a of FIVE) assert.deepStrictEqual([j.agents[a].run_state, j.agents[a].color, j.agents[a].can_claim_tasks], ['active', 'green', true]);
   });
 

@@ -686,7 +686,20 @@ function showLockedState(summary){
   S={controls:{agents:{}},tasks:[],agents:[],counts:summary?.counts||{}};
   $('grid').dataset.hubReadAt='';
   render();
-  $('grid').textContent=summary?.db?.connected===false?'Hub unavailable.':'Hub details locked. Use the owner task key to view.';
+  const grid=$('grid');
+  for(var n=1;n<=ORDER.length;n++){
+    var panel=document.createElement('div');
+    panel.className='card grey locked-lane';
+    panel.setAttribute('aria-label','Panel '+n+' locked');
+    var label=document.createElement('div');
+    label.className='name';
+    label.textContent='Panel '+n;
+    var status=document.createElement('div');
+    status.className='meta';
+    status.textContent=summary?.db?.connected===false?'Hub unavailable':'Locked — owner access required';
+    panel.append(label,status);
+    grid.appendChild(panel);
+  }
   ['mc-tab-activity','cg-tab-activity'].forEach(function(id){
     var el=$(id);if(el)el.textContent='';
   });

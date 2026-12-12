@@ -120,7 +120,7 @@ async function claim(agent, taskId) {
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['hub_claim:' + agent]); // serialize this agent's claims (cap race-free)
     if (CONTROL_AGENTS.includes(agent)) { // Run/Pause control: a paused agent may not take new tasks (heartbeats and finishing own claims stay allowed)
       const { rows: [pr] } = await c.query('SELECT mode FROM hub_role_controls WHERE role_key = $1', [AGENT_KEY_PREFIX + agent]);
-      if (pr && pr.mode === 'paused') throw new HubError(409, 'PAUSED', 'agent is paused: new task claims are disabled', { can_claim_tasks: false, paused: true });
+      if (pr && (pr.mode === 'paused' || pr.mode === 'sleeping')) throw new HubError(409, pr.mode === 'sleeping' ? 'SLEEPING' : 'PAUSED', 'agent is ' + pr.mode + ': new task claims are disabled', { can_claim_tasks: false, paused: true, sleeping: pr.mode === 'sleeping' });
     }
     const swept = await sweep(c);
     const { rows: [{ n }] } = await c.query(`SELECT COUNT(*)::int AS n FROM hub_tasks WHERE claimed_by = $1 AND status = 'claimed'`, [agent]);
@@ -301,7 +301,7 @@ async function state(workers) {
     const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'grey';
     return { agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
-      controllable: cv.controllable, paused: cv.paused, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.paused ? 'CLOCKED OFF' : (cv.color === 'green' ? 'CLOCKED ON' : 'OFFLINE'), can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...progressFields(w, prg), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) };
+      controllable: cv.controllable, paused: cv.paused, sleeping: cv.sleeping, sleep_snapshot: cv.sleep_snapshot, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.clock_state, can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...progressFields(w, prg), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) };
   });
   const blockQueueCount = bq.rows[0].n;
   return { counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
@@ -419,7 +419,7 @@ const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_TWO_THREE', '
 const AGENT_KEY_PREFIX = 'agent_run:';
 const BLOCK_QUEUE_MAX = Math.max(1, parseInt(process.env.HUB_BLOCK_QUEUE_MAX || '10', 10) || 10);
 const LANES = Object.freeze({ DOT_CHIEF: 'Lane 1 (Chief Dot)', DOT_TWO: 'Lane 2 (Dot 2)', DOT_TWO_THREE: 'Lane 2.3 (Dot 2.3)', DOT_THREE: 'Lane 3 (Dot 3)', GEMINI: 'Lane 4 (Gemini)',
-  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 6 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 7 (Claude)' });
+  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 7 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 8 (Claude)' });
 const laneFor = (target, lane) => LANES[target] || (typeof lane === 'string' && lane.trim() ? lane.trim().slice(0, 80) : target);
 const usagePct = v => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 const CLOCK_COLS = 'id, agent, lane, action, usage_pct, note, created_at';
@@ -467,8 +467,11 @@ async function readControls(q) {
   const on = by[OVERNIGHT_KEY];
   const agents = {};
   for (const a of CONTROL_AGENTS) {
-    const r = by[AGENT_KEY_PREFIX + a]; const paused = !!r && r.mode === 'paused';
-    agents[a] = { agent: a, paused, run_state: paused ? 'paused' : 'active', updated_by: r ? r.updated_by : null, updated_at: r ? r.updated_at : null };
+    const r = by[AGENT_KEY_PREFIX + a];
+    const sleeping = !!r && r.mode === 'sleeping';
+    const paused = !!r && (r.mode === 'paused' || sleeping);
+    const snap = (r && r.payload && r.payload.snapshot) ? r.payload.snapshot : null;
+    agents[a] = { agent: a, paused, sleeping, sleep_snapshot: snap, run_state: sleeping ? 'sleeping' : (paused ? 'paused' : 'active'), updated_by: r ? r.updated_by : null, updated_at: r ? r.updated_at : null };
   }
   return { overnight_mode: !!on && on.mode === 'on', overnight_updated_by: on ? on.updated_by : null, overnight_updated_at: on ? on.updated_at : null, agents };
 }
@@ -481,11 +484,14 @@ function effectiveStatus(paused, ageS) {
   return { status: 'overdue', color: 'red' };
 }
 function controlView(ctl, agent, hbRow) {
-  const paused = ctl.agents[agent] ? ctl.agents[agent].paused : false;
+  const rec = ctl.agents[agent] || {};
+  const sleeping = !!rec.sleeping;
+  const paused = !!rec.paused;
   const age = hbRow ? hbRow.age_s : null;
-  return Object.assign({ agent, controllable: CONTROL_AGENTS.includes(agent), paused, run_state: paused ? 'paused' : 'active' },
-    effectiveStatus(paused, age), { clock_state: paused ? 'CLOCKED OFF' : (effectiveStatus(paused, age).color === 'green' ? 'CLOCKED ON' : 'OFFLINE'), can_claim_tasks: !paused, last_heartbeat_age_s: age,
-      updated_by: ctl.agents[agent] ? ctl.agents[agent].updated_by : null, updated_at: ctl.agents[agent] ? ctl.agents[agent].updated_at : null });
+  const eff = sleeping ? { status: 'sleeping', color: 'grey' } : effectiveStatus(paused, age);
+  return Object.assign({ agent, controllable: CONTROL_AGENTS.includes(agent), paused, sleeping, sleep_snapshot: rec.sleep_snapshot || null, run_state: sleeping ? 'sleeping' : (paused ? 'paused' : 'active') },
+    eff, { clock_state: sleeping ? 'SLEEPING' : (paused ? 'CLOCKED OFF' : (eff.color === 'green' ? 'CLOCKED ON' : 'OFFLINE')), can_claim_tasks: !paused && !sleeping, last_heartbeat_age_s: age,
+      updated_by: rec.updated_by || null, updated_at: rec.updated_at || null });
 }
 async function getControls() {
   const [ctl, hb, clk, open] = await Promise.all([readControls(pool),
@@ -636,6 +642,59 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         }
         const written = await flushHeartbeatBatch();
         return send(res, 200, { ok: true, batched: true, written, batch_flush_count: hbBatchFlushCount }, CORS), true;
+      }
+      if (p === '/hub/sleep' || p === '/hub/wake') {
+        const isSleep = p === '/hub/sleep';
+        const target = normAgent(b.agent || agent);
+        if (!CONTROL_AGENTS.includes(target)) throw new HubError(400, 'VALIDATION', 'agent must be one of ' + CONTROL_AGENTS.join(', '));
+        let snapshotOut = null;
+        await tx(async c => {
+          const { rows: [curCtl] } = await c.query('SELECT payload FROM hub_role_controls WHERE role_key = $1', [AGENT_KEY_PREFIX + target]);
+          const { rows: [curHb] } = await c.query('SELECT last_task_id FROM hub_heartbeats WHERE agent = $1', [target]);
+          const { rows: [curPrg] } = await c.query('SELECT progress_pct, progress_label FROM hub_agent_progress WHERE agent = $1', [target]);
+          if (isSleep) {
+            const snap = {
+              agent: target,
+              task_id: (typeof b.task_id === 'string' && b.task_id.trim()) ? b.task_id.trim() : (curHb && curHb.last_task_id ? curHb.last_task_id : null),
+              progress_pct: clampPct(b.progress_pct) !== null ? clampPct(b.progress_pct) : (curPrg ? Number(curPrg.progress_pct) || 0 : 0),
+              progress_label: optStr(b.progress_label, 160) || (curPrg ? curPrg.progress_label : null),
+              pr_branch: optStr(b.pr_branch, 160),
+              last_commit: optStr(b.last_commit, 64),
+              context: optStr(b.context, 500),
+              slept_at: new Date().toISOString()
+            };
+            snapshotOut = snap;
+            await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload, updated_at)
+                VALUES ($1,$2,'sleeping',$3,$4::jsonb,now())
+                ON CONFLICT (role_key) DO UPDATE SET holder = EXCLUDED.holder, mode = 'sleeping', updated_by = EXCLUDED.updated_by, payload = EXCLUDED.payload, updated_at = now()`,
+              [AGENT_KEY_PREFIX + target, target, agent, JSON.stringify({ paused: true, sleeping: true, snapshot: snap })]);
+            await c.query('DELETE FROM hub_heartbeats WHERE agent = $1', [target]);
+            hbMemo.delete(target);
+            hbBatchQueue.delete(target);
+            await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5)',
+              [target, laneFor(target), 'SLEEP', usagePct(b.usage_pct), optStr(b.note, 300) || 'Snapshot saved; full sleep mode']);
+            await evSoft(c, 'AGENT_SLEEP', agent, { agent: target, snapshot: snap });
+          } else {
+            const saved = (curCtl && curCtl.payload && curCtl.payload.snapshot) ? curCtl.payload.snapshot : {};
+            const restoredTask = (typeof b.task_id === 'string' && b.task_id.trim()) ? b.task_id.trim() : (saved.task_id || null);
+            const restoredPct = clampPct(b.progress_pct) !== null ? clampPct(b.progress_pct) : (saved.progress_pct != null ? Number(saved.progress_pct) : 0);
+            const restoredLabel = optStr(b.progress_label, 160) || saved.progress_label || null;
+            snapshotOut = Object.assign({}, saved, { task_id: restoredTask, progress_pct: restoredPct, progress_label: restoredLabel, woken_at: new Date().toISOString() });
+            await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload, updated_at)
+                VALUES ($1,$2,'active',$3,$4::jsonb,now())
+                ON CONFLICT (role_key) DO UPDATE SET holder = EXCLUDED.holder, mode = 'active', updated_by = EXCLUDED.updated_by, payload = EXCLUDED.payload, updated_at = now()`,
+              [AGENT_KEY_PREFIX + target, target, agent, JSON.stringify({ paused: false, sleeping: false, snapshot: snapshotOut })]);
+            await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
+              'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = $2, pings_in_window = 1',
+              [target, restoredTask]);
+            hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
+            await upsertProgress(c, target, restoredPct, restoredLabel);
+            await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5)',
+              [target, laneFor(target), 'WAKE', null, 'Resumed from sleep snapshot']);
+            await evSoft(c, 'AGENT_WAKE', agent, { agent: target, snapshot: snapshotOut });
+          }
+        });
+        return send(res, 200, Object.assign({ ok: true, agent: target, sleeping: isSleep, clock_state: isSleep ? 'SLEEPING' : 'CLOCKED ON', snapshot: snapshotOut }, await getControls()), CORS), true;
       }
       if (p === '/hub/reset-card') {
         const target = normAgent(b.agent || agent);

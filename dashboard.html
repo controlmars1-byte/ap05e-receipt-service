@@ -30,12 +30,21 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 .active-task{font-size:22px;font-weight:900;line-height:1.2;margin:8px 0 8px;padding:6px 10px;border-radius:8px;background:rgba(46,204,113,.16);border-left:4px solid var(--green);color:#4ade80;word-break:break-word}.hb-live{display:inline-flex;align-items:center;gap:5px;color:#4ade80;font-weight:700}.hb-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:hbBeat 1s infinite}@keyframes hbBeat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.4}}
 .prog-wrap{margin:6px 0 8px}.prog-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut);margin-bottom:4px;gap:6px}.prog-head .prog-pct{font-weight:800;color:#4ade80}.prog-track{width:100%;height:8px;border-radius:999px;background:#1a2233;border:1px solid var(--line);overflow:hidden}.prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#16a34a,#22c55e,#4ade80);transition:width .4s ease}.prog-fill.full{box-shadow:0 0 10px rgba(74,222,128,.75)}.pending-tasks{font-size:11px;opacity:.78;margin:0 0 8px}.pending-tasks div{margin:2px 0}
 .ck-on{color:var(--green);font-weight:800}.ck-off{color:var(--grey);font-weight:800}
+.sleep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px}
+.sleep-tile{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;text-align:left;transition:all .2s ease}
+.sleep-tile.awake{border-color:#22c55e;box-shadow:0 0 16px rgba(34,197,94,.2)}
+.sleep-tile.asleep{border-color:#6366f1;opacity:.82;background:#0e1220}
+.sleep-num{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;font-size:18px;font-weight:900;margin-bottom:8px}
+.sleep-tile.awake .sleep-num{background:rgba(34,197,94,.18);color:#4ade80;border:1px solid #22c55e}
+.sleep-tile.asleep .sleep-num{background:rgba(99,102,241,.2);color:#a5b4fc;border:1px solid #6366f1}
+.sleep-snap{font-size:11px;color:var(--mut);margin-top:6px;line-height:1.35}
 </style></head><body>
 <div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 6) &amp; Claude (Card 8). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs">
   <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2 — Subscriptions &amp; Credits</button>
+  <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode (1–8)</button>
 </div>
 <div id="page-1-wrap">
 
@@ -122,16 +131,25 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
     </div>
   </div>
 </div>
+<div id="page-3-wrap" style="display:none" lang="en">
+  <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px">
+    <h2 style="margin:0 0 6px;font-size:17px">Sleep Mode — Lane Toggles (1–8)</h2>
+    <div style="font-size:13px;color:var(--mut)">Click any numbered lane icon to toggle full Sleep Mode or Wake. <strong>Snapshot-on-Sleep / Resume-on-Wake</strong> is permanently enabled: sleeping saves current task, progress %, PR branch, last commit, and context before stopping heartbeats and claims; waking restores the exact saved state.</div>
+    <div id="sleep-grid" class="sleep-grid"></div>
+  </div>
+</div>
 <script>
 function showPage(n){
-  var p1=document.getElementById('page-1-wrap'), p2=document.getElementById('page-2-wrap');
-  var t1=document.getElementById('tab-p1'), t2=document.getElementById('tab-p2');
+  var p1=document.getElementById('page-1-wrap'), p2=document.getElementById('page-2-wrap'), p3=document.getElementById('page-3-wrap');
+  var t1=document.getElementById('tab-p1'), t2=document.getElementById('tab-p2'), t3=document.getElementById('tab-p3');
   if(!p1||!p2)return;
   p1.style.display=(n===1)?'block':'none';
   p2.style.display=(n===2)?'block':'none';
+  if(p3)p3.style.display=(n===3)?'block':'none';
   t1.style.borderColor=(n===1)?'#38bdf8':'#475569'; t1.style.color=(n===1)?'#fff':'#cbd5e1';
   t2.style.borderColor=(n===2)?'#38bdf8':'#475569'; t2.style.color=(n===2)?'#fff':'#cbd5e1';
-  try{ history.replaceState(null,'', n===2 ? '#page2' : '#page1'); }catch(e){}
+  if(t3){t3.style.borderColor=(n===3)?'#818cf8':'#475569'; t3.style.color=(n===3)?'#fff':'#cbd5e1';}
+  try{ history.replaceState(null,'', n===3 ? '#sleep' : (n===2 ? '#page2' : '#page1')); }catch(e){}
 }
 if(location.hash==='#page2'||location.search.indexOf('page=2')!==-1){ showPage(2); }
 setInterval(function(){document.querySelectorAll('.hb-age').forEach(function(el){var b=el.getAttribute('data-base'),t=Number(el.getAttribute('data-at')||0);if(b!==''&&b!=null&&t){var cur=Number(b)+Math.floor((Date.now()-t)/1000);el.textContent=age(cur);}});},1000);
@@ -191,6 +209,25 @@ function render(){
     if(cardEls[a] && cardEls[a].parentNode===g){g.replaceChild(d, cardEls[a]);}else{g.appendChild(d);}
     cardEls[a]=d;
   });
+  var sg=$('sleep-grid');
+  if(sg){
+    sg.textContent='';
+    ORDER.forEach(function(a,idx){
+      var v=c.agents[a]; if(!v)return;
+      var num=idx+1, asleep=!!v.sleeping;
+      var btn=document.createElement('button');
+      btn.type='button';
+      btn.className='sleep-tile '+(asleep?'asleep':'awake');
+      btn.disabled=!have||busy;
+      var sn=v.sleep_snapshot||{};
+      var snapLine=asleep
+        ? ('Snapshot: '+(sn.task_id||'Idle')+' ('+(sn.progress_pct!=null?sn.progress_pct:0)+'%)'+(sn.last_commit?' · '+sn.last_commit:''))
+        : ('Active: '+(v.active_task||'Idle')+' ('+(v.progress_pct||0)+'%)');
+      btn.innerHTML='<div class="sleep-num">'+num+'</div><div style="font-weight:800;font-size:14px">'+(NAMES[a]||a)+'</div><div style="font-size:12px;font-weight:700;margin-top:3px;color:'+(asleep?'#a5b4fc':'#4ade80')+'">'+(asleep?'SLEEPING (0% usage)':'AWAKE — ON')+'</div><div class="sleep-snap">'+snapLine+'</div>';
+      btn.onclick=function(){act(asleep?'/hub/wake':'/hub/sleep',{agent:a})};
+      sg.appendChild(btn);
+    });
+  }
   var cf=$('clock-feed');
   if(cf){
     cf.textContent='';var evs=S.clock_events||[];

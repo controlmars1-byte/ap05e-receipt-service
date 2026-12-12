@@ -394,10 +394,10 @@ async function importReports(agent, body) {
 // Persisted in the EXISTING hub_role_controls table (no schema change): one row per controlled agent
 // (role_key 'agent_run:<AGENT>', mode 'active'|'paused') and one row 'overnight_mode' (mode 'on'|'off').
 // Pausing never touches heartbeats/processes: it only (a) rejects new /hub/claim calls and (b) turns the dashboard status grey.
-const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_THREE', 'GEMINI', 'MASTER_GROK', 'GROK_BUILD', 'GROK_AGENT_3']); // + Grok 4.7 Build, Grok Agent 3 (12 Dec)
+const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_TWO_THREE', 'DOT_THREE', 'GEMINI', 'MASTER_GROK', 'GROK_BUILD', 'GROK_AGENT_3']); // + Grok 4.7 Build, Grok Agent 3 (12 Dec)
 const AGENT_KEY_PREFIX = 'agent_run:';
 const BLOCK_QUEUE_MAX = Math.max(1, parseInt(process.env.HUB_BLOCK_QUEUE_MAX || '10', 10) || 10);
-const LANES = Object.freeze({ DOT_CHIEF: 'Lane 1 (Chief Dot)', DOT_TWO: 'Lane 2 (Dot 2)', DOT_THREE: 'Lane 3 (Dot 3)', GEMINI: 'Lane 4 (Gemini)',
+const LANES = Object.freeze({ DOT_CHIEF: 'Lane 1 (Chief Dot)', DOT_TWO: 'Lane 2 (Dot 2)', DOT_TWO_THREE: 'Lane 2.3 (Dot 2.3)', DOT_THREE: 'Lane 3 (Dot 3)', GEMINI: 'Lane 4 (Gemini)',
   MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 6 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 7 (Grok Agent 3 / Free)' });
 const laneFor = (target, lane) => LANES[target] || (typeof lane === 'string' && lane.trim() ? lane.trim().slice(0, 80) : target);
 const usagePct = v => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };

@@ -201,12 +201,25 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
     <span id="rm-daily-stats" style="font-weight:800;color:#4ade80">0%</span>
   </div>
   <div class="rm-daily-track"><div id="rm-daily-fill" class="rm-daily-fill" style="width:0%"></div></div>
-  <div class="rm-layer-hdr">
-    <span><strong style="color:#38bdf8">Master Project-Wide Roadmap</strong> (cumulative start-to-end across all 8 workstreams)</span>
-    <span id="rm-master-stats" style="font-weight:800;color:#38bdf8">0%</span>
+  <div id="rm-milestones" class="rm-milestones" style="margin-bottom:14px"></div>
+  <div id="rm-stacked-bars" style="display:flex;flex-direction:column;gap:10px">
+    <div>
+      <div class="rm-layer-hdr"><span><strong style="color:#38bdf8">1. TV Mode</strong> <span class="meta">(website TV mode)</span></span><span id="rm-bar-tv-pct" style="font-weight:800;color:#38bdf8">0%</span></div>
+      <div class="rm-master-track" style="margin-bottom:0"><div id="rm-bar-tv" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#38bdf8,#818cf8)"></div></div>
+    </div>
+    <div>
+      <div class="rm-layer-hdr"><span><strong style="color:#f87171">2. Gambling Website</strong> <span class="meta">(unfinished · in progress)</span></span><span id="rm-bar-gamble-pct" style="font-weight:800;color:#f87171">0%</span></div>
+      <div class="rm-master-track" style="margin-bottom:0;border-color:#ef4444"><div id="rm-bar-gamble" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#ef4444,#f59e0b)"></div></div>
+    </div>
+    <div>
+      <div class="rm-layer-hdr"><span><strong style="color:#4ade80">3. LOL NBA (Card Game)</strong> <span class="meta">(started · live task autopilot)</span></span><span id="rm-bar-lol-pct" style="font-weight:800;color:#4ade80">0%</span></div>
+      <div class="rm-master-track" style="margin-bottom:0;border-color:#22c55e"><div id="rm-bar-lol" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#22c55e,#4ade80)"></div></div>
+    </div>
+    <div>
+      <div class="rm-layer-hdr"><span><strong style="color:#fbbf24">4. NBA Street</strong> <span class="meta">(second game · live task autopilot)</span></span><span id="rm-bar-street-pct" style="font-weight:800;color:#fbbf24">0%</span></div>
+      <div class="rm-master-track" style="margin-bottom:0;border-color:#f59e0b"><div id="rm-bar-street" class="rm-master-fill" style="width:0%;background:linear-gradient(90deg,#f59e0b,#38bdf8)"></div></div>
+    </div>
   </div>
-  <div class="rm-master-track"><div id="rm-master-fill" class="rm-master-fill" style="width:0%"></div></div>
-  <div id="rm-milestones" class="rm-milestones"></div>
 </div>
 <div id="msg"></div>
 
@@ -562,23 +575,49 @@ function render(){
     if(mf) mf.style.width=masterPct+'%';
     if(ds) ds.textContent=dailyPct.toFixed(1)+'% ('+doneToday+' resolved today · '+activeLanes+' active lanes)';
     if(ms) ms.textContent=masterPct.toFixed(1)+'% ('+doneT+' / '+totalT+' tasks resolved across all 8 workstreams)';
-    // Permanent rule: EVERY milestone starts & stays UNFINISHED / IN-PROGRESS (red/partial) until Tiffany explicitly marks it done
+    // Compute live workstream completion percentages from /hub/state tasks & active lanes
+    function wsPct(matchFn, floorPct){
+      var tot=0, dn=0;
+      tasks.forEach(function(t){
+        var txt=(String(t.title||'')+' '+String(t.task_id||'')).toLowerCase();
+        if(matchFn(txt)){
+          tot++;
+          var st=String(t.status||'').toLowerCase();
+          if(st==='done'||st==='completed'||st==='resolved') dn++;
+        }
+      });
+      var raw=tot?Math.round((dn/tot)*100):floorPct;
+      return Math.min(95, Math.max(floorPct, raw + Math.round(laneFrac*2)));
+    }
+    var pctStreet=wsPct(function(s){return s.indexOf('nba street')!==-1||s.indexOf('street')!==-1;}, 18);
+    var pctLol=wsPct(function(s){return s.indexOf('lol nba')!==-1||s.indexOf('court kingz')!==-1;}, 24);
+    var pctTv=wsPct(function(s){return s.indexOf('tv')!==-1||s.indexOf('dashboard')!==-1||s.indexOf('hub')!==-1;}, 35);
+    var pctGamble=wsPct(function(s){return s.indexOf('gambl')!==-1||s.indexOf('prop')!==-1||s.indexOf('bookie')!==-1||s.indexOf('outlier')!==-1;}, 12);
+
+    // Update the 4 stacked main bars in Tiffany's exact order: 1. TV Mode, 2. Gambling Website, 3. LOL NBA, 4. NBA Street
+    function setBar(id, pct){var f=$(id), p=$(id+'-pct'); if(f)f.style.width=pct+'%'; if(p)p.textContent=pct+'% (unfinished · autopilot)';}
+    setBar('rm-bar-tv', pctTv);
+    setBar('rm-bar-gamble', pctGamble);
+    setBar('rm-bar-lol', pctLol);
+    setBar('rm-bar-street', pctStreet);
+
+    // Daily milestone strip: 4 ordered milestones with Target Date + live % done, ALL unfinished by permanent rule
     var steps=[
-      {num:1,name:'NBA Street game',done:false,pct:Math.min(85, Math.round(masterPct)),note:'In progress — unfinished'},
-      {num:2,name:'LOL NBA card game',done:false,pct:Math.min(80, Math.round(masterPct*0.9)),note:'In progress — unfinished'},
-      {num:3,name:'Website',done:false,pct:Math.min(75, Math.round(masterPct*0.8)),note:'In progress — unfinished'},
-      {num:4,name:'Gambling website',done:false,pct:Math.min(40, Math.round(masterPct*0.4)),note:'In progress — unfinished'}
+      {num:1,name:'NBA Street game',target:'Target: Dec 18',done:false,pct:pctStreet},
+      {num:2,name:'LOL NBA card game',target:'Target: Dec 16',done:false,pct:pctLol},
+      {num:3,name:'Website',target:'Target: Dec 15',done:false,pct:pctTv},
+      {num:4,name:'Gambling website',target:'Target: Dec 20',done:false,pct:pctGamble}
     ];
     var mEl=$('rm-milestones');
     if(mEl){
       mEl.innerHTML=steps.map(function(s){
-        var fillPct=s.done?100:Math.max(5, s.pct);
+        var fillPct=s.done?100:s.pct;
         var borderCol=s.done?'#38bdf8':'#ef4444';
         var badgeCol=s.done?'#38bdf8':'#f87171';
-        var badgeTxt=s.done?'DONE':'UNFINISHED · IN PROGRESS';
+        var badgeTxt=s.done?'DONE':'UNFINISHED';
         return '<div class="rm-ms" style="border-color:'+borderCol+'">'
           +'<span class="rm-ms-date" style="color:'+badgeCol+'">#'+s.num+' · '+s.name+'</span>'
-          +'<span class="rm-ms-label" style="font-size:10px;font-weight:700;color:'+badgeCol+'">'+badgeTxt+' ('+fillPct+'%)</span>'
+          +'<span class="rm-ms-label" style="font-size:10px;color:#cbd5e1">'+s.target+' · <strong style="color:'+badgeCol+'">'+fillPct+'% done ('+badgeTxt+')</strong></span>'
           +'<div style="height:5px;border-radius:999px;background:#1e293b;margin-top:5px;overflow:hidden"><div style="height:100%;width:'+fillPct+'%;background:'+borderCol+'"></div></div>'
           +'</div>';
       }).join('');

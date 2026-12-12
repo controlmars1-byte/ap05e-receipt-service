@@ -145,6 +145,8 @@ body.theme-neon{--bg:#07060d;--panel:#110c1c;--line:rgba(192, 132, 252, 0.38);--
 body{max-width:1920px;padding:clamp(8px,1.1vw,20px);margin:0 auto;}
 #grok-brand-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:5px 14px;margin-bottom:6px;}
 #grok-brand-row h1{align-self:start;margin-top:4px;}
+#grok-brand-row h1[data-hub-status=online]{color:#4ade80!important;}
+#grok-brand-row h1[data-hub-status=offline]{color:#f87171!important;}
 #grok-brand-row #ultra-usage-bar{margin-top:5px;}
 #grok-brand-row #overall-progression-bar{min-width:0;margin:0!important;padding:3px 0!important;border:0!important;background:none!important;box-shadow:none!important;}
 #grok-overall-label{gap:2px 8px!important;margin-bottom:3px!important;}
@@ -257,7 +259,7 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-chief-asks{border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:8px;min-width:0;}
 #grok-chief-asks h3{margin:0;font-size:12px;}
 #grok-chief #mc-ask-boxes,#astra-direct-tasks #astra-ask-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;}
-#grok-chief .mc-ask-side{display:flex!important;flex-direction:column;gap:3px!important;width:auto!important;min-width:0;}
+#grok-chief .mc-ask-side{display:contents!important;}
 #grok-chief .mc-ask-box,#grok-chief .mc-ask-box.filled,#astra-direct-tasks .astra-ask-box,#astra-direct-tasks .astra-ask-num{display:block;border:0!important;border-radius:0!important;background:transparent!important;color:var(--tx)!important;box-shadow:none!important;transform:none!important;padding:0!important;min-width:0!important;min-height:0!important;height:auto!important;line-height:1.25!important;font-size:11px!important;font-weight:600!important;text-align:left!important;overflow-wrap:anywhere;}
 #grok-chief .mc-ask-box:not(.filled){color:var(--mut)!important;}
 #astra-direct-tasks .astra-ask-box{display:flex!important;gap:5px!important;}
@@ -341,7 +343,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 #grid .card .pending-tasks{margin:2px 0;padding:2px 4px;}
 #grid .card > button{padding:3px 6px;}
 </style></head><body>
-<svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="DOT_CHIEF"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="GROK_AGENT_3"></circle></svg><header id="grok-brand-row"><h1>Black Label AI Agent’s Desk</h1>
+<svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="DOT_CHIEF"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="GROK_AGENT_3"></circle></svg><header id="grok-brand-row"><h1 id="grok-desk-status" data-hub-status="unknown" title="Hub status unavailable">Black Label AI Agent’s Desk</h1>
 <div id="overall-progression-bar" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#041a14;border:2px solid #22e5c4;box-shadow:0 0 18px rgba(34,229,196,.45)">
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px" id="grok-overall-label">
     <span style="font-size:16px;font-weight:800;color:#e8fff9;letter-spacing:.02em">Overall Progress<span class="meta" style="font-weight:600;color:#86efac" hidden="hidden">(all 4 milestones + 8 lanes · live)</span></span>
@@ -392,7 +394,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 <div id="msg"></div>
 
 <div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="grok-selected-chief" aria-live="polite">Chief of Dot</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Chief of Grok</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
-  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Master Bot Direct Tasks</h3><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
+  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
   <div id="bq-overflow" class="bq-overflow" role="alert"></div>
   <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
@@ -653,7 +655,14 @@ function fmtStamp(iso){try{return new Date(iso).toLocaleString('en-AU',{day:'num
 function fmtPct(v){return v==null?'—':(Math.round(v*100)/100)+'%'}
 function age(s){if(s==null)return 'never';if(s<90)return s+'s ago';return Math.round(s/60)+' min ago'}
 async function load(){
-  try{var r=await fetch('/hub/state',{cache:'no-store'});var j=await r.json();S=j.hub;render()}catch(e){say('Cannot read /hub/state: '+e.message,'err')}
+  try{
+    var r=await fetch('/hub/state',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);
+    var j=await r.json();S=j.hub;render();
+    var agents=S?.controls?.agents;
+    var tracked=[...document.querySelectorAll('#grok-signal-backdrop [data-lane]')];
+    var complete=tracked.length===8&&tracked.every(function(x){return typeof agents?.[x.dataset.lane]?.clock_state==='string';});
+    $('grid').dataset.hubReadAt=complete?String(Date.now()):'';
+  }catch(e){$('grid').dataset.hubReadAt='';say('Cannot read /hub/state: '+e.message,'err')}
 }
 function render(){
   if(!S||!S.controls){$('grid').textContent='Hub not connected.';return}
@@ -1024,7 +1033,7 @@ load();setInterval(load,2000);
           el.addEventListener('mouseenter',function(){if(asks[slot])preview(slot);});
           el.addEventListener('click',function(ev){ev.stopPropagation();if(asks[slot])preview(slot);});
         })(i,b);
-        (i<=10?L:R).appendChild(b);
+        L.appendChild(b);
       }
     }
     for(var k=1;k<=20;k++){
@@ -1139,7 +1148,7 @@ window.updateOverallBar=function(steps,agMap){
   const grid=document.getElementById('grid');
   const arcs=[...document.querySelectorAll('#grok-signal-backdrop [data-lane]')];
   function update() {
-    let working=false;
+    let working=false, anyOnline=false;
     for(const arc of arcs) {
       const card=grid.querySelector('.card[data-agent="'+arc.dataset.lane+'"]');
       const hb=card?.querySelector('.hb-age');
@@ -1152,7 +1161,16 @@ window.updateOverallBar=function(steps,agMap){
       arc.classList.toggle('signal-live',!!on);
       const emblem=card?.querySelector('.grok-classic-agent-icon');
       if(emblem)emblem.dataset.signal=on?'online':card.classList.contains('red')?'overdue':'offline';
+      anyOnline=anyOnline||!!on;
       working=working||!!(on&&hasTask);
+    }
+    const heading=document.getElementById('grok-desk-status');
+    const readAge=Date.now()-Number(grid.dataset.hubReadAt);
+    const verified=!!grid.dataset.hubReadAt&&readAge>=0&&readAge<=8000;
+    const state=!verified?'unknown':anyOnline?'online':'offline';
+    if(heading.dataset.hubStatus!==state){
+      heading.dataset.hubStatus=state;
+      heading.title=state==='online'?'At least one agent online':state==='offline'?'No agents online':'Hub status unavailable';
     }
     document.getElementById('grok-signal-backdrop').classList.toggle('ring-working',working);
   }

@@ -249,7 +249,8 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-problems #ps-table th,#grok-problems #ps-table td{padding:3px!important;}
 #grok-problems #ps-table tr[hidden]{display:none!important;}
 #grok-ps-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px;margin-top:6px;font-size:11px;}
-#page-tabs [data-chief-seat][aria-pressed=true]{border-color:#22e5c4!important;outline:1px solid #22e5c4;box-shadow:0 0 9px rgba(34,229,196,.35);}
+#page-tabs [data-chief-seat]{background:#1e293b!important;color:#cbd5e1!important;border-color:#475569!important;box-shadow:none;}
+#page-tabs [data-chief-seat][aria-pressed=true]{background:#14532d!important;color:#dcfce7!important;border-color:#4ade80!important;outline:1px solid #4ade80;box-shadow:0 0 9px rgba(74,222,128,.35);}
 #grok-selected-chief{padding:7px 9px;border:1px solid #22e5c4;border-radius:8px;color:var(--tx);font-size:15px;font-weight:800;box-shadow:0 0 12px rgba(34,229,196,.24);}
 #grok-chief[data-chief-seat=grok] #grok-selected-chief,#grok-chief:not([data-chief-seat=grok]) #tab-master-chief{display:none!important;}
 #grok-chief #tab-master-chief{width:100%;max-width:100%;min-width:0;white-space:normal;}
@@ -370,7 +371,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
     </div>
   </div>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs" aria-label="Dashboard views">
-  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief of Grok · Lane 6" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left" data-chief-seat="grok" aria-pressed="false"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px" hidden="hidden"></span>Chief of Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" hidden="hidden"></span></button>
+  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief of Grok" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left" data-chief-seat="grok" aria-pressed="false"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px" hidden="hidden"></span>Chief of Grok</span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" hidden="hidden"></span></button>
   <button type="button" data-chief-seat="astra" aria-pressed="false">Chief of ChatGPT</button><button type="button" data-chief-seat="dot" aria-pressed="true">Chief of Dot</button><button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2</button>
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
@@ -1146,7 +1147,7 @@ window.updateOverallBar=function(steps,agMap){
 (() => {
   const list=document.getElementById('mc-ask-boxes');
   const grokTab=document.getElementById('tab-chief-grok');
-  const shortGrokTitle='Chief of Grok · Lane 6';
+  const shortGrokTitle='Chief of Grok';
   new MutationObserver(()=>{if(grokTab.title!==shortGrokTitle)grokTab.title=shortGrokTitle;}).observe(grokTab,{attributes:true,attributeFilter:['title']});
   const chief=document.getElementById('tab-master-chief');
   function labelChief() {
@@ -1190,7 +1191,7 @@ window.updateOverallBar=function(steps,agMap){
   for(const btn of seats){
     const lane=target[btn.dataset.chiefSeat][1];
     btn.setAttribute('aria-controls','grok-chief-lane-'+lane);
-    btn.setAttribute('title',names[btn.dataset.chiefSeat]+' · Lane '+lane);
+    btn.setAttribute('title',names[btn.dataset.chiefSeat]);
   }
   new MutationObserver(pointChief).observe(grid,{childList:true});
   function choose(seat) {
@@ -1200,13 +1201,53 @@ window.updateOverallBar=function(steps,agMap){
     for(const btn of seats)btn.setAttribute('aria-pressed',String(btn.dataset.chiefSeat===seat));
     pointChief();
   }
+  let chiefJump=false;
+  function jumpToChief(btn) {
+    const card=document.getElementById(btn.getAttribute('aria-controls'));
+    if(!card)return;
+    card.tabIndex=-1;
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:'nearest'});
+  }
   for(const btn of seats)btn.addEventListener('click',event=>{
     event.preventDefault();
     event.stopImmediatePropagation();
+    const prior={url:location.href,state:history.state};
     choose(btn.dataset.chiefSeat);
     showPage(1);
-    document.getElementById(btn.getAttribute('aria-controls'))?.scrollIntoView({block:'nearest'});
+    const card=document.getElementById(btn.getAttribute('aria-controls'));
+    if(!card)return;
+    const dest='#'+card.id;
+    const state={deskChiefJump:btn.dataset.chiefSeat};
+    if(prior.state?.deskChiefJump)history.replaceState(state,'',dest);
+    else {
+      history.replaceState(prior.state,'',prior.url);
+      history.pushState(state,'',dest);
+    }
+    chiefJump=true;
+    jumpToChief(btn);
   },true);
+  window.addEventListener('popstate',event=>{
+    const seat=event.state?.deskChiefJump;
+    const dest=seats.find(btn=>btn.dataset.chiefSeat===seat);
+    if(dest){
+      const hash=location.hash;
+      showPage(1);
+      history.replaceState(event.state,'',hash);
+      choose(seat);
+      chiefJump=true;
+      jumpToChief(dest);
+    } else if(chiefJump){
+      chiefJump=false;
+      showPage(location.hash==='#page2'?2:location.hash==='#sleep'?3:1);
+      requestAnimationFrame(()=>seats.find(btn=>btn.getAttribute('aria-pressed')==='true')?.focus());
+    }
+  });
+  document.addEventListener('keydown',event=>{
+    if(!history.state?.deskChiefJump || !['Escape','BrowserBack','GoBack'].includes(event.key))return;
+    event.preventDefault();
+    history.back();
+  });
   choose('dot');
   window.showAstraTasks=function(){showPage(2);document.getElementById('astra-direct-tasks').scrollIntoView({block:'start'});};
   if(location.hash==='#astra')window.showAstraTasks();

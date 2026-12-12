@@ -674,6 +674,7 @@ function render(){
       {num:4,name:'Gambling website',target:'Target: Dec 20',done:false,pct:stGamble.livePct}
     ];
     var mEl=$('rm-milestones');
+    window.__opbTaskCount={dn:doneT,tot:tasks.length}; // NPS-161 real resolved/total task count for Overall Progression Bar text
     try{ if(window.updateOverallBar) window.updateOverallBar(steps, agMap); }catch(e){}
     if(mEl){
       mEl.innerHTML=steps.map(function(s){
@@ -843,7 +844,11 @@ window.updateOverallBar=function(steps,agMap){
   var msAvg=steps.reduce(function(a,s){return a+Math.max(0,Math.min(100,Number(s.pct||0)));},0)/steps.length;
   var keys=Object.keys(agMap||{});var laneAvg=keys.length?keys.reduce(function(a,k){return a+Math.max(0,Math.min(100,Number((agMap[k]||{}).progress_pct||0)));},0)/keys.length:0;
   var tot=Math.min(95,Math.round((msAvg*0.7+laneAvg*0.3)*10)/10); // milestones never auto-complete
-  f.style.width=tot+'%';p.textContent=tot.toFixed(1)+'%';
+  f.style.width=tot+'%';
+  // NPS-161: inline real task count (same definition as Master Project Progression Bar: done/completed/resolved over S.tasks from /hub/state). Text only, same #opb-pct span.
+  var tc=window.__opbTaskCount,cnt='';
+  if(tc&&tc.tot>0){cnt=tc.dn+' of '+tc.tot+' complete \u00b7 ';}
+  p.textContent=cnt+tot.toFixed(1)+'%';
   pl.innerHTML=steps.map(function(s){return '<span style="padding:3px 10px;border-radius:999px;border:1px solid #ef4444;background:rgba(127,29,29,.25);color:#fecaca">'+s.num+'. '+s.name+' '+Number(s.pct||0).toFixed(1)+'% · UNFINISHED</span>';}).join('')+'<span style="padding:3px 10px;border-radius:999px;border:1px solid #22e5c4;background:rgba(34,229,196,.12);color:#e8fff9">8 lanes avg '+laneAvg.toFixed(1)+'%</span>';
 };
 </script>

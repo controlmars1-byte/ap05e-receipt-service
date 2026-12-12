@@ -6,10 +6,11 @@ Tokens are **never** in this repo. Set per-worker env vars in Render: `TOKEN_GRO
 
 ## GitHub Contents reader (sync off)
 
-`githubReader.js` reads `controlmars1-byte/black-label-ai` with GET requests to the GitHub Contents API (`/repos/controlmars1-byte/black-label-ai/contents/...`). The only credential it reads is `process.env.BLACK_LABEL_AI_github_readonly_token` (exact casing — the Render environment key). It does not read any other GitHub token variable, and it is not loaded by `server.js` or `hub.js`. Keep `CHIEF_TASK_FEED_ENABLED` false; this reader does not turn sync on. Tests: `CHIEF_TASK_FEED_ENABLED=false node test-github-reader.js`. A live authenticated fetch needs the Render-stored token and is not part of the mocked suite.
+`githubReader.js` is loaded by `server.js`. It resolves `main` once with `GET /repos/controlmars1-byte/black-label-ai/commits/main` (read-only commits API, SHA only), then reads the three Chief files with that commit SHA as the Contents `ref`. The GitHub credential is only `process.env.BLACK_LABEL_AI_github_readonly_token` (exact casing). `GET /hub/github-reader/counts` requires `Authorization: Bearer` plus `CHIEF_TASK_OWNER_TOKEN` (32+ characters, distinct from worker `TOKEN_*` values) and returns per-chief and total item counts plus the pinned commit SHA. It does not return task text, does not write, and does not read or set `CHIEF_TASK_FEED_ENABLED`. Keep that flag false. Tests: `CHIEF_TASK_FEED_ENABLED=false node test-github-reader.js`. A live fetch needs the Render-stored GitHub token and is not part of the mocked suite.
 
 | Route | Auth | Purpose |
 | --- | --- | --- |
+| `GET /hub/github-reader/counts` | `CHIEF_TASK_OWNER_TOKEN` bearer | count-only GitHub pre-check (per-chief and total item counts, pinned commit SHA). No task text. Works while `CHIEF_TASK_FEED_ENABLED` is false. 401 signed out or wrong token; 503 owner credential missing |
 | `GET /health` | none | `{ok, service, ts}` |
 | `GET /status` | none, CORS | non-secret latest receipt per worker (no notes) |
 | `GET /receipts?limit=N` | any valid worker token | recent verified receipts, newest first |

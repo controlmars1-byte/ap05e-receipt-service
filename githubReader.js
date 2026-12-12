@@ -1,8 +1,9 @@
 'use strict';
-// Read-only GitHub Contents client for controlmars1-byte/black-label-ai.
+// Read-only GitHub client for controlmars1-byte/black-label-ai.
 // The only credential is process.env.BLACK_LABEL_AI_github_readonly_token
-// (exact casing, the Render environment key). This module does not start on
-// boot, does not write, and does not enable chief-task sync.
+// (exact casing, the Render environment key). Resolves main to one commit SHA,
+// then reads the three Chief files at that SHA. Does not write and does not
+// enable chief-task sync.
 
 const OWNER = 'controlmars1-byte';
 const REPO_NAME = 'black-label-ai';
@@ -66,13 +67,49 @@ function contentsUrl(filePath, ref) {
   return url;
 }
 
-function authHeaders(token) {
+function authHeaders(token, accept) {
   return {
     Authorization: 'Bearer ' + token,
-    Accept: 'application/vnd.github+json',
+    Accept: accept,
     'User-Agent': 'ap05e-receipt-service',
     'X-GitHub-Api-Version': '2022-11-28',
   };
+}
+
+function commitUrl() {
+  const url = new URL(API_ROOT + '/repos/' + OWNER + '/' + REPO_NAME + '/commits/' + BRANCH);
+  if (url.origin !== API_ROOT || url.pathname !== '/repos/' + OWNER + '/' + REPO_NAME + '/commits/' + BRANCH) {
+    throw Object.assign(new Error('commit URL escaped the repository'), { code: 'invalid_path' });
+  }
+  return url;
+}
+
+function parseCommitSha(raw) {
+  const text = String(raw == null ? '' : raw).trim();
+  if (/^[0-9a-f]{40}$/.test(text)) return text;
+  try {
+    const body = JSON.parse(text);
+    if (body && typeof body.sha === 'string' && /^[0-9a-f]{40}$/.test(body.sha)) return body.sha;
+  } catch (_) { /* plain text was not a sha */ }
+  throw Object.assign(new Error('GitHub commit ref was not a sha'), { code: 'bad_sha' });
+}
+
+// One read of GET /repos/{owner}/{repo}/commits/main. Discards everything except the SHA.
+async function resolveCommitSha(options) {
+  const opts = options || {};
+  const token = githubReadonlyToken(opts.env);
+  if (!token) throw Object.assign(new Error('missing BLACK_LABEL_AI_github_readonly_token'), { code: 'missing_token' });
+  const fetchImpl = opts.fetch || globalThis.fetch;
+  const res = await fetchImpl(commitUrl(), {
+    method: 'GET',
+    redirect: 'manual',
+    headers: authHeaders(token, 'application/vnd.github.sha'),
+  });
+  const status = res && res.status;
+  if (status >= 300 && status < 400) throw Object.assign(new Error('GitHub commit redirect refused'), { code: 'redirect', status });
+  if (!res || !res.ok) throw Object.assign(new Error('GitHub commit read failed (' + status + ')'), { code: 'github', status });
+  const raw = typeof res.text === 'function' ? await res.text() : '';
+  return parseCommitSha(raw);
 }
 
 function decodeFile(body) {
@@ -95,7 +132,7 @@ async function fetchContents(filePath, options) {
   const ref = opts.ref || BRANCH;
   const url = contentsUrl(filePath, ref);
   const fetchImpl = opts.fetch || globalThis.fetch;
-  const res = await fetchImpl(url, { method: 'GET', redirect: 'manual', headers: authHeaders(token) });
+  const res = await fetchImpl(url, { method: 'GET', redirect: 'manual', headers: authHeaders(token, 'application/vnd.github+json') });
   const status = res && res.status;
   if (status >= 300 && status < 400) {
     throw Object.assign(new Error('GitHub contents redirect refused'), { code: 'redirect', status });
@@ -112,9 +149,33 @@ async function fetchContents(filePath, options) {
 }
 
 async function readChiefFiles(options) {
+  const opts = options || {};
+  const commit = await resolveCommitSha(opts);
+  const pinned = Object.assign({}, opts, { ref: commit });
   const files = {};
-  for (const chief of CHIEFS) files[chief] = await fetchContents(CHIEF_FILES[chief], options);
-  return { repo: REPO, ref: (options && options.ref) || BRANCH, readOnly: true, files };
+  for (const chief of CHIEFS) files[chief] = await fetchContents(CHIEF_FILES[chief], pinned);
+  return { repo: REPO, branch: BRANCH, ref: commit, commit, readOnly: true, files };
+}
+
+function countRow(row) {
+  return { items: row.slotCount, populated: row.populated, template: row.template, empty: row.empty };
+}
+
+// Numbers and the pinned SHA only. Slot text stays in the caller that parses it and is not returned.
+async function readChiefCounts(options) {
+  const read = await readChiefFiles(options);
+  const texts = {};
+  for (const chief of CHIEFS) texts[chief] = read.files[chief].text;
+  const snap = buildSnapshot(texts, { commit: read.commit, mode: 'contents-api' });
+  const counts = {};
+  for (const chief of CHIEFS) counts[chief] = countRow(snap.chiefs[chief]);
+  counts.total = {
+    items: snap.totals.slots,
+    populated: snap.totals.populated,
+    template: snap.totals.template,
+    empty: snap.totals.empty,
+  };
+  return { ok: true, repo: REPO, branch: BRANCH, commit: read.commit, readOnly: true, syncEnabled: false, counts };
 }
 
 function parseChiefFile(chief, text) {
@@ -208,6 +269,6 @@ function buildSnapshot(texts, meta) {
 
 module.exports = {
   OWNER, REPO, BRANCH, CHIEFS, SLOT_COUNT, STATUSES, CHIEF_FILES,
-  ChiefSyncError, githubReadonlyToken, contentsUrl, fetchContents, readChiefFiles,
+  ChiefSyncError, githubReadonlyToken, contentsUrl, commitUrl, resolveCommitSha, fetchContents, readChiefFiles, readChiefCounts,
   parseChiefFile, buildSnapshot,
 };

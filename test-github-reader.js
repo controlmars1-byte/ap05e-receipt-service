@@ -53,10 +53,14 @@ async function main() {
   assert.match(src, /process\.env\.BLACK_LABEL_AI_github_readonly_token/);
   assert.equal(src.includes('CHIEF_TASK_FEED_ENABLED'), false);
   for (const name of Object.keys(OTHER_KEYS)) assert.equal(src.includes(name), false, name);
-  assert.equal(serverSrc.includes('githubReader'), false);
-  assert.equal(serverSrc.includes('BLACK_LABEL_AI_github_readonly_token'), false);
+  assert.match(serverSrc, /require\('\.\/githubReader'\)/);
+  assert.match(serverSrc, /githubReader\.readChiefCounts\(\{ env: process\.env/);
+  assert.match(serverSrc, /process\.env\.CHIEF_TASK_OWNER_TOKEN/);
+  assert.doesNotMatch(serverSrc, /process\.env\.CHIEF_TASK_FEED_ENABLED/);
+  assert.doesNotMatch(serverSrc, /CHIEF_TASK_FEED_ENABLED\s*=/);
   assert.equal(hubSrc.includes('githubReader'), false);
   assert.equal(hubSrc.includes('BLACK_LABEL_AI_github_readonly_token'), false);
+  assert.equal(fs.readFileSync(require.resolve('./dashboard.html'), 'utf8').includes('/hub/github-reader/counts'), false);
 
   const saved = process.env.BLACK_LABEL_AI_github_readonly_token;
   const savedWrong = process.env.BLACK_LABEL_AI_GITHUB_READONLY_TOKEN;
@@ -99,33 +103,69 @@ async function main() {
   assert.equal(grokUrl.searchParams.get('ref'), 'main');
   assert.equal(grokUrl.href.includes(FIXTURE), false);
 
+  const PIN = '0123456789abcdef0123456789abcdef01234567';
+  const MARKER = 'COUNT-ONLY-MARKER-TITLE';
+  function chiefMarkdown(chief) {
+    const tasks = chief === 'grok' ? { 1: { id: 'FICT-GROK-001', title: MARKER, status: 'Queued', notes: 'private note ' + MARKER } } : {};
+    return fixture(labels[chief], tasks);
+  }
+  function mockGithub(bucket) {
+    let commitReads = 0;
+    return async (url, init) => {
+      bucket.push({ url: String(url), init });
+      const parsed = new URL(url);
+      if (parsed.pathname === '/repos/controlmars1-byte/black-label-ai/commits/main') {
+        commitReads += 1;
+        const sha = commitReads === 1 ? PIN : 'ffffffffffffffffffffffffffffffffffffffff';
+        return { ok: true, status: 200, text: async () => JSON.stringify({ sha, commit: { message: MARKER }, files: [{ patch: MARKER }] }) };
+      }
+      const file = reader.CHIEFS.map((name) => reader.CHIEF_FILES[name]).find((item) => parsed.pathname.endsWith(item));
+      const chief = reader.CHIEFS.find((name) => reader.CHIEF_FILES[name] === file);
+      return { ok: true, status: 200, text: async () => fileBody(file, chiefMarkdown(chief)) };
+    };
+  }
   calls = [];
-  const read = await reader.readChiefFiles({
-    env: envWithToken(),
-    fetch: async (url, init) => {
-      calls.push({ url: String(url), init });
-      const path = reader.CHIEFS.map((chief) => reader.CHIEF_FILES[chief]).find((file) => String(url).includes(file));
-      const chief = reader.CHIEFS.find((name) => reader.CHIEF_FILES[name] === path);
-      return { ok: true, status: 200, text: async () => fileBody(path, fixture(labels[chief])) };
-    },
-  });
-  assert.equal(calls.length, 3);
+  const read = await reader.readChiefFiles({ env: envWithToken(), fetch: mockGithub(calls) });
+  assert.equal(calls.length, 4);
   assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
   assert.equal(read.readOnly, true);
+  assert.equal(read.commit, PIN);
   assert.equal(read.repo, 'controlmars1-byte/black-label-ai');
   assert.equal(JSON.stringify(read).includes(FIXTURE), false);
+  assert.equal(calls.filter((call) => new URL(call.url).pathname.endsWith('/commits/main')).length, 1);
+  assert.equal(calls[0].init.headers.Accept, 'application/vnd.github.sha');
+  const contentCalls = calls.slice(1);
+  assert.deepEqual(contentCalls.map((call) => new URL(call.url).searchParams.get('ref')), [PIN, PIN, PIN]);
+  assert.equal(contentCalls.some((call) => new URL(call.url).searchParams.get('ref') === 'main'), false);
   for (const call of calls) {
     assert.equal(call.init.method, 'GET');
     assert.equal(call.init.redirect, 'manual');
     assert.equal(call.init.headers.Authorization, 'Bearer ' + FIXTURE);
-    assert.equal(call.init.headers.Accept, 'application/vnd.github+json');
     assert.equal(call.init.headers['User-Agent'], 'ap05e-receipt-service');
     assert.equal(call.init.headers['X-GitHub-Api-Version'], '2022-11-28');
-    assert.equal(call.url.startsWith('https://api.github.com/repos/controlmars1-byte/black-label-ai/contents/'), true);
     assert.equal(call.url.includes(FIXTURE), false);
     for (const value of Object.values(OTHER_KEYS)) assert.equal(call.init.headers.Authorization.includes(value), false);
   }
-  assert.deepEqual(calls.map((call) => new URL(call.url).pathname), reader.CHIEFS.map((chief) => '/repos/controlmars1-byte/black-label-ai/contents/' + reader.CHIEF_FILES[chief]));
+  for (const call of contentCalls) assert.equal(call.init.headers.Accept, 'application/vnd.github+json');
+  assert.deepEqual(contentCalls.map((call) => new URL(call.url).pathname), reader.CHIEFS.map((chief) => '/repos/controlmars1-byte/black-label-ai/contents/' + reader.CHIEF_FILES[chief]));
+  const counted = await reader.readChiefCounts({ env: envWithToken(), fetch: mockGithub([]) });
+  assert.equal(counted.commit, PIN);
+  assert.equal(counted.syncEnabled, false);
+  assert.equal(counted.counts.grok.items, 20);
+  assert.equal(counted.counts.grok.populated, 1);
+  assert.equal(counted.counts.total.items, 60);
+  assert.equal(counted.counts.total.populated, 1);
+  assert.equal(counted.files, undefined);
+  assert.equal(JSON.stringify(counted).includes(MARKER), false);
+  let pinnedRedirects = 0;
+  await assert.rejects(
+    () => reader.readChiefFiles({
+      env: envWithToken(),
+      fetch: async () => { pinnedRedirects += 1; return { ok: false, status: 302, text: async () => 'redirect body' }; },
+    }),
+    (err) => err.code === 'redirect' && !String(err.message).includes(FIXTURE)
+  );
+  assert.equal(pinnedRedirects, 1);
   const texts = {};
   for (const chief of reader.CHIEFS) {
     assert.equal(read.files[chief].text.includes('dashboard-push: true'), true);
@@ -178,6 +218,96 @@ async function main() {
   assert.throws(() => reader.buildSnapshot(Object.assign({}, populated, { grok: dup })), (err) => err instanceof reader.ChiefSyncError && /duplicate Task ID 'COS-001'/.test(err.message));
   assert.throws(() => reader.buildSnapshot(Object.assign({}, populated, { grok: populated.grok.replace(/## 7\. [^\n]*\n/, '') })), (err) => err instanceof reader.ChiefSyncError && /missing slot 7/.test(err.message));
   assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
+
+  const { server, githubReaderRuntime, GITHUB_COUNTS_PATH } = require('./server');
+  const OWNER_TOKEN = 'o'.repeat(40);
+  const WORKER_TOKEN = 'w'.repeat(40);
+  const savedOwner = process.env.CHIEF_TASK_OWNER_TOKEN;
+  const savedGithub = process.env.BLACK_LABEL_AI_github_readonly_token;
+  const savedWorker = process.env.TOKEN_ASTRA;
+  process.env.CHIEF_TASK_FEED_ENABLED = 'false';
+  process.env.CHIEF_TASK_OWNER_TOKEN = OWNER_TOKEN;
+  process.env.BLACK_LABEL_AI_github_readonly_token = FIXTURE;
+  process.env.TOKEN_ASTRA = WORKER_TOKEN;
+  const githubCalls = [];
+  githubReaderRuntime.fetch = mockGithub(githubCalls);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const base = 'http://127.0.0.1:' + server.address().port + GITHUB_COUNTS_PATH;
+    const call = async (headers, method) => {
+      const res = await fetch(base, { method: method || 'GET', headers });
+      return { status: res.status, body: await res.json() };
+    };
+    githubCalls.length = 0;
+    const signedOut = await call();
+    assert.equal(signedOut.status, 401);
+    assert.equal(signedOut.body.error, 'unauthorized');
+    assert.equal('counts' in signedOut.body, false);
+    assert.equal(githubCalls.length, 0);
+    const wrong = await call({ Authorization: 'Bearer ' + 'x'.repeat(40) });
+    assert.equal(wrong.status, 401);
+    assert.equal(githubCalls.length, 0);
+    const worker = await call({ Authorization: 'Bearer ' + WORKER_TOKEN });
+    assert.equal(worker.status, 401);
+    assert.equal(githubCalls.length, 0);
+    const posted = await call({ Authorization: 'Bearer ' + OWNER_TOKEN }, 'POST');
+    assert.equal(posted.status, 405);
+    assert.equal(githubCalls.length, 0);
+    const ok = await call({ Authorization: 'Bearer ' + OWNER_TOKEN });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.commit, PIN);
+    assert.equal(ok.body.readOnly, true);
+    assert.equal(ok.body.syncEnabled, false);
+    assert.equal(ok.body.branch, 'main');
+    assert.equal(ok.body.counts.grok.items, 20);
+    assert.equal(ok.body.counts.grok.populated, 1);
+    assert.equal(ok.body.counts.chatgpt.items, 20);
+    assert.equal(ok.body.counts.dot.empty, 20);
+    assert.equal(ok.body.counts.total.items, 60);
+    assert.equal(ok.body.counts.total.populated, 1);
+    const raw = JSON.stringify(ok.body);
+    assert.equal(raw.includes(MARKER), false);
+    assert.equal(raw.includes('dashboard-push'), false);
+    assert.equal(raw.includes(FIXTURE), false);
+    assert.equal(raw.includes(OWNER_TOKEN), false);
+    assert.equal(ok.body.files, undefined);
+    assert.equal(ok.body.counts.grok.slots, undefined);
+    assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
+    assert.equal(githubCalls.filter((item) => new URL(item.url).pathname.endsWith('/commits/main')).length, 1);
+    assert.deepEqual(githubCalls.filter((item) => new URL(item.url).pathname.includes('/contents/')).map((item) => new URL(item.url).searchParams.get('ref')), [PIN, PIN, PIN]);
+    for (const item of githubCalls) {
+      assert.equal(item.init.headers.Authorization, 'Bearer ' + FIXTURE);
+      assert.equal(item.init.headers.Authorization.includes(OWNER_TOKEN), false);
+    }
+    delete process.env.CHIEF_TASK_OWNER_TOKEN;
+    githubCalls.length = 0;
+    const unconfigured = await call();
+    assert.equal(unconfigured.status, 503);
+    assert.equal(unconfigured.body.error, 'owner credential not configured');
+    assert.equal(githubCalls.length, 0);
+    process.env.CHIEF_TASK_OWNER_TOKEN = WORKER_TOKEN;
+    const collided = await call({ Authorization: 'Bearer ' + WORKER_TOKEN });
+    assert.equal(collided.status, 503);
+    assert.equal(githubCalls.length, 0);
+    process.env.CHIEF_TASK_OWNER_TOKEN = OWNER_TOKEN;
+    delete process.env.BLACK_LABEL_AI_github_readonly_token;
+    const noGithub = await call({ Authorization: 'Bearer ' + OWNER_TOKEN });
+    assert.equal(noGithub.status, 503);
+    assert.equal(noGithub.body.error, 'github reader credential missing');
+    assert.equal(JSON.stringify(noGithub.body).includes(OWNER_TOKEN), false);
+    assert.equal(githubCalls.length, 0);
+    assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
+  } finally {
+    githubReaderRuntime.fetch = null;
+    await new Promise((resolve) => server.close(resolve));
+    if (savedOwner === undefined) delete process.env.CHIEF_TASK_OWNER_TOKEN;
+    else process.env.CHIEF_TASK_OWNER_TOKEN = savedOwner;
+    if (savedGithub === undefined) delete process.env.BLACK_LABEL_AI_github_readonly_token;
+    else process.env.BLACK_LABEL_AI_github_readonly_token = savedGithub;
+    if (savedWorker === undefined) delete process.env.TOKEN_ASTRA;
+    else process.env.TOKEN_ASTRA = savedWorker;
+    process.env.CHIEF_TASK_FEED_ENABLED = 'false';
+  }
   console.log('GitHub reader tests passed');
 }
 

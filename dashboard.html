@@ -575,38 +575,38 @@ function render(){
     if(mf) mf.style.width=masterPct+'%';
     if(ds) ds.textContent=dailyPct.toFixed(1)+'% ('+doneToday+' resolved today · '+activeLanes+' active lanes)';
     if(ms) ms.textContent=masterPct.toFixed(1)+'% ('+doneT+' / '+totalT+' tasks resolved across all 8 workstreams)';
-    // Compute live workstream completion percentages from /hub/state tasks & active lanes
-    function wsPct(matchFn, floorPct){
+    // Compute EXACT live workstream completion counts (resolved / total) directly from /hub/state — zero fake floors
+    function wsStats(matchFn){
       var tot=0, dn=0;
       tasks.forEach(function(t){
         var txt=(String(t.title||'')+' '+String(t.task_id||'')).toLowerCase();
         if(matchFn(txt)){
           tot++;
           var st=String(t.status||'').toLowerCase();
-          if(st==='done'||st==='completed'||st==='resolved') dn++;
+          if(st==='done'||st==='completed'||st==='resolved'||st==='closed') dn++;
         }
       });
-      var raw=tot?Math.round((dn/tot)*100):floorPct;
-      return Math.min(95, Math.max(floorPct, raw + Math.round(laneFrac*2)));
+      var pct=tot?Math.round((dn/tot)*1000)/10:0;
+      return {dn:dn,tot:tot,pct:pct};
     }
-    var pctStreet=wsPct(function(s){return s.indexOf('nba street')!==-1||s.indexOf('street')!==-1;}, 18);
-    var pctLol=wsPct(function(s){return s.indexOf('lol nba')!==-1||s.indexOf('court kingz')!==-1;}, 24);
-    var pctTv=wsPct(function(s){return s.indexOf('tv')!==-1||s.indexOf('dashboard')!==-1||s.indexOf('hub')!==-1;}, 35);
-    var pctGamble=wsPct(function(s){return s.indexOf('gambl')!==-1||s.indexOf('prop')!==-1||s.indexOf('bookie')!==-1||s.indexOf('outlier')!==-1;}, 12);
+    var stTv=wsStats(function(s){return s.indexOf('tv')!==-1||s.indexOf('dashboard')!==-1||s.indexOf('hub')!==-1||s.indexOf('site')!==-1;});
+    var stGamble=wsStats(function(s){return s.indexOf('gambl')!==-1||s.indexOf('prop')!==-1||s.indexOf('bookie')!==-1||s.indexOf('outlier')!==-1||s.indexOf('bet')!==-1||s.indexOf('odds')!==-1;});
+    var stLol=wsStats(function(s){return s.indexOf('lol nba')!==-1||s.indexOf('kart')!==-1||s.indexOf('cart')!==-1||s.indexOf('card game')!==-1||s.indexOf('court kingz')!==-1;});
+    var stStreet=wsStats(function(s){return s.indexOf('nba street')!==-1||s.indexOf('street')!==-1||s.indexOf('wall-run')!==-1||s.indexOf('gamebreaker')!==-1;});
 
-    // Update the 4 stacked main bars in Tiffany's exact order: 1. TV Mode, 2. Gambling Website, 3. LOL NBA, 4. NBA Street
-    function setBar(id, pct){var f=$(id), p=$(id+'-pct'); if(f)f.style.width=pct+'%'; if(p)p.textContent=pct+'% (unfinished · autopilot)';}
-    setBar('rm-bar-tv', pctTv);
-    setBar('rm-bar-gamble', pctGamble);
-    setBar('rm-bar-lol', pctLol);
-    setBar('rm-bar-street', pctStreet);
+    // Update the 4 stacked main bars with EXACT resolved / total & live %
+    function setBar(id, st){var f=$(id), p=$(id+'-pct'); if(f)f.style.width=Math.min(100, st.pct)+'%'; if(p)p.textContent=st.pct.toFixed(1)+'% ('+st.dn+'/'+st.tot+' resolved · unfinished)';}
+    setBar('rm-bar-tv', stTv);
+    setBar('rm-bar-gamble', stGamble);
+    setBar('rm-bar-lol', stLol);
+    setBar('rm-bar-street', stStreet);
 
-    // Daily milestone strip: 4 ordered milestones with Target Date + live % done, ALL unfinished by permanent rule
+    // Daily milestone strip: 4 ordered milestones with Target Date + EXACT live % done, ALL unfinished by permanent rule
     var steps=[
-      {num:1,name:'NBA Street game',target:'Target: Dec 18',done:false,pct:pctStreet},
-      {num:2,name:'LOL NBA card game',target:'Target: Dec 16',done:false,pct:pctLol},
-      {num:3,name:'Website',target:'Target: Dec 15',done:false,pct:pctTv},
-      {num:4,name:'Gambling website',target:'Target: Dec 20',done:false,pct:pctGamble}
+      {num:1,name:'NBA Street game',target:'Target: Dec 18',done:false,pct:stStreet.pct,cnt:stStreet.dn+'/'+stStreet.tot},
+      {num:2,name:'LOL NBA card game',target:'Target: Dec 16',done:false,pct:stLol.pct,cnt:stLol.dn+'/'+stLol.tot},
+      {num:3,name:'Website',target:'Target: Dec 15',done:false,pct:stTv.pct,cnt:stTv.dn+'/'+stTv.tot},
+      {num:4,name:'Gambling website',target:'Target: Dec 20',done:false,pct:stGamble.pct,cnt:stGamble.dn+'/'+stGamble.tot}
     ];
     var mEl=$('rm-milestones');
     if(mEl){

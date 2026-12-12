@@ -18,10 +18,26 @@ let lastError = null;
 let lastSuccessAt = null;
 let lastFailureAt = null;
 let throttledCount = 0;
+let budgetSkipped = 0;
 let circuitSkipped = 0;
 let lastProbeAt = 0;
 const BREAKER_THRESHOLD = 5;      // consecutive failures before the breaker opens
 const BREAKER_PROBE_MS = 30000;   // while open, at most 1 real attempt per 30s
+const RATE_LIMIT_PROBE_MS = 5 * 60 * 1000; // if the receiver says "rate limit", probe only every 5 min
+// Root cause of the 2026-12-12 HTTP 400 storm: the Cursor automation webhook counts every push as a run and the account
+// allows 200 runs/hour ("grok bot automation limit 200 per hour"). Keep our own hourly budget well under it.
+const HOUR_MS = 3600000;
+const HOURLY_SOFT_CAP = 120;      // routine/medium events stop here
+const HOURLY_HARD_CAP = 170;      // only critical events may use the last slice (account limit is 200, shared with other automations)
+const LOW_HOURLY_CAP = 30;        // heartbeat/drive classes together
+const CRITICAL = new Set(['deploy.failed', 'token.expiry_warning', 'auth.signin', 'block_queue.pushed', 'block_queue.routed', 'heartbeat.overdue', 'agent.clocked_on', 'agent.clocked_off', 'clock.changed', 'lane.task_changed']);
+const attempts = []; // [ms, isLow]
+function hourStats(now) {
+  while (attempts.length && now - attempts[0][0] > HOUR_MS) attempts.shift();
+  let low = 0; for (const a of attempts) if (a[1]) low++;
+  return { total: attempts.length, low };
+}
+let rateLimited = false;
 const DEAD_CONSECUTIVE = 3;       // dashboard alert threshold
 // Routine/noisy event classes: per-key cooldown + shared token bucket. Everything else
 // (task changes, queue pushes, clock on/off, deploy failures, blockers, sign-in, tokens) is never throttled.
@@ -206,12 +222,20 @@ async function emitHubEvent(eventType, data, opts = {}) {
     lowLast.set(lk, now);
     if (lowLast.size > 300) for (const [k, t] of lowLast) if (now - t > 600000) lowLast.delete(k);
   }
+  // Hourly budget (stay under the receiver's 200 runs/hour account limit).
+  if (!isTest && url) {
+    const hs = hourStats(now);
+    const isLow = Object.prototype.hasOwnProperty.call(LOW_PRIORITY, eventType);
+    const cap = CRITICAL.has(eventType) ? HOURLY_HARD_CAP : HOURLY_SOFT_CAP;
+    if (hs.total >= cap || (isLow && hs.low >= LOW_HOURLY_CAP)) { budgetSkipped++; return { ok: false, skipped: 'hourly_budget', event: eventType }; }
+  }
   // Circuit breaker: after repeated failures only probe the endpoint every 30s so a dead webhook is never hammered.
-  if (!isTest && url && consecutiveFailures >= BREAKER_THRESHOLD && now - lastProbeAt < BREAKER_PROBE_MS) {
+  if (!isTest && url && consecutiveFailures >= BREAKER_THRESHOLD && now - lastProbeAt < (rateLimited ? RATE_LIMIT_PROBE_MS : BREAKER_PROBE_MS)) {
     circuitSkipped++;
     return { ok: false, skipped: 'circuit_open', event: eventType };
   }
   lastProbeAt = now;
+  attempts.push([now, Object.prototype.hasOwnProperty.call(LOW_PRIORITY, eventType)]);
 
   const entry = { event: eventType, ts, status: 'pending', http_status: null };
   recent.unshift(entry);
@@ -237,12 +261,13 @@ async function emitHubEvent(eventType, data, opts = {}) {
     clearTimeout(timer);
     entry.http_status = resp.status;
     entry.status = resp.ok ? 'delivered' : 'http_error';
-    if (resp.ok) { delivered++; consecutiveFailures = 0; lastSuccessAt = ts; }
+    if (resp.ok) { delivered++; consecutiveFailures = 0; lastSuccessAt = ts; rateLimited = false; }
     else {
       failed++; consecutiveFailures++; lastFailureAt = ts;
       let body = '';
       try { body = scrub(await resp.text(), secret, url); } catch (_) { body = '(unreadable body)'; }
       entry.error_body = body;
+      rateLimited = /rate.?limit/i.test(body) || resp.status === 429;
       lastError = { event: eventType, http_status: resp.status, body, ts };
       console.error('hub hook non-2xx', eventType, resp.status, body);
     }
@@ -310,6 +335,9 @@ function getStatus() {
     throttled: throttledCount,
     circuit_open: consecutiveFailures >= BREAKER_THRESHOLD,
     circuit_skipped: circuitSkipped,
+    budget_skipped: budgetSkipped,
+    rate_limited: rateLimited,
+    hourly: Object.assign(hourStats(Date.now()), { soft_cap: HOURLY_SOFT_CAP, hard_cap: HOURLY_HARD_CAP, low_cap: LOW_HOURLY_CAP, receiver_limit: 200 }),
     rate_limit: { low_priority_events: Object.keys(LOW_PRIORITY), bucket_burst: BUCKET_CAP, bucket_refill_ms: BUCKET_REFILL_MS, breaker_threshold: BREAKER_THRESHOLD, breaker_probe_ms: BREAKER_PROBE_MS },
     dead_webhook: deadWebhook(),
     last_milestones: lastMilestones,

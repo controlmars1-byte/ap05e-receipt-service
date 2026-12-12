@@ -37,6 +37,14 @@ srv.listen(0, async () => {
   for (let i = 0; i < 40; i++) await hooks.fire('heartbeat.received', { agent: 'A' + i }, { force: true });
   assert.ok(hits - h2 <= 11, 'bucket burst capped, got ' + (hits - h2));
   assert.ok(hooks.getStatus().throttled > 40);
+  const hs = hooks.getStatus();
+  assert.ok(hs.hourly.total <= hs.hourly.hard_cap && hs.hourly.low <= hs.hourly.low_cap);
+  // hourly budget: non-critical events stop at the soft cap, critical ones still pass
+  let skipped = 0;
+  for (let i = 0; i < 200; i++) { const x = await hooks.fire('milestone.changed', { i }, { force: true }); if (x.skipped === 'hourly_budget') skipped++; }
+  assert.ok(skipped > 0 && hooks.getStatus().hourly.total <= hs.hourly.soft_cap, 'soft cap holds');
+  const cr = await hooks.fire('deploy.failed', { commit_hash: 'x' }, { force: true });
+  assert.strictEqual(cr.http_status, 200);
   console.log('hooks tests passed');
   srv.close();
 });

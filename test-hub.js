@@ -147,7 +147,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     assert.strictEqual((await call('POST', '/hub/claim', 'GROK_AGENT_6', { task_id: 'R6-1' }))[0], 200, 'allowed after 10 min');
   });
 
-  await test('ROUTING/PROTECTION: TQ-002 locked to Gemini, Meshy locked to Dot Chief, blockers -> Grok Agent 3, hard LOLNBA -> Grok 4.7 Build', async () => {
+  await test('ROUTING/PROTECTION: TQ-002 locked to Gemini, Meshy locked to Chief Dot, blockers -> Grok Agent 3, hard LOLNBA -> Grok 4.7 Build', async () => {
     let [c, j] = await mk('TQ-002', { assigned_to: 'GROK_AGENT_3' }); assert.strictEqual(j.result.assigned_to, 'GEMINI'); assert.strictEqual(j.result.protected, true);
     assert.strictEqual((await call('POST', '/hub/claim', 'GROK_AGENT_3', { task_id: 'TQ-002' }))[1].code, 'PROTECTED');
     [c, j] = await mk('MESHY-HEADS', { task_family: 'meshy' }); assert.strictEqual(j.result.assigned_to, 'DOT_CHIEF');

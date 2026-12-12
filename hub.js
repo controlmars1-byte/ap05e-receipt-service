@@ -238,7 +238,7 @@ async function createTask(creator, b) {
   });
 }
 
-// Dot Chief triage: requeue a dead-letter task (rule 7: to Grok Agent 3 unless protected).
+// Chief Dot triage: requeue a dead-letter task (rule 7: to Grok Agent 3 unless protected).
 async function requeue(agent, taskId) {
   return tx(async c => {
     const { rows: [row] } = await c.query('SELECT * FROM hub_tasks WHERE task_id = $1 FOR UPDATE', [taskId]);

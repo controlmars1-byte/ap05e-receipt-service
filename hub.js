@@ -631,6 +631,37 @@ async function addCosAsk(agent, b) {
   });
 }
 
+// Astra / Chief Dot (Lane 1) direct-ask log (Tiffany's direct asks to Astra only), slots 1-20.
+// Separate table hub_astra_asks; no seed rows, so unused slots stay blank.
+async function ensureAstraAsksTable() {
+  await pool.query('CREATE TABLE IF NOT EXISTS hub_astra_asks (slot INTEGER PRIMARY KEY CHECK (slot BETWEEN 1 AND 20), ask TEXT NOT NULL, asked_by TEXT NOT NULL DEFAULT \'Tiffany\', created_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+}
+async function listAstraAsks() {
+  await ensureAstraAsksTable();
+  const { rows } = await pool.query('SELECT slot, ask, asked_by, created_at FROM hub_astra_asks ORDER BY slot');
+  const asks = rows.filter(r => r.slot >= 1 && r.slot <= 20).map(r => ({ slot: r.slot, ask: r.ask, asked_by: r.asked_by, created_at: new Date(r.created_at).toISOString(), melbourne: new Date(r.created_at).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour12: true }) }));
+  const used = new Set(asks.map(a => a.slot));
+  let next = null; for (let i = 1; i <= 20; i++) if (!used.has(i)) { next = i; break; }
+  return { list: 'astra', asks, count: asks.length, capacity: 20, next_slot: next };
+}
+async function addAstraAsk(agent, b) {
+  const ask = typeof b.ask === 'string' ? b.ask.trim() : '';
+  if (!ask) throw new HubError(400, 'VALIDATION', 'ask required');
+  if (ask.length > 500) throw new HubError(400, 'VALIDATION', 'ask too long (max 500 chars)');
+  await ensureAstraAsksTable();
+  return tx(async c => {
+    await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['hub_astra_asks']);
+    const { rows } = await c.query('SELECT slot FROM hub_astra_asks');
+    const used = new Set(rows.map(r => r.slot));
+    let slot = null;
+    if (b.slot !== undefined && b.slot !== null) { slot = Number(b.slot); if (!Number.isInteger(slot) || slot < 1 || slot > 20) throw new HubError(400, 'VALIDATION', 'slot must be 1-20'); }
+    else { for (let i = 1; i <= 20; i++) if (!used.has(i)) { slot = i; break; } }
+    if (slot === null) throw new HubError(409, 'FULL', 'all 20 Astra direct-ask boxes are filled');
+    const up = await c.query('INSERT INTO hub_astra_asks (slot, ask, asked_by) VALUES ($1, $2, $3) ON CONFLICT (slot) DO UPDATE SET ask = EXCLUDED.ask, asked_by = EXCLUDED.asked_by, created_at = now() RETURNING slot, ask, created_at', [slot, ask, typeof b.asked_by === 'string' && b.asked_by.trim() ? b.asked_by.trim().slice(0, 60) : 'Tiffany']);
+    return { logged_by: agent, entry: up.rows[0] };
+  });
+}
+
 
 // ---- 8-lane heartbeat / clock / drive push hooks (backend only; owner instructions #14 & #15) ----
 const HOOK_LANES = Object.freeze([
@@ -790,6 +821,10 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       if (req.method === 'GET' && p === '/hub/cos-asks') {
         if (!need(res)) return true;
         return send(res, 200, Object.assign({ ok: true }, await listCosAsks()), CORS), true;
+      }
+      if (req.method === 'GET' && p === '/hub/astra-asks') {
+        if (!need(res)) return true;
+        return send(res, 200, Object.assign({ ok: true }, await listAstraAsks()), CORS), true;
       }
       if (req.method === 'GET' && p === '/hub/hooks/status') {
         return send(res, 200, { ok: true, hooks: hooks.getStatus() }, CORS), true;
@@ -1059,6 +1094,9 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       if (p === '/hub/cos-asks') {
         return send(res, 200, Object.assign({ ok: true }, await addCosAsk(agent, b), await listCosAsks()), CORS), true;
+      }
+      if (p === '/hub/astra-asks') {
+        return send(res, 200, Object.assign({ ok: true }, await addAstraAsk(agent, b), await listAstraAsks()), CORS), true;
       }
       if (p === '/hub/clock-on' || p === '/hub/clock-off') {
         const on = p === '/hub/clock-on';

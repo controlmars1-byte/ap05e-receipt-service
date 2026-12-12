@@ -152,3 +152,11 @@ INSERT INTO hub_cos_asks (slot, ask) VALUES
   (1, 'Restyle Master Chief panel + add 20 numbered Tiffany direct-ask boxes (10 per side)'),
   (2, 'Add Chief Grok tab between Astra and Master Chief')
 ON CONFLICT (slot) DO NOTHING;
+
+-- Astra / Chief Dot (Lane 1) direct asks from Tiffany only: slots 1-20. Separate from hub_cos_asks; NO seed rows (unused slots stay blank).
+CREATE TABLE IF NOT EXISTS hub_astra_asks (
+  slot INTEGER PRIMARY KEY CHECK (slot BETWEEN 1 AND 20),
+  ask TEXT NOT NULL,
+  asked_by TEXT NOT NULL DEFAULT 'Tiffany',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

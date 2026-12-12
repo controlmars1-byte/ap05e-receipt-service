@@ -146,7 +146,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief Grok — Master Bot (Lane 6, Panel 6)" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Chief Grok <span style="font-size:10px;font-weight:700;color:#86efac">· Master Bot · Lane 6</span></span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
   <button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1 — Agent Controls</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2 — Subscriptions &amp; Credits</button>
-  <button id="tab-master-grok" type="button" onclick="focusLane('DOT_CHIEF')" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
+  <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Master Chief</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode (1–8)</button>
 </div>
@@ -352,9 +352,25 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
     <div id="sleep-grid" class="sleep-grid"></div>
   </div>
 </div>
+<div id="page-astra-wrap" style="display:none" lang="en">
+  <div id="astra-direct-tasks" style="background:#041a14;border:2px solid #22c55e;border-radius:12px;padding:16px;margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+      <div>
+        <h2 style="margin:0 0 4px;font-size:20px;color:#bbf7d0">Your Direct Tasks <span id="astra-ask-count" class="meta" style="font-weight:600;color:#86efac">(0 / 20 logged)</span></h2>
+        <div style="font-size:12px;color:#86efac;font-weight:600">Astra / Chief Dot direct asks only — separate from Master Chief</div>
+      </div>
+      <button id="astra-jump-lane1" type="button" onclick="focusLane('DOT_CHIEF')" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:700;font-size:12px">Jump to Lane 1 Live Card</button>
+    </div>
+    <div id="astra-ask-grid" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <div id="astra-ask-left" class="astra-ask-col" style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px"></div>
+      <div id="astra-ask-right" class="astra-ask-col" style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+  </div>
+</div>
 <script>
 function showPage(n){
   var p1=document.getElementById('page-1-wrap'), p2=document.getElementById('page-2-wrap'), p3=document.getElementById('page-3-wrap');
+  var pa=document.getElementById('page-astra-wrap'); if(pa)pa.style.display='none';
   var t1=document.getElementById('tab-p1'), t2=document.getElementById('tab-p2'), t3=document.getElementById('tab-p3');
   if(!p1||!p2)return;
   p1.style.display=(n===1)?'block':'none';
@@ -396,6 +412,14 @@ document.addEventListener('fullscreenchange',function(){
   window.setTheme(saved);
 })();
 
+window.showAstraTasks=function(){
+  var p1=document.getElementById('page-1-wrap'), p2=document.getElementById('page-2-wrap'), p3=document.getElementById('page-3-wrap'), pa=document.getElementById('page-astra-wrap');
+  if(!pa)return;
+  if(p1)p1.style.display='none'; if(p2)p2.style.display='none'; if(p3)p3.style.display='none';
+  pa.style.display='block';
+  try{ history.replaceState(null,'','#astra'); }catch(e){}
+  if(typeof window.loadAstraAsks==='function')window.loadAstraAsks();
+};
 window.focusLane=function(ag){
   if(typeof showPage==='function')showPage(1);
   var el=document.querySelector('.card[data-agent="'+ag+'"]');
@@ -867,6 +891,36 @@ window.updateOverallBar=function(steps,agMap){
     }catch(e){}
   }
   chk();setInterval(chk,10000);
+})();
+</script>
+<script>
+(function(){
+  // Astra "Your Direct Tasks": 20 numbered boxes, 1-10 left / 11-20 right, live from /hub/astra-asks (separate from Master Chief /hub/cos-asks).
+  var asks={};
+  function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function build(){
+    var L=document.getElementById('astra-ask-left'),R=document.getElementById('astra-ask-right');if(!L||!R)return;
+    for(var i=1;i<=20;i++){
+      var el=document.getElementById('astra-ask-'+i);
+      if(!el){
+        el=document.createElement('div');el.id='astra-ask-'+i;el.className='astra-ask-box';el.setAttribute('data-slot',String(i));
+        el.style.cssText='display:flex;gap:10px;align-items:flex-start;min-height:34px;padding:6px 10px;border-radius:8px;border:1.5px solid #22c55e;background:#0b1f1a;color:#e8fff9;font-size:13px;line-height:1.35';
+        (i<=10?L:R).appendChild(el);
+      }
+      var a=asks[i];
+      var tip=a?('#'+i+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):'';
+      el.title=tip;
+      el.innerHTML='<span class="astra-ask-num" style="flex:0 0 26px;text-align:center;font-weight:800;color:'+(a?'#041a14':'#86efac')+';background:'+(a?'#4ade80':'transparent')+';border:1.5px solid #4ade80;border-radius:5px;padding:1px 0">'+i+'</span>'
+        +'<span class="astra-ask-text" style="flex:1;font-weight:600">'+(a?esc(a.ask)+'<span style="display:block;font-size:10px;font-weight:600;color:#86efac;margin-top:2px">'+esc(a.asked_by||'Tiffany')+(a.melbourne?' · '+esc(a.melbourne)+' Melbourne':'')+'</span>':'')+'</span>';
+      el.classList.toggle('filled',!!a);
+    }
+    var c=document.getElementById('astra-ask-count');if(c)c.textContent='('+Object.keys(asks).length+' / 20 logged)';
+  }
+  window.loadAstraAsks=async function(){
+    try{var r=await fetch('/hub/astra-asks',{cache:'no-store'});var j=await r.json();asks={};(j.asks||[]).forEach(function(a){if(a.slot>=1&&a.slot<=20)asks[a.slot]=a;});}catch(e){}
+    build();
+  };
+  build();window.loadAstraAsks();setInterval(window.loadAstraAsks,5000);
 })();
 </script>
 </body></html>

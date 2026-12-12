@@ -585,21 +585,38 @@ window.setTheme=function(t){
   try{localStorage.setItem('hub_v2_theme',t);}catch(e){}
   document.querySelectorAll('.theme-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-theme')===t);});
 };
-window.toggleFullScreen=function(){
+(function(){
   var doc=document, el=doc.documentElement;
-  var isFs=doc.fullscreenElement||doc.webkitFullscreenElement||doc.msFullscreenElement;
-  if(!isFs){
-    var req=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;
-    if(req){try{req.call(el);}catch(e){}}
-  } else {
-    var ex=doc.exitFullscreen||doc.webkitExitFullscreen||doc.msExitFullscreen;
-    if(ex){try{ex.call(doc);}catch(e){}}
+  function active(){return doc.fullscreenElement||doc.webkitFullscreenElement||doc.msFullscreenElement;}
+  function invoke(fn,target){
+    if(!fn)return;
+    try{var result=fn.call(target);if(result&&result.catch)result.catch(function(){});}catch(e){}
   }
-};
-document.addEventListener('fullscreenchange',function(){
-  var b=document.getElementById('fs-toggle-btn');
-  if(b) b.textContent=(document.fullscreenElement?'Exit Full Screen':'Full Screen');
-});
+  function exit(){invoke(doc.exitFullscreen||doc.webkitExitFullscreen||doc.webkitCancelFullScreen||doc.msExitFullscreen,doc);}
+  window.toggleFullScreen=function(){
+    if(active())exit();
+    else invoke(el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen||el.msRequestFullscreen,el);
+  };
+  var wasFullscreen=false;
+  function sync(){
+    var b=doc.getElementById('fs-toggle-btn'), on=!!active();
+    if(b){
+      b.textContent=on?'Exit Full Screen':'Full Screen';
+      if(!on&&wasFullscreen)b.focus({preventScroll:true});
+    }
+    wasFullscreen=on;
+  }
+  ['fullscreenchange','webkitfullscreenchange','MSFullscreenChange'].forEach(function(type){doc.addEventListener(type,sync);});
+  window.addEventListener('keydown',function(event){
+    if(!active())return;
+    var key=event.key, code=event.keyCode;
+    if(key!=='Escape'&&key!=='BrowserBack'&&key!=='GoBack'&&code!==461&&code!==10009)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(!event.repeat)exit();
+  },true);
+  sync();
+})();
 (function(){
   var saved='neon';
   try{saved=localStorage.getItem('hub_v2_theme')||'neon';}catch(e){}

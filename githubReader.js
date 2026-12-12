@@ -46,6 +46,15 @@ function githubReadonlyToken(env) {
   return value.trim();
 }
 
+// Live feed switch. True only when CHIEF_TASK_FEED_ENABLED is exactly "true".
+function feedSyncEnabled(env) {
+  const source = env || process.env;
+  const value = source === process.env
+    ? process.env.CHIEF_TASK_FEED_ENABLED
+    : source.CHIEF_TASK_FEED_ENABLED;
+  return value === 'true';
+}
+
 function contentsUrl(filePath, ref) {
   const clean = String(filePath == null ? '' : filePath).replace(/^\/+/, '');
   if (!clean || clean.length > 512 || /\\|\0|\?|#/.test(clean)) {
@@ -166,7 +175,8 @@ async function readChiefCounts(options) {
   const read = await readChiefFiles(options);
   const texts = {};
   for (const chief of CHIEFS) texts[chief] = read.files[chief].text;
-  const snap = buildSnapshot(texts, { commit: read.commit, mode: 'contents-api' });
+  const opts = options || {};
+  const snap = buildSnapshot(texts, { commit: read.commit, mode: 'contents-api', env: opts.env });
   const counts = {};
   for (const chief of CHIEFS) counts[chief] = countRow(snap.chiefs[chief]);
   counts.total = {
@@ -175,7 +185,7 @@ async function readChiefCounts(options) {
     template: snap.totals.template,
     empty: snap.totals.empty,
   };
-  return { ok: true, repo: REPO, branch: BRANCH, commit: read.commit, readOnly: true, syncEnabled: false, counts };
+  return { ok: true, repo: REPO, branch: BRANCH, commit: read.commit, readOnly: true, syncEnabled: feedSyncEnabled(opts.env), counts };
 }
 
 function parseChiefFile(chief, text) {
@@ -255,7 +265,7 @@ function buildSnapshot(texts, meta) {
   return {
     source: { repo: REPO, branch: BRANCH, commit: info.commit ?? null, mode: info.mode || 'contents-api' },
     readOnly: true,
-    syncEnabled: false,
+    syncEnabled: feedSyncEnabled(info.env),
     totals: {
       slots: values.reduce((sum, chief) => sum + chief.slotCount, 0),
       populated: values.reduce((sum, chief) => sum + chief.populated, 0),
@@ -269,6 +279,6 @@ function buildSnapshot(texts, meta) {
 
 module.exports = {
   OWNER, REPO, BRANCH, CHIEFS, SLOT_COUNT, STATUSES, CHIEF_FILES,
-  ChiefSyncError, githubReadonlyToken, contentsUrl, commitUrl, resolveCommitSha, fetchContents, readChiefFiles, readChiefCounts,
+  ChiefSyncError, githubReadonlyToken, feedSyncEnabled, contentsUrl, commitUrl, resolveCommitSha, fetchContents, readChiefFiles, readChiefCounts,
   parseChiefFile, buildSnapshot,
 };

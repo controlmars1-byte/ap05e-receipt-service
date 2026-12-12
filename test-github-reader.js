@@ -51,12 +51,17 @@ async function main() {
   const serverSrc = fs.readFileSync(require.resolve('./server.js'), 'utf8');
   const hubSrc = fs.readFileSync(require.resolve('./hub.js'), 'utf8');
   assert.match(src, /process\.env\.BLACK_LABEL_AI_github_readonly_token/);
-  assert.equal(src.includes('CHIEF_TASK_FEED_ENABLED'), false);
+  assert.match(src, /process\.env\.CHIEF_TASK_FEED_ENABLED/);
+  assert.doesNotMatch(src, /CHIEF_TASK_FEED_ENABLED\s*=/);
+  assert.doesNotMatch(src, /syncEnabled:\s*false/);
   for (const name of Object.keys(OTHER_KEYS)) assert.equal(src.includes(name), false, name);
   assert.match(serverSrc, /require\('\.\/githubReader'\)/);
   assert.match(serverSrc, /githubReader\.readChiefCounts\(\{ env: process\.env/);
   assert.match(serverSrc, /process\.env\.CHIEF_TASK_OWNER_TOKEN/);
-  assert.doesNotMatch(serverSrc, /process\.env\.CHIEF_TASK_FEED_ENABLED/);
+  assert.match(serverSrc, /process\.env\.BLACK_LABEL_AI_github_readonly_token/);
+  assert.match(serverSrc, /CHIEF_TASK_SYNC_TOKEN_/);
+  assert.match(serverSrc, /feedSyncEnabled\(process\.env\)/);
+  assert.doesNotMatch(serverSrc, /syncEnabled:\s*false/);
   assert.doesNotMatch(serverSrc, /CHIEF_TASK_FEED_ENABLED\s*=/);
   assert.equal(hubSrc.includes('githubReader'), false);
   assert.equal(hubSrc.includes('BLACK_LABEL_AI_github_readonly_token'), false);
@@ -157,6 +162,18 @@ async function main() {
   assert.equal(counted.counts.total.populated, 1);
   assert.equal(counted.files, undefined);
   assert.equal(JSON.stringify(counted).includes(MARKER), false);
+  assert.equal(counted.syncEnabled, false);
+  const enabledEnv = Object.assign({}, envWithToken(), { CHIEF_TASK_FEED_ENABLED: 'true' });
+  const enabledCounts = await reader.readChiefCounts({ env: enabledEnv, fetch: mockGithub([]) });
+  assert.equal(enabledCounts.syncEnabled, true);
+  assert.equal(reader.feedSyncEnabled(enabledEnv), true);
+  assert.equal(JSON.stringify(enabledCounts).includes(MARKER), false);
+  const disabledEnv = Object.assign({}, envWithToken(), { CHIEF_TASK_FEED_ENABLED: 'false' });
+  assert.equal((await reader.readChiefCounts({ env: disabledEnv, fetch: mockGithub([]) })).syncEnabled, false);
+  const unsetEnv = Object.assign({}, envWithToken());
+  delete unsetEnv.CHIEF_TASK_FEED_ENABLED;
+  assert.equal(reader.feedSyncEnabled(unsetEnv), false);
+  assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
   let pinnedRedirects = 0;
   await assert.rejects(
     () => reader.readChiefFiles({
@@ -214,12 +231,31 @@ async function main() {
   assert.deepEqual(parsed.chiefs.grok.slots[0].mentionedIds, ['FICT-DOT-002']);
   assert.equal(parsed.chiefs.dot.slots[0].kind, 'template');
   assert.equal(parsed.syncEnabled, false);
+  assert.equal(reader.buildSnapshot(populated, { env: { CHIEF_TASK_FEED_ENABLED: 'true' } }).syncEnabled, true);
+  assert.equal(reader.buildSnapshot(populated, { env: { CHIEF_TASK_FEED_ENABLED: 'false' } }).syncEnabled, false);
+  assert.equal(reader.buildSnapshot(populated, { env: {} }).syncEnabled, false);
+  assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
   const dup = fixture(labels.grok, { 1: { id: 'COS-001', title: 'A', status: 'Queued' }, 2: { id: 'COS-001', title: 'B', status: 'Queued' } });
   assert.throws(() => reader.buildSnapshot(Object.assign({}, populated, { grok: dup })), (err) => err instanceof reader.ChiefSyncError && /duplicate Task ID 'COS-001'/.test(err.message));
   assert.throws(() => reader.buildSnapshot(Object.assign({}, populated, { grok: populated.grok.replace(/## 7\. [^\n]*\n/, '') })), (err) => err instanceof reader.ChiefSyncError && /missing slot 7/.test(err.message));
   assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
 
-  const { server, githubReaderRuntime, GITHUB_COUNTS_PATH } = require('./server');
+  const { server, githubReaderRuntime, GITHUB_COUNTS_PATH, ownerToken } = require('./server');
+  const SHARED = 's'.repeat(40);
+  const distinctOwner = 'o'.repeat(40);
+  for (const key of ['BLACK_LABEL_AI_github_readonly_token', 'CHIEF_TASK_SYNC_TOKEN_ASTRA', 'CHIEF_TASK_SYNC_TOKEN_DOT', 'CHIEF_TASK_SYNC_TOKEN_GROK', 'CHIEF_TASK_SYNC_TOKEN_CUSTOM', 'TOKEN_ASTRA', 'TOKEN_DOT_CHIEF']) {
+    const env = { CHIEF_TASK_OWNER_TOKEN: SHARED, BLACK_LABEL_AI_github_readonly_token: 'g'.repeat(40) };
+    env[key] = SHARED;
+    assert.equal(ownerToken(env), '', key);
+  }
+  assert.equal(ownerToken({
+    CHIEF_TASK_OWNER_TOKEN: distinctOwner,
+    BLACK_LABEL_AI_github_readonly_token: 'g'.repeat(40),
+    CHIEF_TASK_SYNC_TOKEN_ASTRA: 'a'.repeat(40),
+    CHIEF_TASK_SYNC_TOKEN_DOT: 'd'.repeat(40),
+    CHIEF_TASK_SYNC_TOKEN_GROK: 'k'.repeat(40),
+    TOKEN_GROK_BUILD: 'w'.repeat(40),
+  }), distinctOwner);
   const OWNER_TOKEN = 'o'.repeat(40);
   const WORKER_TOKEN = 'w'.repeat(40);
   const savedOwner = process.env.CHIEF_TASK_OWNER_TOKEN;
@@ -258,6 +294,40 @@ async function main() {
     assert.equal(ok.body.commit, PIN);
     assert.equal(ok.body.readOnly, true);
     assert.equal(ok.body.syncEnabled, false);
+    assert.equal(githubCalls.filter((item) => new URL(item.url).pathname.endsWith('/commits/main')).length, 1);
+    assert.deepEqual(githubCalls.filter((item) => new URL(item.url).pathname.includes('/contents/')).map((item) => new URL(item.url).searchParams.get('ref')), [PIN, PIN, PIN]);
+    for (const item of githubCalls) {
+      assert.equal(item.init.headers.Authorization, 'Bearer ' + FIXTURE);
+      assert.equal(item.init.headers.Authorization.includes(OWNER_TOKEN), false);
+    }
+    process.env.CHIEF_TASK_FEED_ENABLED = 'true';
+    const enabled = await call({ Authorization: 'Bearer ' + OWNER_TOKEN });
+    assert.equal(enabled.status, 200);
+    assert.equal(enabled.body.syncEnabled, true);
+    assert.equal(enabled.body.counts.total.items, 60);
+    assert.equal(JSON.stringify(enabled.body).includes(MARKER), false);
+    process.env.CHIEF_TASK_FEED_ENABLED = 'false';
+    const disabledAgain = await call({ Authorization: 'Bearer ' + OWNER_TOKEN });
+    assert.equal(disabledAgain.status, 200);
+    assert.equal(disabledAgain.body.syncEnabled, false);
+    assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
+    for (const key of ['BLACK_LABEL_AI_github_readonly_token', 'CHIEF_TASK_SYNC_TOKEN_ASTRA', 'CHIEF_TASK_SYNC_TOKEN_DOT', 'CHIEF_TASK_SYNC_TOKEN_GROK', 'CHIEF_TASK_SYNC_TOKEN_CUSTOM', 'TOKEN_DOT_CHIEF']) {
+      const saved = process.env[key];
+      process.env.CHIEF_TASK_OWNER_TOKEN = SHARED;
+      process.env[key] = SHARED;
+      if (key !== 'BLACK_LABEL_AI_github_readonly_token') process.env.BLACK_LABEL_AI_github_readonly_token = FIXTURE;
+      githubCalls.length = 0;
+      const collidedKey = await call({ Authorization: 'Bearer ' + SHARED });
+      assert.equal(collidedKey.status, 503, key);
+      assert.equal(collidedKey.body.error, 'owner credential not configured', key);
+      assert.equal(githubCalls.length, 0, key);
+      assert.equal(JSON.stringify(collidedKey.body).includes(SHARED), false);
+      if (saved === undefined) delete process.env[key];
+      else process.env[key] = saved;
+    }
+    process.env.CHIEF_TASK_OWNER_TOKEN = OWNER_TOKEN;
+    process.env.BLACK_LABEL_AI_github_readonly_token = FIXTURE;
+    process.env.CHIEF_TASK_FEED_ENABLED = 'false';
     assert.equal(ok.body.branch, 'main');
     assert.equal(ok.body.counts.grok.items, 20);
     assert.equal(ok.body.counts.grok.populated, 1);
@@ -273,12 +343,6 @@ async function main() {
     assert.equal(ok.body.files, undefined);
     assert.equal(ok.body.counts.grok.slots, undefined);
     assert.equal(process.env.CHIEF_TASK_FEED_ENABLED, 'false');
-    assert.equal(githubCalls.filter((item) => new URL(item.url).pathname.endsWith('/commits/main')).length, 1);
-    assert.deepEqual(githubCalls.filter((item) => new URL(item.url).pathname.includes('/contents/')).map((item) => new URL(item.url).searchParams.get('ref')), [PIN, PIN, PIN]);
-    for (const item of githubCalls) {
-      assert.equal(item.init.headers.Authorization, 'Bearer ' + FIXTURE);
-      assert.equal(item.init.headers.Authorization.includes(OWNER_TOKEN), false);
-    }
     delete process.env.CHIEF_TASK_OWNER_TOKEN;
     githubCalls.length = 0;
     const unconfigured = await call();

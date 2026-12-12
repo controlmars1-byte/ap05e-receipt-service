@@ -122,13 +122,17 @@ function ownerToken(env) {
   const source = env || process.env;
   const token = source === process.env ? process.env.CHIEF_TASK_OWNER_TOKEN : source.CHIEF_TASK_OWNER_TOKEN;
   if (typeof token !== 'string' || token.length < 32) return '';
+  const githubToken = source === process.env ? process.env.BLACK_LABEL_AI_github_readonly_token : source.BLACK_LABEL_AI_github_readonly_token;
+  if (typeof githubToken === 'string' && githubToken.length > 0 && safeEq(githubToken, token)) return '';
   for (const [key, value] of Object.entries(source)) {
-    if (key.startsWith('TOKEN_') && typeof value === 'string' && safeEq(value, token)) return '';
+    if (typeof value !== 'string' || value.length === 0) continue;
+    if ((key.startsWith('TOKEN_') || key.startsWith('CHIEF_TASK_SYNC_TOKEN_')) && safeEq(value, token)) return '';
   }
   return token;
 }
 
-// Owner bearer only. Does not consult CHIEF_TASK_FEED_ENABLED, so the count check works while sync is off.
+// Owner bearer only. A matching GitHub read token, CHIEF_TASK_SYNC_TOKEN_*, or worker TOKEN_* is refused.
+// The count check still runs while the feed flag is false; syncEnabled reports that flag, it does not change it.
 function authorizeOwner(req, env) {
   const token = ownerToken(env);
   if (!token) return 'unconfigured';
@@ -158,7 +162,7 @@ function publicGithubCounts(body) {
   const total = finiteCount(body.counts && body.counts.total);
   if (!total) return null;
   counts.total = total;
-  return { ok: true, repo: body.repo, branch: 'main', commit: body.commit, readOnly: true, syncEnabled: false, counts };
+  return { ok: true, repo: body.repo, branch: 'main', commit: body.commit, readOnly: true, syncEnabled: githubReader.feedSyncEnabled(process.env), counts };
 }
 
 async function handleGithubChiefCounts(req, res) {
@@ -211,4 +215,4 @@ if (require.main === module) {
   server.listen(port, '0.0.0.0', () => console.log(SERVICE + ' listening on ' + port + ' (workers with tokens: ' + WORKERS.filter(tokenFor).length + ')'));
   hub.init(process.env.DATABASE_URL).then(d => console.log('hub v2 postgres: configured=' + d.configured + ' connected=' + d.connected + ' migrated=' + d.migrated + (d.error ? ' error=' + d.error : '')));
 }
-module.exports = { server, hub, WORKERS, githubReaderRuntime, GITHUB_COUNTS_PATH };
+module.exports = { server, hub, WORKERS, githubReaderRuntime, GITHUB_COUNTS_PATH, ownerToken };

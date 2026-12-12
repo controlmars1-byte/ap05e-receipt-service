@@ -23,6 +23,36 @@ const CAPABILITIES = {
   GROK_AGENT_3:  ['dashboard', 'ui', 'hub', 'css', 'theme', 'layout', 'qa', 'verify'],
 };
 
+
+// Owner instruction #22: every push payload starts with the canonical "<Agent Name> (lane <N>)" label.
+const CANON_LANES = Object.freeze({
+  DOT_CHIEF: [1, 'Astra'], DOT_TWO: [2, 'Dot 2'], DOT_TWO_THREE: [3, 'Dot 2.3'], DOT_THREE: [4, 'Dot 3'],
+  GEMINI: [5, 'Gemini'], MASTER_GROK: [6, 'Master Bot'], GROK_BUILD: [7, 'Grok 4.7 Build'], GROK_AGENT_3: [8, 'Claude'],
+  CLAUDE: [8, 'Claude'], DOT_1: [8, 'Claude'], DOT1: [8, 'Claude'], GROK_AGENT_FREE: [8, 'Claude'], ASTRA: [1, 'Astra'],
+});
+const canonLabel = (n, name) => name + ' (lane ' + n + ')';
+function resolveLaneAgent(d) {
+  const cands = [d.agent, d.lane_agent, d.assigned_to, d.from_agent, d.completed_by, d.claimed_by];
+  for (const c of cands) { const k = String(c || '').trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_'); if (CANON_LANES[k]) return k; }
+  if (typeof d.lane === 'number' || /^\d+$/.test(String(d.lane || ''))) { const n = Number(d.lane); const hit = Object.keys(CANON_LANES).find(k => CANON_LANES[k][0] === n && !['CLAUDE','DOT_1','DOT1','GROK_AGENT_FREE','ASTRA'].includes(k)); if (hit) return hit; }
+  const m = /lane\s*(\d+(?:\.\d+)?)/i.exec(String(d.lane || ''));
+  if (m) { const txt = String(d.lane).toLowerCase(); for (const k of ['DOT_CHIEF','DOT_TWO_THREE','DOT_TWO','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3']) if (txt.includes(CANON_LANES[k][1].toLowerCase())) return k; }
+  return null;
+}
+function withAgentLabel(eventType, data) {
+  const d = Object.assign({}, data);
+  // scrub legacy slot-8 names everywhere in the payload
+  for (const k of Object.keys(d)) if (typeof d[k] === 'string' && /dot 1\b|grok agent free|grok agent 3/i.test(d[k])) d[k] = d[k].replace(/Dot 1\b/gi, 'Claude').replace(/Grok Agent Free/gi, 'Claude').replace(/Grok Agent 3/gi, 'Claude');
+  let label;
+  const key = resolveLaneAgent(d);
+  if (key) label = canonLabel(CANON_LANES[key][0], CANON_LANES[key][1]);
+  else if (eventType === 'drive.changed' || eventType === 'drive.event') label = canonLabel(6, 'Master Bot') + ' · Drive monitor';
+  else if (eventType === 'deploy.failed') label = canonLabel(7, 'Grok 4.7 Build') + ' · Render deploy';
+  else label = canonLabel(6, 'Master Bot') + ' · Hub V2';
+  const headline = label + ' — ' + eventType + (d.test ? ' (test)' : '');
+  return { agent_label: label, headline, data: d };
+}
+
 function signStripeStyle(secret, tsSec, bodyStr) {
   const mac = crypto.createHmac('sha256', secret).update(`${tsSec}.${bodyStr}`).digest('hex');
   return `t=${tsSec},v1=${mac}`;
@@ -117,7 +147,8 @@ async function emitHubEvent(eventType, data, opts = {}) {
   const url = (process.env.HUB_WEBHOOK_URL || '').trim();
   const secret = (process.env.HUB_WEBHOOK_SECRET || '').trim();
   const ts = new Date().toISOString();
-  const payload = Object.assign({ event: eventType, ts, source: 'hub-v2' }, data || {});
+  const labeled = withAgentLabel(eventType, data || {});
+  const payload = Object.assign({ agent_label: labeled.agent_label, headline: labeled.headline, message: labeled.headline, event: eventType, ts, source: 'hub-v2' }, labeled.data);
 
   const dedupeKey = opts.dedupeKey || `${eventType}:${JSON.stringify(data || {})}`;
   const now = Date.now();
@@ -204,4 +235,4 @@ function getStatus() {
 // hooks.fire(): awaited delivery (returns the delivery result)
 const fire = (eventType, data, opts) => emitHubEvent(eventType, data, opts);
 
-module.exports = { emitHubEvent, fire, fireAsync, computeMilestones, computeQueueDepth, matchCapableAgent, checkMilestones, getStatus, signStripeStyle, CAPABILITIES };
+module.exports = { withAgentLabel, CANON_LANES, emitHubEvent, fire, fireAsync, computeMilestones, computeQueueDepth, matchCapableAgent, checkMilestones, getStatus, signStripeStyle, CAPABILITIES };

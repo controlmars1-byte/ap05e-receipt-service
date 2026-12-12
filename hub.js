@@ -861,6 +861,36 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         const stNow = await state(WORKERS);
         const ms = hooks.computeMilestones(stNow.tasks, stNow.agents);
         const qd = hooks.computeQueueDepth(stNow.tasks);
+        if (b.audit_all_hooks) {
+          const results = [];
+          const push = async (kind, r, lane) => results.push(Object.assign({ kind, lane: lane || null, agent_label: r.payload ? r.payload.agent_label : null, headline: r.payload ? r.payload.headline : null, payload_keys_start: r.payload ? Object.keys(r.payload).slice(0, 3) : null }, r));
+          for (const l of HOOK_LANES) {
+            const ag = (stNow.agents || []).find(x => x.agent === l.agent) || {};
+            await push('lane.task_changed', await hooks.fire('lane.task_changed', { test: true, snapshot: true, triggered_by: agent, action: 'audit_current_job', agent: l.agent, lane: l.lane, current_job: ag.active_task || ag.last_task_id || null, progress_pct: ag.progress_pct != null ? ag.progress_pct : null, clock_state: ag.clock_state || null }, { force: true }), l.lane);
+          }
+          for (const l of HOOK_LANES) {
+            const ag = (stNow.agents || []).find(x => x.agent === l.agent) || {};
+            await push('heartbeat.received', await hooks.fire('heartbeat.received', { test: true, triggered_by: agent, agent: l.agent, lane: l.lane, status: 'green', last_heartbeat_at: ag.last_heartbeat_at ? new Date(ag.last_heartbeat_at).toISOString() : null }, { force: true }), l.lane);
+          }
+          for (const l of HOOK_LANES) {
+            const ag = (stNow.agents || []).find(x => x.agent === l.agent) || {};
+            await push('heartbeat.overdue', await hooks.fire('heartbeat.overdue', { test: true, triggered_by: agent, agent: l.agent, lane: l.lane, status: 'red', overdue_seconds: 0, last_heartbeat_at: ag.last_heartbeat_at ? new Date(ag.last_heartbeat_at).toISOString() : null, note: 'audit test only; not a real overdue transition' }, { force: true }), l.lane);
+            await push('clock.changed', await hooks.fire('clock.changed', { test: true, triggered_by: agent, agent: l.agent, lane: l.lane, action: 'audit', status: 'green', clock_state: ag.clock_state || null, last_heartbeat_at: ag.last_heartbeat_at ? new Date(ag.last_heartbeat_at).toISOString() : null }, { force: true }), l.lane);
+          }
+          await push('auth.signin', await emitSignin('TEST sign-in (audit)', 'hub_v2', 'success', { test: true, triggered_by: agent }));
+          await push('deploy.failed', await hooks.fire('deploy.failed', { test: true, triggered_by: agent, commit_hash: 'TEST', error_summary: 'TEST audit only (no real failure)', service: 'srv-dce6nbq9lscs73enrd40', status: 'failed' }, { force: true }));
+          await push('token.expiry_warning', await hooks.fire('token.expiry_warning', { test: true, triggered_by: agent, token_name: 'TOKEN_TEST', expires_at: new Date(Date.now() + 12 * 3600000).toISOString(), hours_remaining: 12, expired: false, blocked_lanes: ['TEST lane'] }, { force: true }));
+          await push('milestone.changed', await hooks.fire('milestone.changed', { test: true, triggered_by: agent, milestones: ms, diffs: {} }, { force: true }));
+          await push('problem.state_changed', await hooks.fire('problem.state_changed', { test: true, triggered_by: agent, task_id: 'AUDIT-TEST', title: 'Audit test', from_state: 'none', to_state: 'pending', color: 'red' }, { force: true }));
+          await push('task_queue.changed', await hooks.fire('task_queue.changed', { test: true, triggered_by: agent, action: 'audit_snapshot', queue_depth: qd }, { force: true }));
+          await push('block_queue.pushed', await hooks.fire('block_queue.pushed', { test: true, triggered_by: agent, task_id: 'BLK-AUDIT', from_agent: agent, title: 'Audit test', reason: 'audit' }, { force: true }));
+          await push('block_queue.routed', await hooks.fire('block_queue.routed', { test: true, triggered_by: agent, task_id: 'BLK-AUDIT', from_agent: 'DOT_CHIEF', assigned_to: agent }, { force: true }));
+          await push('drive.event', await hooks.fire('drive.event', { test: true, triggered_by: agent, drive: 'AUDIT', drive_event: 'modified', file_name: 'audit.txt', path: '/audit/audit.txt', ts_aedt: new Date().toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour12: true }), metadata_only: true }, { force: true }));
+          await push('drive.changed', await hooks.fire('drive.changed', { test: true, triggered_by: agent, drive: 'AUDIT', drive_event: 'modified', file_name: 'audit.txt', path: '/audit/audit.txt', ts_aedt: new Date().toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour12: true }), metadata_only: true }, { force: true }));
+          const summary = {};
+          for (const r of results) { summary[r.kind] = summary[r.kind] || { count: 0, http_200: 0, labels: [] }; summary[r.kind].count++; if (r.http_status === 200) summary[r.kind].http_200++; if (!summary[r.kind].labels.includes(r.agent_label)) summary[r.kind].labels.push(r.agent_label); }
+          return send(res, 200, { ok: results.every(r => r.http_status === 200), audit: true, fired: results.length, all_http_200: results.every(r => r.http_status === 200), all_labeled: results.every(r => r.headline && /\(lane \d\)/.test(r.headline)), summary, results: results.map(r => ({ kind: r.kind, lane: r.lane, http_status: r.http_status, ok: r.ok, agent_label: r.agent_label, headline: r.headline, payload_keys_start: r.payload_keys_start, error: r.error || r.skipped || null })), hooks: hooks.getStatus() }, CORS), true;
+        }
         if (b.heartbeats_all_lanes || b.lane_jobs_all_lanes || b.auth_signin || b.deploy_failed || b.token_expiry_warning || b.verify_all) {
           const results = [];
           const wantHb = b.heartbeats_all_lanes || b.verify_all, wantJobs = b.lane_jobs_all_lanes || b.verify_all;

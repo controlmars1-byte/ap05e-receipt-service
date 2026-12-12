@@ -190,7 +190,9 @@ async function handleGithubChiefCounts(req, res) {
 async function handleStartAgents(req, res) {
   if (req.method === 'GET') return send(res, 200, Object.assign({ ok: true }, startAgentsCtl.state()), startAgents.HEADERS);
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method not allowed' }, startAgents.HEADERS);
-  const out = await startAgentsCtl.trigger();
+  // Body: { action: "start" | "stop" | "toggle" } (empty body = toggle). Unknown actions -> 400. Never fires on GET/boot.
+  const body = await readJson(req, 2048);
+  const out = await startAgentsCtl.trigger(body && typeof body === 'object' ? body.action : undefined);
   return send(res, out.code, out.body, startAgents.HEADERS);
 }
 

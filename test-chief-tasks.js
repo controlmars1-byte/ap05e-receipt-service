@@ -52,7 +52,7 @@ async function run(){
  let o=await call(env,'GET','/hub/chief-tasks',{});
  assert.equal(o.status,200);assert.equal(o.body.ok,true);assert.ok(o.body.queues);
  o=await call(env,'GET','/hub/chief-tasks/changes',{},'1');
- assert.equal(o.status,200);assert.equal(o.body.version,'7');
+ assert.equal(o.status,200);assert.match(o.body.version,/^[0-9]{1,20}$/);
  o=await call({CHIEF_TASK_FEED_ENABLED:'true'},'GET','/hub/chief-tasks',{});
  assert.equal(o.status,200);
  o=await call({},'GET','/hub/chief-tasks',{});

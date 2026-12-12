@@ -1,0 +1,60 @@
+{
+  "chief": "grok",
+  "chief_name": "Chief of Grok (Master Bot)",
+  "lane": "MASTER_GROK",
+  "lane_number": 6,
+  "window": 20,
+  "rule": "Rolling 1-20 queue (Owner Instruction #57, 13 Dec 2026 AEDT). 'active' = slots 1-20 shown on the Hub V2 Chief panel; 'backlog' = ordered overflow, position 1 promotes next. When a slot task is completed in the Hub V2 DB, or its status here is set to 'completed', it leaves the list and backlog #1 is promoted into the 1-20 list automatically. A push to main fires the GitHub webhook (/hub/chief-tasks/webhook), which re-reads this file. Reorder by moving entries; tasks not listed here follow Hub V2 priority order.",
+  "updated": "2026-12-13 AEDT",
+  "active": [
+    {
+      "slot": 1,
+      "task_id": "G-MG-05",
+      "title": "[Chief of Grok / Lane 6] Change pageSize from 3 to 4 in dashboard.html so Problems & Solutions pager shows 1-4 of 4 per page (4 rows/page, not a new problem row; no deploy without Tiffany ship; sync off)",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true
+    },
+    {
+      "slot": 2,
+      "task_id": "G-MG-06",
+      "title": "[Chief of Grok / Lane 6] Mira AI = research only (Tiffany 9:19 AM AEDT 13 Dec): stays OFF the Props AI website - no Mira workspace, no Codex connections; Chief of Grok tracks status only",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true
+    },
+    {
+      "slot": 3,
+      "task_id": "G-MG-07",
+      "title": "[Chief of Grok / Lane 6] Standing Auto-Ship + Deploy Freeze LIFTED (Tiffany 9:19 AM AEDT 13 Dec): no sign-off gates on builds; BL-29 LangGraph minimal stack + BL-28 Kelly calculator approved to merge & deploy; Chief of Grok coordinates; guardrails: no Hub V2 layout edits",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true
+    },
+    {
+      "slot": 4,
+      "task_id": "G-MG-01",
+      "title": "[LOL NBA + NBA Street] Coordinate dual-game milestone sign-off across Chief Dot, Dot 2, Dot 2.3 & Dot 3",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true
+    },
+    {
+      "slot": 5,
+      "task_id": "G-MG-03",
+      "title": "[NBA Street] Coordinate Android night-lighting Reaper & 2v2 match QA verification gate",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true
+    },
+    {
+      "slot": 6,
+      "task_id": "COS-Grok-001",
+      "title": "Problems and Solutions show four rows",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true
+    }
+  ],
+  "backlog": []
+}

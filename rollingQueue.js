@@ -1,0 +1,161 @@
+'use strict';
+// Rolling Chief of Staff 1-20 queue (Owner Instruction #57, 13 Dec 2026).
+// Each Chief seat shows its own lane's open Hub V2 tasks (Owner Instruction #30):
+// the first 20 in queue order fill slots 1-20, the rest are the ordered backlog.
+// Promotion is automatic: when a slot task is completed (Hub V2 DB) or marked
+// completed in its GitHub backlog file, it leaves the open set and backlog #1
+// moves into the 20-list on the very next read.
+// Queue order comes from chief-backlog/<seat>.json in this repo (bundled copy at
+// boot, refreshed from GitHub main on the push webhook and at most every 5 min).
+const fs=require('fs');
+const path=require('path');
+const crypto=require('crypto');
+
+const WINDOW=20;
+const LANES=Object.freeze({dot:'DOT_CHIEF',astra:'ASTRA',grok:'MASTER_GROK'});
+const LANE_NUMBERS=Object.freeze({dot:1,astra:1,grok:6});
+const SEATS=Object.freeze(Object.keys(LANES));
+const REPO='controlmars1-byte/ap05e-receipt-service';
+const BRANCH='main';
+const DIR='chief-backlog';
+const OPEN=new Set(['open','claimed']);
+const DONE=new Set(['completed','done','reviewed','cancelled']);
+const REFRESH_MS=5*60*1000;
+const MIN_WEBHOOK_GAP_MS=3000;
+
+function emptyOrder(){return {ids:[],done:new Set()};}
+// Parses a chief-backlog/<seat>.json document into an ordered id list.
+function parseOrderFile(text,seat){
+  let doc;try{doc=JSON.parse(text);}catch{return null;}
+  if(!doc||typeof doc!=='object'||(doc.chief&&doc.chief!==seat))return null;
+  const rows=[...(Array.isArray(doc.active)?doc.active:[]),...(Array.isArray(doc.backlog)?doc.backlog:[])];
+  const ids=[];const done=new Set();const seen=new Set();
+  for(const r of rows){
+    const id=r&&typeof r.task_id==='string'?r.task_id.trim():'';
+    if(!id||id.length>120||seen.has(id))continue;
+    seen.add(id);
+    if(DONE.has(String(r.status||'').toLowerCase()))done.add(id);else ids.push(id);
+  }
+  return {ids,done};
+}
+function loadBundled(dir){
+  const out={};
+  for(const seat of SEATS){
+    try{out[seat]=parseOrderFile(fs.readFileSync(path.join(dir||path.join(__dirname,DIR),seat+'.json'),'utf8'),seat)||emptyOrder();}
+    catch{out[seat]=emptyOrder();}
+  }
+  return out;
+}
+
+const state={orders:loadBundled(),rev:0,source:'bundled',commit:null,refreshedAt:0,lastWebhookAt:0,inflight:null};
+
+// Pure: DB rows (already in Hub V2 priority order) + order file -> active window + backlog.
+function compute(seat,rows,order){
+  const o=order||emptyOrder();
+  const rank=new Map(o.ids.map((id,i)=>[id,i]));
+  const open=(rows||[]).filter(r=>r&&OPEN.has(r.status)&&!o.done.has(r.task_id));
+  const sorted=open.map((r,i)=>({r,i})).sort((a,b)=>{
+    const ra=rank.has(a.r.task_id)?rank.get(a.r.task_id):Infinity, rb=rank.has(b.r.task_id)?rank.get(b.r.task_id):Infinity;
+    return ra!==rb?(ra<rb?-1:1):a.i-b.i;
+  }).map(x=>x.r);
+  const lane=LANES[seat];
+  let nextMarked=false;
+  const item=(r,extra)=>Object.assign({id:r.task_id,task_id:r.task_id,ask:r.title||r.task_id,title:r.title||'',status:r.status==='claimed'?'active':'queued',lane,lane_number:LANE_NUMBERS[seat],dashboard_push:true},extra);
+  const active=sorted.slice(0,WINDOW).map((r,i)=>{
+    let ds=r.status==='claimed'?'active':'queued';
+    if(ds==='queued'&&!nextMarked){ds='next';nextMarked=true;}
+    return item(r,{slot:i+1,display_status:ds});
+  });
+  const backlog=sorted.slice(WINDOW).map((r,i)=>item(r,{position:i+1,display_status:'backlog'}));
+  return {seat,lane,window:WINDOW,activeCount:active.length,backlogCount:backlog.length,active,backlog};
+}
+
+async function readLaneRows(c){
+  const lanes=SEATS.map(s=>LANES[s]);
+  const q=await c.query("SELECT task_id,title,status,assigned_to FROM hub_tasks WHERE assigned_to = ANY($1) AND status IN ('open','claimed') ORDER BY priority DESC, created_at, task_id",[lanes]);
+  return (q&&Array.isArray(q.rows)?q.rows:[]);
+}
+async function rollingQueues(c){
+  const rows=await readLaneRows(c);
+  const out={};
+  for(const seat of SEATS)out[seat]=compute(seat,rows.filter(r=>r.assigned_to===LANES[seat]),state.orders[seat]);
+  return out;
+}
+// Numeric (<=20 digits) signature so the dashboard long-poll wakes on any lane task change or order refresh.
+async function signature(q){
+  let n='0',m='0';
+  try{const r=await q("SELECT count(*)::text AS n, coalesce(floor(extract(epoch from max(updated_at))*1000),0)::bigint::text AS m, coalesce(string_agg(task_id||':'||status, ',' ORDER BY task_id),'') AS s FROM hub_tasks WHERE assigned_to = ANY($1)",[SEATS.map(s=>LANES[s])]);const row=r&&r.rows&&r.rows[0];if(row){n=String(row.n??'0');m=String(row.m??'0')+'|'+String(row.s??'');}}catch{}
+  return n+'|'+m+'|'+state.rev;
+}
+function combine(cursor,sig){
+  const h=crypto.createHash('sha256').update(String(cursor)+'#'+sig).digest('hex').slice(0,13);
+  return String(BigInt('0x'+h));
+}
+
+function contentsUrl(seat,ref){
+  if(!SEATS.includes(seat))throw Error('bad seat');
+  const r=ref&&/^[0-9a-f]{40}$/.test(ref)?ref:BRANCH;
+  return 'https://api.github.com/repos/'+REPO+'/contents/'+DIR+'/'+seat+'.json?ref='+r;
+}
+// Reads the three order files from GitHub (public repo, no credential). Keeps the old order on any failure.
+async function refresh(opts){
+  const o=opts||{};
+  const f=o.fetch||globalThis.fetch;
+  if(typeof f!=='function')return {ok:false,error:'no fetch'};
+  const next={};
+  for(const seat of SEATS){
+    try{
+      const res=await f(contentsUrl(seat,o.ref),{headers:{Accept:'application/vnd.github.raw+json','User-Agent':'ap05e-receipt-service','X-GitHub-Api-Version':'2022-11-28'},redirect:'manual'});
+      if(res&&res.status===404){next[seat]=emptyOrder();continue;}
+      if(!res||!res.ok)return {ok:false,error:'github read failed ('+(res&&res.status)+')'};
+      const parsed=parseOrderFile(await res.text(),seat);
+      if(!parsed)return {ok:false,error:'invalid '+seat+' order file'};
+      next[seat]=parsed;
+    }catch{return {ok:false,error:'github read failed'};}
+  }
+  state.orders=next;state.rev++;state.source='github';state.commit=o.ref&&/^[0-9a-f]{40}$/.test(o.ref)?o.ref:null;state.refreshedAt=Date.now();
+  return {ok:true,rev:state.rev};
+}
+function maybeBackgroundRefresh(now){
+  const t=now||Date.now();
+  if(state.inflight||t-state.refreshedAt<REFRESH_MS)return;
+  state.refreshedAt=t; // throttle even on failure
+  state.inflight=refresh().catch(()=>{}).finally(()=>{state.inflight=null;});
+}
+
+// GitHub push webhook. The payload is only a trigger: queue order is re-read from GitHub itself.
+// If CHIEF_BACKLOG_WEBHOOK_SECRET is set, X-Hub-Signature-256 must match.
+function verifySignature(raw,header,secret){
+  if(!secret)return true;
+  const m=/^sha256=([0-9a-f]{64})$/.exec(String(header||''));
+  if(!m)return false;
+  const want=crypto.createHmac('sha256',secret).update(raw).digest();
+  const got=Buffer.from(m[1],'hex');
+  return got.length===want.length&&crypto.timingSafeEqual(got,want);
+}
+function readRaw(req,max){
+  return new Promise((resolve,reject)=>{let n=0;const parts=[];
+    req.on('data',d=>{n+=d.length;if(n>max){reject(Object.assign(Error('too large'),{code:413}));req.destroy();}else parts.push(d);});
+    req.on('end',()=>resolve(Buffer.concat(parts)));req.on('error',reject);});
+}
+async function handleWebhook({req,env,fetch,now}){
+  if(req.method!=='POST')return {status:405,body:{ok:false,error:'method not allowed'}};
+  const raw=await readRaw(req,1024*1024);
+  if(!verifySignature(raw,req.headers['x-hub-signature-256'],env.CHIEF_BACKLOG_WEBHOOK_SECRET))return {status:401,body:{ok:false,error:'bad signature'}};
+  const event=String(req.headers['x-github-event']||'');
+  if(event==='ping')return {status:200,body:{ok:true,pong:true}};
+  if(event!=='push')return {status:202,body:{ok:true,ignored:event||'unknown'}};
+  let p;try{p=JSON.parse(raw.toString('utf8'));}catch{return {status:400,body:{ok:false,error:'invalid json'}};}
+  if(!p||!p.repository||p.repository.full_name!==REPO||p.ref!=='refs/heads/'+BRANCH)return {status:202,body:{ok:true,ignored:'not '+REPO+'@'+BRANCH}};
+  const t=now||Date.now();
+  if(t-state.lastWebhookAt<MIN_WEBHOOK_GAP_MS)return {status:202,body:{ok:true,ignored:'throttled'}};
+  state.lastWebhookAt=t;
+  const ref=typeof p.after==='string'&&/^[0-9a-f]{40}$/.test(p.after)?p.after:undefined;
+  const r=await refresh({ref,fetch});
+  if(!r.ok)return {status:502,body:{ok:false,error:r.error}};
+  return {status:200,body:{ok:true,refreshed:true,rev:r.rev}};
+}
+function status(){return {source:state.source,commit:state.commit,rev:state.rev,order_counts:Object.fromEntries(SEATS.map(s=>[s,state.orders[s].ids.length]))};}
+function _setOrders(o){state.orders=o;state.rev++;}
+
+module.exports={WINDOW,LANES,SEATS,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,_setOrders,_state:state};

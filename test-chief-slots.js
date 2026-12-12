@@ -7,10 +7,10 @@ const {snapshot} = require('./chiefTasks');
 async function run() {
   const db = new DatabaseSync(':memory:');
   try {
-    db.exec('CREATE TABLE chief_private_tasks(id TEXT PRIMARY KEY, seat TEXT, ask TEXT, status TEXT, created_at INTEGER)');
-    const insert = db.prepare('INSERT INTO chief_private_tasks VALUES(?,?,?,?,?)');
+    db.exec('CREATE TABLE chief_private_tasks(id TEXT PRIMARY KEY, seat TEXT, ask TEXT, status TEXT, created_at INTEGER, assignee TEXT)');
+    const insert = db.prepare('INSERT INTO chief_private_tasks VALUES(?,?,?,?,?,?)');
     let order = 0;
-    const add = (id, status, seat='astra') => insert.run(id, seat, 'Example '+id, status, ++order);
+    const add = (id, status, seat='astra',agent=null) => insert.run(id, seat, 'Example '+id, status, ++order,agent);
     const read = () => snapshot(fn => fn({query(sql, args=[]) {
       if (sql.startsWith('SELECT version')) return {rows:[{version:1}]};
       return {rows:db.prepare(sql.replace(/\$\d+/g, '?')).all(...args)};
@@ -31,6 +31,21 @@ async function run() {
     const updated = (await read()).queues.astra;
     assert.equal(updated[0].id,'COS-125');
     assert.equal(updated[1].id,'COS-022');
+    const AGENTS=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
+    for(let n=1010;n>920;n--){
+      add('COS-'+n,'queued',n%10<8?'astra':n%10===8?'dot':'grok',AGENTS[n%8]);
+    }
+    const {queues,requests}=await read();
+    assert.equal(queues.astra.length,20);
+    assert.equal(requests.length,60);
+    assert.deepEqual(requests.map(r=>r.id),Array.from({length:60},(_,i)=>'COS-'+(1010-i)));
+    assert.equal(new Set(requests.map(r=>r.assignee)).size,8);
+    assert.equal(new Set(requests.map(r=>r.seat)).size,3);
+    assert.ok(requests.filter(r=>r.seat==='astra').length>20);
+    db.exec("UPDATE chief_private_tasks SET ask='Edited' WHERE id='COS-999'");
+    const refreshed=(await read()).requests;
+    assert.equal(refreshed[11].ask,'Edited');
+    assert.equal(refreshed.filter(r=>r.id==='COS-999').length,1);
     console.log('Chief slot order checks passed');
   } finally { db.close(); }
 }

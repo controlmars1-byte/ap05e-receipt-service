@@ -398,7 +398,7 @@ const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_TWO_THREE', '
 const AGENT_KEY_PREFIX = 'agent_run:';
 const BLOCK_QUEUE_MAX = Math.max(1, parseInt(process.env.HUB_BLOCK_QUEUE_MAX || '10', 10) || 10);
 const LANES = Object.freeze({ DOT_CHIEF: 'Lane 1 (Chief Dot)', DOT_TWO: 'Lane 2 (Dot 2)', DOT_TWO_THREE: 'Lane 2.3 (Dot 2.3)', DOT_THREE: 'Lane 3 (Dot 3)', GEMINI: 'Lane 4 (Gemini)',
-  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 6 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 7 (Grok Agent 3 / Free)' });
+  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 6 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 7 (Claude)' });
 const laneFor = (target, lane) => LANES[target] || (typeof lane === 'string' && lane.trim() ? lane.trim().slice(0, 80) : target);
 const usagePct = v => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 const CLOCK_COLS = 'id, agent, lane, action, usage_pct, note, created_at';
@@ -433,7 +433,7 @@ const taskFields = (agent, hbRow, paused, openRows) => ({ card_display_mode: CAR
 const clockFields = (agent, by) => Object.assign({ lane: laneFor(agent), last_clock_at: null, last_clock_action: null, last_session_usage_pct: null }, by[agent] || {});
 const OVERNIGHT_KEY = 'overnight_mode';
 const isReservedRoleKey = k => k === OVERNIGHT_KEY || k.startsWith(AGENT_KEY_PREFIX);
-const normAgent = x => String(x === undefined || x === null ? '' : x).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+const normAgent = x => { const s = String(x === undefined || x === null ? '' : x).trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, ''); return s === 'CLAUDE' ? 'GROK_AGENT_3' : s; };
 
 async function ensureOvernightRow(c) {
   await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload) VALUES ($1,'system','off','system','{}'::jsonb)
@@ -472,7 +472,8 @@ async function getControls() {
     pool.query("SELECT task_id, title, assigned_to FROM hub_tasks WHERE status = 'open' AND assigned_to IS NOT NULL ORDER BY priority DESC, created_at LIMIT 200")]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r])); const prg = await latestProgressBy();
   const views = CONTROL_AGENTS.map(a => (v => Object.assign(v, clockFields(a, clk), progressFields(a, prg), taskFields(a, hbBy[a], v.paused, open.rows)))(controlView(ctl, a, hbBy[a])));
-  return { overnight_mode: ctl.overnight_mode, overnight_updated_by: ctl.overnight_updated_by, overnight_updated_at: ctl.overnight_updated_at,
+  return { standing_guards: { manual_clock_on_always_wins: true, two_agent_approval_for_hard_locks: true, applies_to: ['GROK_BUILD','GROK_AGENT_3','DOT_CHIEF','GEMINI','CLAUDE','MASTER_GROK','ALL_FUTURE_AGENTS'] },
+    overnight_mode: ctl.overnight_mode, overnight_updated_by: ctl.overnight_updated_by, overnight_updated_at: ctl.overnight_updated_at,
     locked: ctl.overnight_mode, control_agents: CONTROL_AGENTS, agents: Object.fromEntries(views.map(v => [v.agent, v])), list: views };
 }
 const upsertAgentRun = (c, agent, paused, by) => c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload, updated_at)
@@ -482,14 +483,14 @@ const upsertAgentRun = (c, agent, paused, by) => c.query(`INSERT INTO hub_role_c
   [AGENT_KEY_PREFIX + agent, agent, paused ? 'paused' : 'active', by, JSON.stringify({ paused: !!paused })]);
 
 // Per-agent pause/resume. paused: true|false|undefined (undefined = flip). Rejected with 409 LOCKED while overnight_mode is on.
-async function setAgentPaused(by, agentRaw, paused) {
+async function setAgentPaused(by, agentRaw, paused, opts = {}) {
   const agent = normAgent(agentRaw);
   if (!CONTROL_AGENTS.includes(agent)) throw new HubError(400, 'VALIDATION', 'agent must be one of ' + CONTROL_AGENTS.join(', '));
   if (paused !== undefined && typeof paused !== 'boolean') throw new HubError(400, 'VALIDATION', 'paused must be boolean');
   await tx(async c => {
     await ensureOvernightRow(c);
     const { rows: [o] } = await c.query('SELECT mode FROM hub_role_controls WHERE role_key = $1 FOR UPDATE', [OVERNIGHT_KEY]);
-    if (o.mode === 'on') throw new HubError(409, 'LOCKED', 'overnight mode is ON: per-agent run/pause is locked (turn overnight mode off or resume all)', { overnight_mode: true });
+    if (o.mode === 'on' && !opts.forceOverride) throw new HubError(409, 'LOCKED', 'overnight mode is ON: per-agent run/pause is locked (turn overnight mode off or resume all)', { overnight_mode: true });
     let target = paused;
     if (target === undefined) { const { rows: [r] } = await c.query('SELECT mode FROM hub_role_controls WHERE role_key = $1', [AGENT_KEY_PREFIX + agent]); target = !(r && r.mode === 'paused'); }
     await upsertAgentRun(c, agent, target, by);
@@ -613,7 +614,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       if (p === '/hub/clock-on' || p === '/hub/clock-off') {
         const on = p === '/hub/clock-on';
         const target = normAgent(b.agent || agent);
-        await setAgentPaused(agent, target, !on); // validates agent; clock-off = atomic hard clock-out (deletes heartbeat, clears memo, forces grey)
+        await setAgentPaused(agent, target, !on, { forceOverride: on }); // Manual clock-on always wins (standing guard) // validates agent; clock-off = atomic hard clock-out (deletes heartbeat, clears memo, forces grey)
         const usage = usagePct(b.usage_pct), lane = laneFor(target, b.lane), note = optStr(b.note, 500);
         const evt = await tx(async c => {
           if (on) {

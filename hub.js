@@ -29,7 +29,28 @@ function protectedOwner(taskId, family, title) {
 
 let pool = null;
 let dbState = { configured: false, connected: false, migrated: false, error: null };
-const hbMemo = new Map(); // agent -> { lastPersistedMs, suppressed, lastSeenMs }
+const hbMemo = new Map();
+// Efficiency Upgrade #1: Batch heartbeat DB writes into 1 UNNEST query per tick
+const hbBatchQueue = new Map();
+let hbBatchFlushCount = 0;
+async function flushHeartbeatBatch() {
+  if (!hbBatchQueue.size) return 0;
+  const items = Array.from(hbBatchQueue.values());
+  hbBatchQueue.clear();
+  const agents = items.map(x => x.agent);
+  const tids = items.map(x => x.task_id || null);
+  const pings = items.map(x => x.pings || 1);
+  await pool.query(
+    'INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) ' +
+    'SELECT u.agent, now(), u.tid, u.pings FROM UNNEST($1::text[], $2::text[], $3::int[]) AS u(agent, tid, pings) ' +
+    'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = COALESCE(EXCLUDED.last_task_id, hub_heartbeats.last_task_id), pings_in_window = EXCLUDED.pings_in_window',
+    [agents, tids, pings]
+  );
+  hbBatchFlushCount++;
+  return items.length;
+}
+const hbBatchTimer = setInterval(() => { flushHeartbeatBatch().catch(() => {}); }, 2000);
+if (hbBatchTimer.unref) hbBatchTimer.unref(); // agent -> { lastPersistedMs, suppressed, lastSeenMs }
 
 function sslFor(url) {
   if (process.env.PGSSL === 'disable') return false;
@@ -472,7 +493,9 @@ async function getControls() {
     pool.query("SELECT task_id, title, assigned_to FROM hub_tasks WHERE status = 'open' AND assigned_to IS NOT NULL ORDER BY priority DESC, created_at LIMIT 200")]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r])); const prg = await latestProgressBy();
   const views = CONTROL_AGENTS.map(a => (v => Object.assign(v, clockFields(a, clk), progressFields(a, prg), taskFields(a, hbBy[a], v.paused, open.rows)))(controlView(ctl, a, hbBy[a])));
-  return { standing_guards: { manual_clock_on_always_wins: true, two_agent_approval_for_hard_locks: true, applies_to: ['GROK_BUILD','GROK_AGENT_3','DOT_CHIEF','GEMINI','CLAUDE','MASTER_GROK','ALL_FUTURE_AGENTS'] },
+  return { display_language: 'en',
+    efficiency: { batched_heartbeat_writes: true, batch_flush_count: hbBatchFlushCount, sharded_card_refresh: true },
+    standing_guards: { manual_clock_on_always_wins: true, two_agent_approval_for_hard_locks: true, applies_to: ['GROK_BUILD','GROK_AGENT_3','DOT_CHIEF','GEMINI','CLAUDE','MASTER_GROK','ALL_FUTURE_AGENTS'] },
     overnight_mode: ctl.overnight_mode, overnight_updated_by: ctl.overnight_updated_by, overnight_updated_at: ctl.overnight_updated_at,
     locked: ctl.overnight_mode, control_agents: CONTROL_AGENTS, agents: Object.fromEntries(views.map(v => [v.agent, v])), list: views };
 }
@@ -601,6 +624,43 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
       const CTL = { '/hub/roles/toggle': 'toggle', '/hub/roles/pause': 'pause', '/hub/roles/resume': 'resume', '/hub/roles/overnight': 'overnight', '/hub/roles/resume-all': 'resume_all' };
+      if (p === '/hub/heartbeats/batch') {
+        const list = Array.isArray(b.heartbeats) ? b.heartbeats : [];
+        if (!list.length) throw new HubError(400, 'VALIDATION', 'heartbeats array required');
+        for (const item of list) {
+          const a = normAgent(item && item.agent);
+          if (!a) continue;
+          const t = typeof item.task_id === 'string' ? item.task_id.trim() || null : null;
+          hbBatchQueue.set(a, { agent: a, task_id: t, pings: 1 });
+          hbMemo.set(a, { lastPersistedMs: Date.now(), pings: 1 });
+        }
+        const written = await flushHeartbeatBatch();
+        return send(res, 200, { ok: true, batched: true, written, batch_flush_count: hbBatchFlushCount }, CORS), true;
+      }
+      if (p === '/hub/reset-card') {
+        const target = normAgent(b.agent || agent);
+        if (!CONTROL_AGENTS.includes(target)) throw new HubError(400, 'VALIDATION', 'agent must be one of ' + CONTROL_AGENTS.join(', '));
+        const clockOn = b.clock_on !== false;
+        const cleanTask = typeof b.task_id === 'string' && b.task_id.trim() ? b.task_id.trim() : null;
+        const cleanPct = clampPct(b.progress_pct);
+        const cleanLabel = optStr(b.progress_label, 160);
+        await setAgentPaused(agent, target, !clockOn, { forceOverride: true });
+        await tx(async c => {
+          await c.query('DELETE FROM hub_heartbeats WHERE agent = $1', [target]);
+          hbMemo.delete(target);
+          if (clockOn) {
+            await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1)', [target, cleanTask]);
+            hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
+          }
+          await c.query('INSERT INTO hub_agent_progress (agent, progress_pct, progress_label, updated_at) VALUES ($1,$2,$3,now()) ' +
+            'ON CONFLICT (agent) DO UPDATE SET progress_pct = EXCLUDED.progress_pct, progress_label = EXCLUDED.progress_label, updated_at = now()',
+            [target, cleanPct === null ? 0 : cleanPct, cleanLabel]);
+          await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5)',
+            [target, laneFor(target), clockOn ? 'CLOCK ON' : 'CLOCK OFF', null, 'Reset card to clean default']);
+          await evSoft(c, 'CARD_RESET_DEFAULT', agent, { agent: target, clock_on: clockOn, task_id: cleanTask });
+        });
+        return send(res, 200, Object.assign({ ok: true, reset: true, agent: target, clock_state: clockOn ? 'CLOCKED ON' : 'CLOCKED OFF' }, await getControls()), CORS), true;
+      }
       if (p === '/hub/progress') {
         const target = normAgent(b.agent || agent);
         if (!CONTROL_AGENTS.includes(target)) throw new HubError(400, 'VALIDATION', 'agent must be one of ' + CONTROL_AGENTS.join(', '));

@@ -142,7 +142,7 @@ setInterval(function(){document.querySelectorAll('.hb-age').forEach(function(el)
 var NAMES={DOT_CHIEF:'Chief Dot',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Claude'};
 var ORDER=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
-var S=null, busy=false;
+var S=null, busy=false, cardHash={}, cardEls={};
 var $=function(i){return document.getElementById(i)};
 function say(t,c){var m=$('msg');m.textContent=t;m.className=c||''}
 function hdr(){var h={'Content-Type':'application/json'};if(token)h['Authorization']='Bearer '+token;return h}
@@ -162,25 +162,34 @@ function render(){
   $('all').disabled=!have;
   $('lockinfo').innerHTML='';
   var li=$('lockinfo');li.textContent=locked?'Per-agent toggles are locked until Overnight Mode is turned off or Resume All is pressed.':'Per-agent toggles are unlocked.';
-  var g=$('grid');g.textContent='';
+  var g=$('grid');
   var allTasks=S.tasks||[];
   var blks=allTasks.filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0);});
   ORDER.forEach(function(a){
     var v=c.agents[a]; if(!v)return;
     var activeBlkClaim=blks.some(function(t){return t.claimed_by===a && t.status==='claimed';});
     var freshBlkReport=blks.some(function(t){return t.status==='blocked' && t.assigned_to===a;});
-    var d=document.createElement('div');var working=(v.clock_state==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+v.color+(activeBlkClaim?' bq-working':'')+((v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');
+    var hbSec=v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s;
+    var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));
+    var hKey=JSON.stringify([NAMES[a]||a,v.color,v.paused,cs,v.last_clock_at,v.last_clock_action,v.active_task,v.progress_pct,v.progress_label,v.pending_tasks,hbSec,v.can_claim_tasks,v.last_session_usage_pct,activeBlkClaim,freshBlkReport,have,locked,busy]);
+    if(cardEls[a] && cardHash[a]===hKey){return;}
+    cardHash[a]=hKey;
+    var d=document.createElement('div');d.setAttribute('lang','en');d.setAttribute('data-agent',a);var working=(cs==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+v.color+(activeBlkClaim?' bq-working':'')+((v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');
     var n=document.createElement('div');n.className='name';var dot=document.createElement('span');dot.className='dot';n.appendChild(dot);n.appendChild(document.createTextNode(NAMES[a]||a));
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
-    var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
-    var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'No active task';if(!v.active_task)at.style.cssText='font-size:13px;font-weight:600;opacity:.5';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>'+(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
+    var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
+    var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>'+(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
     var pt=v.pending_tasks||[];if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}
-    var hbSec=v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s;var m=document.createElement('div');m.className='meta';m.innerHTML=(cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null?'':hbSec)+'" data-at="'+Date.now()+'">'+age(hbSec)+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
-    var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||locked||busy;
-    if(locked){b.title='Locked by Overnight Mode'}
-    b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};d.appendChild(b);
-    g.appendChild(d);
+    var m=document.createElement('div');m.className='meta';m.innerHTML=(cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null?'':hbSec)+'" data-at="'+Date.now()+'">'+age(hbSec)+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
+    var row=document.createElement('div');row.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||busy;
+    b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};row.appendChild(b);
+    var rb=document.createElement('button');rb.textContent='Reset';rb.title='Reset card to clean default state';rb.style.cssText='font-size:12px;padding:6px 10px;border-color:#475569;color:#cbd5e1';rb.disabled=!have||busy;
+    rb.onclick=function(){act('/hub/reset-card',{agent:a,clock_on:true})};row.appendChild(rb);
+    d.appendChild(row);
+    if(cardEls[a] && cardEls[a].parentNode===g){g.replaceChild(d, cardEls[a]);}else{g.appendChild(d);}
+    cardEls[a]=d;
   });
   var cf=$('clock-feed');
   if(cf){

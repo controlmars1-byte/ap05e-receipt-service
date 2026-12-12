@@ -279,7 +279,7 @@ async function state(workers) {
     const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'grey';
     return { agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
-      controllable: cv.controllable, paused: cv.paused, run_state: cv.run_state, status: cv.status, color: cv.color, can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s };
+      controllable: cv.controllable, paused: cv.paused, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.paused ? 'CLOCKED OFF' : (cv.color === 'green' ? 'CLOCKED ON' : 'OFFLINE'), can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s };
   });
   return { counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
     podium: { tasks: tp, blockers: bp }, swept,
@@ -557,6 +557,20 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
       const CTL = { '/hub/roles/toggle': 'toggle', '/hub/roles/pause': 'pause', '/hub/roles/resume': 'resume', '/hub/roles/overnight': 'overnight', '/hub/roles/resume-all': 'resume_all' };
+      if (p === '/hub/clock-on') {
+        const target = String(b.agent || agent).toUpperCase();
+        await setAgentPaused(agent, target, false);
+        await pool.query(`INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1)
+          ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = COALESCE($2, hub_heartbeats.last_task_id), pings_in_window = 1`,
+          [target, typeof b.task_id === 'string' ? b.task_id.trim() || null : null]);
+        hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
+        return send(res, 200, Object.assign({ ok: true, agent: target, clock_state: 'CLOCKED ON' }, await getControls()), CORS), true;
+      }
+      if (p === '/hub/clock-off') {
+        const target = String(b.agent || agent).toUpperCase();
+        await setAgentPaused(agent, target, true);
+        return send(res, 200, Object.assign({ ok: true, agent: target, clock_state: 'CLOCKED OFF' }, await getControls()), CORS), true;
+      }
       if (CTL[p]) return send(res, 200, Object.assign({ ok: true, agent, action: CTL[p] }, await controlAction(agent, CTL[p], b)), CORS), true;
       const tid = typeof b.task_id === 'string' ? b.task_id.trim() : '';
       let out;

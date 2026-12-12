@@ -153,11 +153,11 @@ function render(){
     var n=document.createElement('div');n.className='name';var dot=document.createElement('span');dot.className='dot';n.appendChild(dot);n.appendChild(document.createTextNode(NAMES[a]||a));
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
-    var p=document.createElement('div');p.className='pill '+v.color;p.textContent=(v.status||'').toUpperCase();d.appendChild(p);
+    var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));var p=document.createElement('div');p.className='pill '+v.color;p.textContent=cs+' · '+(v.status||'').toUpperCase();d.appendChild(p);
     var m=document.createElement('div');m.className='meta';m.textContent='Heartbeat: '+age(v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s)+' · claims '+(v.can_claim_tasks?'enabled':'disabled');d.appendChild(m);
-    var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Run':'Pause';b.disabled=!have||locked||busy;
+    var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||locked||busy;
     if(locked){b.title='Locked by Overnight Mode'}
-    b.onclick=function(){act('/hub/roles/toggle',{agent:a,paused:!v.paused})};d.appendChild(b);
+    b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};d.appendChild(b);
     g.appendChild(d);
   });
   var bq=$('block-queue');

@@ -73,6 +73,30 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   .top-num.on{background:#14532d;border-color:#22c55e;color:#bbf7d0;box-shadow:0 0 10px rgba(34,197,94,.45)}
   .top-num.off{background:#7f1d1d;border-color:#ef4444;color:#fecaca;box-shadow:0 0 8px rgba(239,68,68,.35)}
   .card.green .active-task,.card.custom-glow .active-task{font-size:20px!important;font-weight:800!important;color:#4ade80!important;text-shadow:0 0 12px rgba(74,222,128,.55);border-color:rgba(74,222,128,.55)!important;background:rgba(20,83,45,.28)!important}
+
+  .theme-sw{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:8px;background:#0f172a;border:1px solid #38bdf8}
+  .theme-btn{padding:5px 10px;border-radius:6px;border:none;background:transparent;color:#cbd5e1;font-size:12px;font-weight:800;cursor:pointer}
+  .theme-btn.active{background:#0284c7;color:#fff;box-shadow:0 0 8px rgba(56,189,248,.6)}
+  body.theme-neon{background:#070b14;color:#e2e8f0}
+  body.theme-neon .card{box-shadow:0 0 14px rgba(56,189,248,.16);border-color:#1e3a5f}
+  body.theme-neon .card.green{box-shadow:0 0 18px rgba(74,222,128,.35);border-color:#22c55e}
+  body.theme-neon #problems-solutions-wrap{box-shadow:0 0 16px rgba(56,189,248,.22);border-color:#38bdf8}
+  body.theme-glass{background:linear-gradient(135deg,#e0f2fe 0%,#f8fafc 48%,#e2e8f0 100%)!important;color:#0f172a!important}
+  body.theme-glass .sub,body.theme-glass .meta,body.theme-glass .spark-lbl{color:#334155!important}
+  body.theme-glass .bar,body.theme-glass .card,body.theme-glass #problems-solutions-wrap,body.theme-glass #block-queue-wrap{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(148,163,184,.55)!important;color:#0f172a!important;box-shadow:0 8px 24px rgba(15,23,42,.08)!important}
+  body.theme-glass .card.green{border-color:#16a34a!important;box-shadow:0 0 0 2px rgba(22,163,74,.25),0 8px 24px rgba(15,23,42,.08)!important}
+  body.theme-glass .card.green .active-task,body.theme-glass .active-task{color:#15803d!important;background:rgba(34,197,94,.14)!important;text-shadow:none!important}
+  body.theme-glass .spark-wrap,body.theme-glass .ps-stat,body.theme-glass .pending-tasks{background:rgba(241,245,249,.85)!important;color:#0f172a!important;border-color:#cbd5e1!important}
+  body.theme-glass tr.ps-row-pending{background:rgba(239,68,68,.12)!important}
+  body.theme-glass tr.ps-row-pending td{color:#991b1b!important}
+  body.theme-glass tr.ps-row-resolved td{color:#0f172a!important}
+  body.theme-glass .theme-sw{background:rgba(255,255,255,.85);border-color:#94a3b8}
+  body.theme-glass .theme-btn{color:#334155}
+  body.theme-glass .theme-btn.active{background:#0f172a;color:#fff}
+  body.theme-glass .top-num.on{background:#16a34a;color:#fff;border-color:#15803d}
+  body.theme-glass .top-num.off{background:#dc2626;color:#fff;border-color:#b91c1c}
+  .lane-link-chip{display:inline-block;margin:6px 0 2px;padding:4px 8px;border-radius:6px;background:rgba(56,189,248,.16);border:1px solid #38bdf8;color:#38bdf8;font-size:11px;font-weight:700;text-decoration:none}
+  body.theme-glass .lane-link-chip{background:rgba(2,132,199,.12);color:#0369a1;border-color:#0284c7}
 </style></head><body>
 <div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 6) &amp; Claude (Card 8). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
@@ -94,6 +118,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <button id="all" class="all">Resume All</button>
   <div id="top-sleep-toggles" class="top-ctl-group" aria-label="Sleep/Wake Lane Toggles 1 to 8"></div>
   <div id="top-reset-btns" class="top-ctl-group" aria-label="Reset-to-Default Controls"></div>
+  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon">Neon</button><button type="button" class="theme-btn" data-theme="glass">Glass</button></div>
   <span id="lockinfo" class="meta"></span>
 </div>
 <div id="grid" class="grid"></div>
@@ -211,6 +236,22 @@ function showPage(n){
 }
 if(location.hash==='#page2'||location.search.indexOf('page=2')!==-1){ showPage(2); }
 setInterval(function(){document.querySelectorAll('.hb-age').forEach(function(el){var b=el.getAttribute('data-base'),t=Number(el.getAttribute('data-at')||0);if(b!==''&&b!=null&&t){var cur=Number(b)+Math.floor((Date.now()-t)/1000);el.textContent=age(cur);}});},1000);
+
+(function(){
+  function setTheme(t){
+    t=(t==='glass')?'glass':'neon';
+    document.body.classList.remove('theme-neon','theme-glass');
+    document.body.classList.add('theme-'+t);
+    try{localStorage.setItem('hub_v2_theme',t);}catch(e){}
+    document.querySelectorAll('.theme-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-theme')===t);});
+  }
+  var saved='neon';
+  try{saved=localStorage.getItem('hub_v2_theme')||'neon';}catch(e){}
+  setTheme(saved);
+  document.querySelectorAll('.theme-btn').forEach(function(b){
+    b.onclick=function(){setTheme(b.getAttribute('data-theme'));};
+  });
+})();
 </script>
 
 <script>
@@ -259,6 +300,7 @@ function render(){
     var spPts=(function(){var base=cs==='CLOCKED ON'?[2,3,4,5,6,Math.max(3,Math.round(pct/14))]:(pct>=100?[3,5,7,8,9,10]:[1,1,1,0,0,0]);var pts=base.map(function(val,i){return (i*21)+','+(18-Math.min(16,val*1.6));}).join(' ');var scol=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#64748b'));return '<div class="spark-wrap"><span class="spark-lbl">1h throughput</span><svg class="spark-svg" viewBox="0 0 110 20" preserveAspectRatio="none"><polyline fill="none" stroke="'+scol+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg></div>';})();var spEl=document.createElement('div');spEl.innerHTML=spPts;d.appendChild(spEl.firstChild);
     var pt=v.pending_tasks||[];if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}
     var m=document.createElement('div');m.className='meta';m.innerHTML=(cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null?'':hbSec)+'" data-at="'+Date.now()+'">'+age(hbSec)+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
+    if(a==='GROK_AGENT_3'){var lk=document.createElement('a');lk.className='lane-link-chip';lk.href='https://ap05e-receipt-service.onrender.com/hub/dashboard';lk.target='_blank';lk.rel='noopener';lk.textContent='Assigned Dashboard: Hub V2 Live ↗';d.appendChild(lk);}
     var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||busy;
     b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};d.appendChild(b);
     if(cardEls[a] && cardEls[a].parentNode===g){g.replaceChild(d, cardEls[a]);}else{g.appendChild(d);}

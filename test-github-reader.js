@@ -248,6 +248,9 @@ async function main() {
     env[key] = SHARED;
     assert.equal(ownerToken(env), '', key);
   }
+  assert.equal(ownerToken({ CHIEF_TASK_OWNER_TOKEN: 'ab1C' }), 'ab1C');
+  assert.equal(ownerToken({ CHIEF_TASK_OWNER_TOKEN: 'ab1' }), '');
+  assert.equal(ownerToken({ CHIEF_TASK_OWNER_TOKEN: 'ab1C', TOKEN_ASTRA: 'ab1C' }), '');
   assert.equal(ownerToken({
     CHIEF_TASK_OWNER_TOKEN: distinctOwner,
     BLACK_LABEL_AI_github_readonly_token: 'g'.repeat(40),

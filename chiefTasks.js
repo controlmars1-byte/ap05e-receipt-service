@@ -7,7 +7,10 @@ const STATUS=new Set(['queued','active','blocked','done','cancelled']);
 const RESET_ID=20;
 function eq(a,b){return crypto.timingSafeEqual(crypto.createHash('sha256').update(a).digest(),crypto.createHash('sha256').update(b).digest());}
 function validKey(k){return typeof k==='string'&&k.length>=32;}
-function configured(env){const keys=[env.CHIEF_TASK_OWNER_TOKEN,...SEATS.map(s=>env['CHIEF_TASK_SYNC_TOKEN_'+s.toUpperCase()])];const workerKeys=Object.entries(env).filter(([k,v])=>k.startsWith('TOKEN_')&&typeof v==='string').map(([,v])=>v);return env.CHIEF_TASK_FEED_ENABLED==='true'&&keys.every(validKey)&&new Set(keys).size===keys.length&&keys.every(k=>!workerKeys.includes(k));}
+// Owner key minimum length set by owner instruction (Tiffany). Sync tokens stay at 32.
+const OWNER_MIN=4;
+function validOwnerKey(k){return typeof k==='string'&&k.length>=OWNER_MIN;}
+function configured(env){const keys=[env.CHIEF_TASK_OWNER_TOKEN,...SEATS.map(s=>env['CHIEF_TASK_SYNC_TOKEN_'+s.toUpperCase()])];const workerKeys=Object.entries(env).filter(([k,v])=>k.startsWith('TOKEN_')&&typeof v==='string').map(([,v])=>v);return env.CHIEF_TASK_FEED_ENABLED==='true'&&validOwnerKey(env.CHIEF_TASK_OWNER_TOKEN)&&keys.slice(1).every(validKey)&&new Set(keys).size===keys.length&&keys.every(k=>!workerKeys.includes(k));}
 function authorize(headers,env,seat){const m=/^Bearer ([^\s]+)$/i.exec(headers.authorization||'');if(!configured(env)||!m)return false;const k=seat===null?env.CHIEF_TASK_OWNER_TOKEN:SEATS.includes(seat)?env['CHIEF_TASK_SYNC_TOKEN_'+seat.toUpperCase()]:null;return !!k&&eq(m[1],k);}
 function validate(body){
   const b=body||{};

@@ -121,10 +121,12 @@ const GITHUB_COUNTS_HEADERS = { 'Cache-Control': 'no-store, private', 'Vary': 'A
 // Test hook only. Production leaves fetch null so the reader uses global fetch. Never a token.
 const githubReaderRuntime = { fetch: null };
 
+// Owner key minimum length set by owner instruction (Tiffany). Worker/sync tokens stay at 32.
+const OWNER_TOKEN_MIN_LENGTH = 4;
 function ownerToken(env) {
   const source = env || process.env;
   const token = source === process.env ? process.env.CHIEF_TASK_OWNER_TOKEN : source.CHIEF_TASK_OWNER_TOKEN;
-  if (typeof token !== 'string' || token.length < 32) return '';
+  if (typeof token !== 'string' || token.length < OWNER_TOKEN_MIN_LENGTH) return '';
   const githubToken = source === process.env ? process.env.BLACK_LABEL_AI_github_readonly_token : source.BLACK_LABEL_AI_github_readonly_token;
   if (typeof githubToken === 'string' && githubToken.length > 0 && safeEq(githubToken, token)) return '';
   for (const [key, value] of Object.entries(source)) {

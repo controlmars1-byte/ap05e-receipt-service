@@ -7,6 +7,12 @@ assert.equal(t.configured({}),false);
 assert.equal(t.configured({...env,CHIEF_TASK_OWNER_TOKEN:env.TOKEN_ASTRA}),false);
 assert.equal(t.configured({...env,CHIEF_TASK_SYNC_TOKEN_DOT:env.CHIEF_TASK_SYNC_TOKEN_ASTRA}),false);
 assert.equal(t.configured(env),true);
+// Owner key minimum is 4 chars; sync tokens still require 32.
+assert.equal(t.configured({...env,CHIEF_TASK_OWNER_TOKEN:'ab1C'}),true);
+assert.equal(t.configured({...env,CHIEF_TASK_OWNER_TOKEN:'ab1'}),false);
+assert.equal(t.configured({...env,CHIEF_TASK_SYNC_TOKEN_DOT:'short'}),false);
+assert.equal(t.authorize(h('ab1C'),{...env,CHIEF_TASK_OWNER_TOKEN:'ab1C'},null),true);
+assert.equal(t.authorize(h('ab1D'),{...env,CHIEF_TASK_OWNER_TOKEN:'ab1C'},null),false);
 assert.equal(t.authorize({},env,null),false);
 assert.equal(t.authorize(h(env.TOKEN_ASTRA),env,null),false);
 assert.equal(t.authorize(h(env.CHIEF_TASK_SYNC_TOKEN_ASTRA),env,null),false);

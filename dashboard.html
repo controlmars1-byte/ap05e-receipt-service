@@ -170,6 +170,7 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 .grok-number{font:800 12px/1.6 ui-monospace,monospace;color:var(--grok-accent,#38bdf8);border:1px solid var(--line);border-radius:5px;padding:0 6px}
 #grid.grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:253.5px;gap:8px;}
 #grid .card{min-width:0;min-height:0;padding:8px;overflow:clip;overflow-wrap:anywhere;line-height:1.25;}
+#grid .name .panel-label{color:#60a5fa;}
 #grid .name{font-size:14px;position:relative;padding-right:40px;}
 #grok-classic-agent-icon{display:none;}
 #grid .grok-classic-agent-icon{position:absolute;right:0;top:0;width:36px;height:36px;background:radial-gradient(circle,#283240,#18212b 72%);border:1px solid #637185;border-radius:4px;pointer-events:none;}
@@ -701,7 +702,16 @@ function render(){
     if(cardEls[a] && cardHash[a]===hKey&&cardEls[a].parentNode===g){if(isChief){var sameHb=cardEls[a].querySelector('.hb-age');if(sameHb){sameHb.dataset.base=hbSec==null?'':String(hbSec);sameHb.dataset.at=String(Date.now());}}return;}
     cardHash[a]=hKey;
     var d=document.createElement('div');d.setAttribute('lang','en');d.setAttribute('data-agent',a);var working=(cs==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+displayColor+(activeBlkClaim?' bq-working':'')+(!isChief&&(v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');if(isChief){d.dataset.chiefPanel=CHIEF_PANELS[a];d.dataset.chiefOnline=String(chiefOnline);}
-    var n=document.createElement('div');n.className='name';var pIdx=ORDER.indexOf(a)+1;var isLaneOff=!!(v.sleeping||v.paused);var ic=document.createElement('button');ic.type='button';ic.className='agent-icon-btn'+(isLaneOff?' off':'');ic.textContent=String(pIdx);ic.title='Click icon to toggle Panel '+pIdx+' ('+(NAMES[a]||a)+') '+(isLaneOff?'ON (green)':'OFF (red)');ic.onclick=function(ev){ev.stopPropagation();if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isLaneOff?'/hub/wake':'/hub/sleep',{agent:a});};n.appendChild(ic);n.appendChild(document.createTextNode('Panel '+pIdx+' · '+(NAMES[a]||a)));
+    var n=document.createElement('div');n.className='name';var pIdx=ORDER.indexOf(a)+1;var isLaneOff=!!(v.sleeping||v.paused);var ic=document.createElement('button');ic.type='button';ic.className='agent-icon-btn'+(isLaneOff?' off':'');ic.textContent=String(pIdx);ic.title='Click icon to toggle Panel '+pIdx+' ('+(NAMES[a]||a)+') '+(isLaneOff?'ON (green)':'OFF (red)');ic.onclick=function(ev){ev.stopPropagation();if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isLaneOff?'/hub/wake':'/hub/sleep',{agent:a});};n.appendChild(ic);
+    var prefix='Panel '+pIdx;
+    if(pIdx>=1 && pIdx<=3){
+      var label=document.createElement('span');
+      label.className='panel-label';
+      label.textContent=prefix;
+      n.appendChild(label);
+      prefix='';
+    }
+    n.appendChild(document.createTextNode(prefix+' · '+(NAMES[a]||a)));
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
     var p=document.createElement('div');p.className='pill '+displayColor;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=isChief?(chiefOnline?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED'):cs+stamp;d.appendChild(p);
@@ -1242,7 +1252,7 @@ window.updateOverallBar=function(steps,agMap){
         if(seat==='dot'){
           const heading=card.querySelector('.name');
           for(const part of heading?.childNodes||[]){
-            if(part.nodeType===3&&part.textContent.includes('Panel 3 · Dot 2.3'))part.textContent='Panel 3 · Chief of Dot';
+            if(part.nodeType===3&&part.textContent===' · Dot 2.3')part.textContent=' · Chief of Dot';
           }
           const toggle=heading?.querySelector('.agent-icon-btn');
           if(toggle?.title.includes('(Dot 2.3)'))toggle.title=toggle.title.replace('(Dot 2.3)','(Chief of Dot)');
@@ -1393,7 +1403,7 @@ window.updateOverallBar=function(steps,agMap){
     if (filter !== window._psFilter) { filter = window._psFilter; page = 0; }
     filters.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.psFilter === filter)));
     const rows = [...list.querySelectorAll('tr.ps-row-pending,tr.ps-row-resolved')];
-    const pageSize = 3;
+    const pageSize = 4;
     page = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
     const start = page * pageSize;
     rows.forEach((row, i) => { row.hidden = i < start || i >= start + pageSize; });

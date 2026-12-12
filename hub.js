@@ -807,7 +807,10 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       if (req.method === 'GET' && (p === '/hub/dashboard' || p === '/hub/ui' || p === '/hub/overnight')) {
         // Static Overnight Control Panel. Contains NO secrets: the bearer token is typed by the operator and kept in sessionStorage only.
-        const html = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
+        let html = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
+        if (process.env.CHIEF_TASK_FEED_ENABLED !== 'true') {
+          html = html.replace(/<!-- CHIEF_PRIVATE_READ_CONTROLS_BEGIN -->[\s\S]*?<!-- CHIEF_PRIVATE_READ_CONTROLS_END -->/, '');
+        }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
           'Content-Security-Policy': dashboardPolicy(html) });
         return res.end(html), true;

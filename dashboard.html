@@ -194,13 +194,13 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 .grok-p2-column{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
 #grok-page2-grid table{max-width:100%;}
 @media(max-width:700px){#grok-page2-grid{grid-template-columns:minmax(0,1fr);}}
-#grok-tv-wall{display:grid;grid-template-columns:minmax(180px,17%) minmax(180px,17%) minmax(0,1fr);grid-template-areas:"chief triage lanes" "queue queue progress";gap:10px;align-items:start;}
-#grok-tv-work{display:contents;}
+#grok-tv-wall{display:grid;grid-template-columns:minmax(180px,17%) minmax(180px,17%) minmax(0,1fr);grid-template-areas:"chief triage work";gap:10px;align-items:start;}
+#grok-tv-work{grid-area:work;min-width:0;}
 #grok-tv-side{grid-area:chief;}
 #grok-triage{grid-area:triage;}
-#grok-lanes{grid-area:lanes;}
-#grok-queue{grid-area:queue;}
-#grok-tv-ops{grid-area:progress;}
+
+
+
 #grok-triage > .grok-layout-module{margin:0;border:0;background:transparent;border-radius:0;padding:0;}
 #grok-triage > .grok-layout-module + .grok-layout-module{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);}
 #grok-tv-wall .grok-layout-module{margin-top:0;}
@@ -213,7 +213,7 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-queue #game-tasks-list tr[hidden]{display:none!important;}
 #grok-queue #game-tasks-list table{table-layout:fixed;font-size:11px;}
 #grok-queue #game-tasks-list td,#grok-queue #game-tasks-list th{padding:3px 4px!important;white-space:normal!important;overflow-wrap:anywhere;}
-#grok-queue #game-tasks-list th:last-child{width:42%;}
+#grok-queue #game-tasks-list th:last-child{width:36%;}
 #grok-queue-pager{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;}
 #grok-queue-pager button{font-size:11px;padding:4px 7px;}
 #grok-problems #problems-solutions-wrap{margin:0!important;padding:4px 5px!important;min-width:0;line-height:1.2;}
@@ -253,7 +253,7 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-tv-ops #opb-pct{font-size:18px!important;}
 #grok-blocks #block-queue{overflow-wrap:anywhere;max-height:17rem;overflow:auto;scrollbar-width:thin;}
 @media(max-width:1050px){#grok-tv-wall{grid-template-columns:minmax(158px,20%) minmax(158px,20%) minmax(0,1fr);}#grid.grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:760px){#grok-tv-wall{grid-template-columns:minmax(0,1fr);grid-template-areas:"chief" "triage" "lanes" "queue" "progress";}}
+@media(max-width:760px){#grok-tv-wall{grid-template-columns:minmax(0,1fr);grid-template-areas:"chief" "triage" "work";}}
 
 body{isolation:isolate;}
 #grok-signal-backdrop{position:fixed;left:50%;top:50%;width:108vmin;height:108vmin;transform:translate(-50%,-50%);pointer-events:none;z-index:-1;overflow:visible;}
@@ -367,7 +367,17 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 <div id="msg"></div>
 
 <div id="grok-tv-wall"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="grok-selected-chief" aria-live="polite">Chief of Dot</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Chief of Grok</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
-  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Master Bot Direct Tasks</h3><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue and Problems &amp; Solutions"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
+  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Master Bot Direct Tasks</h3><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside><section id="grok-queue" class="grok-layout-module" aria-labelledby="grok-queue-title"><h2 id="grok-queue-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">03</span>Task Queue for Agents</h2><div id="game-tasks-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #22c55e;border-radius:10px;">
+  <h2 style="margin:0 0 10px;font-size:16px;color:#4ade80;">LOL NBA (Basketball Cart) &amp; NBA Street — Live Game Task Queue <span id="gt-total-badge" class="cap-badge" style="border-color:#22c55e;color:#4ade80">0 tasks</span></h2>
+  <div class="ps-strip" id="gt-strip">
+    <span class="ps-stat pen">Pending (Red): <span id="gt-cnt-pen">0</span></span>
+    <span class="ps-stat res" style="color:#4ade80;border-color:#22c55e">In-Flight (Green): <span id="gt-cnt-run">0</span></span>
+    <span class="ps-stat tot" style="color:#38bdf8;border-color:#38bdf8">Resolved (Blue): <span id="gt-cnt-done">0</span></span>
+    <span id="gt-lane-summary" class="meta" style="margin-left:auto"></span>
+  </div>
+  <div id="game-tasks-list" style="max-height:360px;overflow-y:auto;font-size:12px">Loading game tasks…</div>
+<div id="grok-queue-pager" aria-label="Agent task queue pages"><button type="button" id="grok-queue-prev">Previous</button><span id="grok-queue-count" aria-live="polite">0 tasks</span><button type="button" id="grok-queue-next">Next</button></div></div>
+</section></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue and Problems &amp; Solutions"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
   <div id="bq-overflow" class="bq-overflow" role="alert"></div>
   <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
@@ -409,17 +419,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
   <div class="rm-daily-track"><div id="rm-daily-fill" class="rm-daily-fill" style="width:0%"></div></div>
   <div id="rm-milestones" class="rm-milestones" style="margin-bottom:14px"></div>
   </div>
-</section></section></div><section id="grok-queue" class="grok-layout-module" aria-labelledby="grok-queue-title"><h2 id="grok-queue-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">03</span>Task Queue for Agents</h2><div id="game-tasks-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #22c55e;border-radius:10px;">
-  <h2 style="margin:0 0 10px;font-size:16px;color:#4ade80;">LOL NBA (Basketball Cart) &amp; NBA Street — Live Game Task Queue <span id="gt-total-badge" class="cap-badge" style="border-color:#22c55e;color:#4ade80">0 tasks</span></h2>
-  <div class="ps-strip" id="gt-strip">
-    <span class="ps-stat pen">Pending (Red): <span id="gt-cnt-pen">0</span></span>
-    <span class="ps-stat res" style="color:#4ade80;border-color:#22c55e">In-Flight (Green): <span id="gt-cnt-run">0</span></span>
-    <span class="ps-stat tot" style="color:#38bdf8;border-color:#38bdf8">Resolved (Blue): <span id="gt-cnt-done">0</span></span>
-    <span id="gt-lane-summary" class="meta" style="margin-left:auto"></span>
-  </div>
-  <div id="game-tasks-list" style="max-height:360px;overflow-y:auto;font-size:12px">Loading game tasks…</div>
-<div id="grok-queue-pager" aria-label="Agent task queue pages"><button type="button" id="grok-queue-prev">Previous</button><span id="grok-queue-count" aria-live="polite">0 tasks</span><button type="button" id="grok-queue-next">Next</button></div></div>
-</section></div></div>
+</section></section></div></div></div>
 <div id="page-2-wrap" style="display:none" class="grok-audit">
   <div id="grok-page2-grid"><div id="grok-p2-left" class="grok-p2-column"><div class="card" id="subscriptions-page2">
     <h2 style="margin:0 0 8px 0;font-size:1.1rem">Subscriptions and Monthly Credits</h2>

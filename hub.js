@@ -601,7 +601,7 @@ async function controlAction(by, action, b) {
 
 // ---- HTTP ----
 
-// Master Chief direct-ask log (Tiffany's direct asks only), slots 1-10.
+// Master Chief direct-ask log (Tiffany's direct asks only), slots 1-20.
 const COS_SEED = [
   [1, 'Restyle Master Chief panel + add 20 numbered Tiffany direct-ask boxes (10 per side)'],
   [2, 'Add Chief Grok tab between Astra and Master Chief'],
@@ -609,10 +609,10 @@ const COS_SEED = [
 async function listCosAsks() {
   for (const [slot, ask] of COS_SEED) await pool.query('INSERT INTO hub_cos_asks (slot, ask) VALUES ($1, $2) ON CONFLICT (slot) DO NOTHING', [slot, ask]);
   const { rows } = await pool.query('SELECT slot, ask, asked_by, created_at FROM hub_cos_asks ORDER BY slot');
-  const asks = rows.filter(r => r.slot >= 1 && r.slot <= 10).map(r => ({ slot: r.slot, ask: r.ask, asked_by: r.asked_by, created_at: new Date(r.created_at).toISOString(), melbourne: new Date(r.created_at).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour12: true }) }));
+  const asks = rows.filter(r => r.slot >= 1 && r.slot <= 20).map(r => ({ slot: r.slot, ask: r.ask, asked_by: r.asked_by, created_at: new Date(r.created_at).toISOString(), melbourne: new Date(r.created_at).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour12: true }) }));
   const used = new Set(asks.map(a => a.slot));
-  let next = null; for (let i = 1; i <= 10; i++) if (!used.has(i)) { next = i; break; }
-  return { asks, count: asks.length, capacity: 10, next_slot: next };
+  let next = null; for (let i = 1; i <= 20; i++) if (!used.has(i)) { next = i; break; }
+  return { asks, count: asks.length, capacity: 20, next_slot: next };
 }
 async function addCosAsk(agent, b) {
   const ask = typeof b.ask === 'string' ? b.ask.trim() : '';
@@ -623,9 +623,9 @@ async function addCosAsk(agent, b) {
     const { rows } = await c.query('SELECT slot FROM hub_cos_asks');
     const used = new Set(rows.map(r => r.slot));
     let slot = null;
-    if (b.slot !== undefined && b.slot !== null) { slot = Number(b.slot); if (!Number.isInteger(slot) || slot < 1 || slot > 10) throw new HubError(400, 'VALIDATION', 'slot must be 1-10'); }
-    else { for (let i = 1; i <= 10; i++) if (!used.has(i)) { slot = i; break; } }
-    if (slot === null) throw new HubError(409, 'FULL', 'all 10 direct-ask boxes are filled');
+    if (b.slot !== undefined && b.slot !== null) { slot = Number(b.slot); if (!Number.isInteger(slot) || slot < 1 || slot > 20) throw new HubError(400, 'VALIDATION', 'slot must be 1-20'); }
+    else { for (let i = 1; i <= 20; i++) if (!used.has(i)) { slot = i; break; } }
+    if (slot === null) throw new HubError(409, 'FULL', 'all 20 direct-ask boxes are filled');
     const up = await c.query('INSERT INTO hub_cos_asks (slot, ask, asked_by) VALUES ($1, $2, $3) ON CONFLICT (slot) DO UPDATE SET ask = EXCLUDED.ask, asked_by = EXCLUDED.asked_by, created_at = now() RETURNING slot, ask, created_at', [slot, ask, typeof b.asked_by === 'string' && b.asked_by.trim() ? b.asked_by.trim().slice(0, 60) : 'Tiffany']);
     return { logged_by: agent, entry: up.rows[0] };
   });

@@ -97,6 +97,11 @@ function contentsUrl(seat,ref){
   const r=ref&&/^[0-9a-f]{40}$/.test(ref)?ref:BRANCH;
   return 'https://api.github.com/repos/'+REPO+'/contents/'+DIR+'/'+seat+'.json?ref='+r;
 }
+function rawUrl(seat,ref){
+  if(!SEATS.includes(seat))throw Error('bad seat');
+  const r=ref&&/^[0-9a-f]{40}$/.test(ref)?ref:BRANCH;
+  return 'https://raw.githubusercontent.com/'+REPO+'/'+r+'/'+DIR+'/'+seat+'.json';
+}
 // Reads the three order files from GitHub (public repo, no credential). Keeps the old order on any failure.
 async function refresh(opts){
   const o=opts||{};
@@ -105,7 +110,9 @@ async function refresh(opts){
   const next={};
   for(const seat of SEATS){
     try{
-      const res=await f(contentsUrl(seat,o.ref),{headers:{Accept:'application/vnd.github.raw+json','User-Agent':'ap05e-receipt-service','X-GitHub-Api-Version':'2022-11-28'},redirect:'manual'});
+      // raw.githubusercontent.com first (not subject to the shared-IP REST API rate limit that 403s on Render), REST API as fallback.
+      let res=await f(rawUrl(seat,o.ref),{headers:{'User-Agent':'ap05e-receipt-service'},redirect:'manual'}).catch(()=>null);
+      if(!res||(!res.ok&&res.status!==404))res=await f(contentsUrl(seat,o.ref),{headers:{Accept:'application/vnd.github.raw+json','User-Agent':'ap05e-receipt-service','X-GitHub-Api-Version':'2022-11-28'},redirect:'manual'});
       if(res&&res.status===404){next[seat]=emptyOrder();continue;}
       if(!res||!res.ok)return {ok:false,error:'github read failed ('+(res&&res.status)+')'};
       const parsed=parseOrderFile(await res.text(),seat);
@@ -158,4 +165,4 @@ async function handleWebhook({req,env,fetch,now}){
 function status(){return {source:state.source,commit:state.commit,rev:state.rev,order_counts:Object.fromEntries(SEATS.map(s=>[s,state.orders[s].ids.length]))};}
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={WINDOW,LANES,SEATS,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,_setOrders,_state:state};
+module.exports={WINDOW,LANES,SEATS,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

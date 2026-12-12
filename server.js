@@ -16,6 +16,7 @@ const EMERGENCY_PREFIX = 'AP-05E';
 const RESUME_WINDOW_MS = parseInt(process.env.RESUME_WINDOW_MS, 10) || 10 * 60 * 1000;
 const STARTED_AT = Date.now();
 const hub = require('./hub');
+const observability = require('./hubObservability');
 const { presence: chiefPresence } = require('./chiefPresence');
 const githubReader = require('./githubReader');
 const startAgents = require('./startAgents');
@@ -194,10 +195,21 @@ async function handleStartAgents(req, res) {
   return send(res, out.code, out.body, startAgents.HEADERS);
 }
 
+const observabilityRoute = observability.create({
+  pool: hub._pool,
+  ready: () => hub.publicDb().migrated,
+  identify, send, readJson, env: () => process.env, workers: WORKERS,
+  receiptMatches: (worker, task, attempt, id) => receipts.some(r =>
+    r.receipt_id === id && r.worker === worker && r.task === task && r.attempt === attempt &&
+    r.resumed !== true && ['clock-on','heartbeat'].includes(r.action) &&
+    Date.now() - Date.parse(r.accepted_at) < MAX_SKEW_MS),
+});
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname.replace(/\/+$/, '') || '/';
   try {
+    if (await observabilityRoute(req, res, path, url)) return;
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
     if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, service: SERVICE, ts: new Date().toISOString() }, CORS);
     if (req.method === 'GET' && path === '/status') {

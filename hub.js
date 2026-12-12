@@ -498,6 +498,9 @@ function controlView(ctl, agent, hbRow) {
       updated_by: rec.updated_by || null, updated_at: rec.updated_at || null });
 }
 function applyColorState(view, blockedAgents) {
+  if (view.sleeping || view.paused) {
+    view.color = 'grey'; view.status = view.sleeping ? 'sleeping' : 'paused'; return view;
+  }
   if (blockedAgents && blockedAgents.has(view.agent)) {
     view.color = 'red'; view.status = 'blocked'; return view;
   }

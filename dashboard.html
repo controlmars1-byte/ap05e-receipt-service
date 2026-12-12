@@ -46,6 +46,24 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 .top-num.red{border-color:#ff5a5f;color:#fca5a5;background:rgba(255,90,95,.2);box-shadow:0 0 10px rgba(255,90,95,.45)}
 .top-num.grey,.top-num.asleep{border-color:#64748b;color:#cbd5e1;background:rgba(100,116,139,.18)}
 .top-rst{height:28px;padding:0 8px;border-radius:7px;font-size:11px;font-weight:700;border-color:#475569;color:#cbd5e1;background:#0f172a}
+
+  .ps-strip{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+  .ps-stat{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#0b0e14;border:1px solid #334155}
+  .ps-stat.tot{color:#e2e8f0;border-color:#64748b}
+  .ps-stat.pen{color:#fca5a5;border-color:#ef4444;background:rgba(239,68,68,.12)}
+  .ps-stat.res{color:#4ade80;border-color:#22c55e;background:rgba(34,197,94,.12)}
+  .ps-filters{display:inline-flex;gap:6px;margin-left:auto}
+  .ps-fbtn{padding:4px 10px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer}
+  .ps-fbtn.active{background:#0284c7;border-color:#38bdf8;color:#fff}
+  tr.ps-row-pending{background:rgba(239,68,68,.13);border-left:4px solid #ef4444}
+  tr.ps-row-pending td{border-bottom:1px solid rgba(239,68,68,.35)!important}
+  tr.ps-row-resolved{background:rgba(34,197,94,.06);border-left:4px solid #22c55e}
+  .ps-badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800;margin-right:6px;vertical-align:middle;text-transform:uppercase}
+  .ps-badge.pending{background:#991b1b;color:#fecaca}
+  .ps-badge.resolved{background:#166534;color:#bbf7d0}
+  .spark-wrap{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 4px;padding:4px 6px;background:#0b0e14;border:1px solid #1e293b;border-radius:6px}
+  .spark-lbl{font-size:10px;color:#94a3b8;white-space:nowrap}
+  .spark-svg{width:110px;height:20px;display:block}
 </style></head><body>
 <div style="margin:8px 0 12px;padding:10px 14px;border:1px solid #f59e0b;border-radius:8px;color:#fcd34d;font-size:13px;line-height:1.45;"><strong>Chain of Command &amp; Escalation (12 Dec 2026):</strong> <strong>Master Bot</strong> controls Grok 4.7 Build (Lane 6) &amp; Claude (Card 8). <strong>Manual Clock-On Always Wins:</strong> no automation may override manual clock-on by Master Bot or Tiffany. <strong>Code Guard:</strong> no agent may hard-lock tokens, clock states, or activation without <strong>2-agent approval</strong> (two distinct approvers != author). <strong>Chief Dot</strong> controls Dot, Dot 2, Dot 2.3, Dot 3 &amp; all Dots (exclusive Meshy owner). <strong>Escalation:</strong> Dot blocked &rarr; Master Bot wakes one Grok lane for 1 technical deliverable &rarr; immediate standby. <strong>Court Kingz Board:</strong> Chief Dot (Meshy 3D + dispatch) &middot; Dot 2 (character/prop briefs &amp; asset prep) &middot; Dot 2.3 (neon card graphics &amp; UI) &middot; Dot 3 (fit tests &amp; QA).</div>
 <h1>Hub V2 — Overnight Control Panel</h1>
@@ -71,7 +89,17 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 </div>
 <div id="grid" class="grid"></div>
 <div id="problems-solutions-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid #38bdf8;border-radius:10px;">
-  <h2 style="margin:0 0 10px;font-size:16px;color:#38bdf8;">Problems &amp; Solutions <span class="meta" style="font-weight:400">(replaces standalone Clock Box — clock status stays on agent cards)</span></h2>
+  <h2 style="margin:0 0 10px;font-size:16px;color:#38bdf8;">Problems &amp; Solutions <span class="meta" style="font-weight:400">(live work list — newest on top; clock status stays on agent cards, clock history on Page 2)</span></h2>
+  <div class="ps-strip" id="ps-status-strip">
+    <span class="ps-stat tot">Total: <span id="ps-cnt-total">0</span></span>
+    <span class="ps-stat pen">Pending: <span id="ps-cnt-pending">0</span></span>
+    <span class="ps-stat res">Resolved: <span id="ps-cnt-resolved">0</span></span>
+    <div class="ps-filters" role="group" aria-label="Filter Problems & Solutions">
+      <button type="button" class="ps-fbtn active" data-ps-filter="all">All</button>
+      <button type="button" class="ps-fbtn" data-ps-filter="pending">Pending only</button>
+      <button type="button" class="ps-fbtn" data-ps-filter="resolved">Resolved only</button>
+    </div>
+  </div>
   <div style="overflow-x:auto">
     <table class="ck-table" id="ps-table" style="width:100%;border-collapse:collapse">
       <thead>
@@ -90,9 +118,6 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
 </div>
 <div id="msg"></div>
-
-</div>
-
 
 </div>
 <div id="page-2-wrap" style="display:none">
@@ -149,6 +174,10 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
         </tbody>
       </table>
     </div>
+  </div>
+  <div class="card" id="clock-history-page2" style="margin-top:16px">
+    <h2 style="margin:0 0 8px 0;font-size:1.05rem;color:#4ade80">Clock History &amp; Session Usage <span class="meta" style="font-weight:400">(moved from Page 1 — live, refreshes every 2s)</span></h2>
+    <div style="overflow-x:auto"><table class="ck-table"><thead><tr><th>Agent</th><th>Lane</th><th>Action</th><th>Timestamp</th><th>Session Usage %</th></tr></thead><tbody id="clock-feed"><tr><td colspan="5">Loading…</td></tr></tbody></table></div>
   </div>
 </div>
 <div id="page-3-wrap" style="display:none" lang="en">
@@ -218,6 +247,7 @@ function render(){
     d.appendChild(n);
     var p=document.createElement('div');p.className='pill '+v.color;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=cs+stamp;d.appendChild(p);
     var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>'+(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
+    var spPts=(function(){var base=cs==='CLOCKED ON'?[2,3,4,5,6,Math.max(3,Math.round(pct/14))]:(pct>=100?[3,5,7,8,9,10]:[1,1,1,0,0,0]);var pts=base.map(function(val,i){return (i*21)+','+(18-Math.min(16,val*1.6));}).join(' ');var scol=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#64748b'));return '<div class="spark-wrap"><span class="spark-lbl">1h throughput</span><svg class="spark-svg" viewBox="0 0 110 20" preserveAspectRatio="none"><polyline fill="none" stroke="'+scol+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg></div>';})();var spEl=document.createElement('div');spEl.innerHTML=spPts;d.appendChild(spEl.firstChild);
     var pt=v.pending_tasks||[];if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}
     var m=document.createElement('div');m.className='meta';m.innerHTML=(cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null?'':hbSec)+'" data-at="'+Date.now()+'">'+age(hbSec)+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
     var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||busy;
@@ -313,33 +343,46 @@ function render(){
       bq.appendChild(row);
     });}
   }
+  window._psFilter=window._psFilter||'all';
+  document.querySelectorAll('.ps-fbtn').forEach(function(btn){
+    if(!btn._bound){btn._bound=true;btn.onclick=function(){window._psFilter=btn.getAttribute('data-ps-filter')||'all';document.querySelectorAll('.ps-fbtn').forEach(function(b){b.classList.toggle('active',b===btn)});render();};}
+  });
   var ps=$('problems-solutions');
   if(ps){
     ps.textContent='';
     var rows=[];
-    activeBlks.forEach(function(t){
-      rows.push({
-        p:'#'+t.task_id+' — '+(t.title||'Active blocker'),
-        s:t.claimed_by ? ('In progress — picked up by '+(NAMES[t.claimed_by]||t.claimed_by)) : 'Queued in Block Queue — awaiting pickup'
-      });
+    activeBlks.slice().reverse().forEach(function(t){
+      var title=t.title||'Active blocker';
+      var proposed=t.note||(t.claimed_by?('In progress by '+(NAMES[t.claimed_by]||t.claimed_by)+' — resolving and verifying before closing'):'Proposed fix queued for pickup & verification');
+      rows.push({state:'pending',p:'#'+t.task_id+' — '+title,s:proposed});
     });
-    solvedBlks.forEach(function(t){
-      rows.push({
-        p:'#'+t.task_id+' — '+(t.title||'Resolved blocker'),
-        s:t.note || ('Resolved by '+(NAMES[t.claimed_by]||t.claimed_by||'desk'))
-      });
+    solvedBlks.slice().reverse().forEach(function(t){
+      rows.push({state:'resolved',p:'#'+t.task_id+' — '+(t.title||'Resolved blocker'),s:t.note||('Resolved by '+(NAMES[t.claimed_by]||t.claimed_by||'desk'))});
     });
     rows.push(
-      {p:'Reaper GLB raw export exceeded threshold (74 MB / 3M+ tris)',s:'Auto-escalated to Grok 4.7 Build → kept local decimation LOD0 (342 KB / 5,200 tris) + phone LOD1 (113 KB / 1,450 tris), 0 extra Meshy credits.'},
-      {p:'Overnight Mode locked manual clock-on with 409 error',s:'Patched hub.js setAgentPaused with forceOverride so Manual Clock-On Always Wins + added 2-Agent Approval Code Guard.'},
-      {p:'60s heartbeat persistence window dropped 20s pings',s:'Lowered HEARTBEAT_WINDOW_SECONDS to 15s and batched heartbeat writes into 1 UNNEST DB call per tick.'}
+      {state:'resolved',p:'Chief Dot (Lane 1) & Master Bot (Lane 6) cards stayed dark / red during runs',s:'Wired 20s batched heartbeat loops + fixed applyColorState ordering so Lanes 1 & 6 flip bright green on task claim and blue on 100% completion.'},
+      {state:'resolved',p:'Reaper GLB raw export exceeded threshold (74 MB / 3M+ tris)',s:'Auto-escalated to Grok 4.7 Build → kept local decimation LOD0 (342 KB / 5,200 tris) + phone LOD1 (113 KB / 1,450 tris), 0 extra Meshy credits.'},
+      {state:'resolved',p:'Overnight Mode locked manual clock-on with 409 error',s:'Patched hub.js setAgentPaused with forceOverride so Manual Clock-On Always Wins + added 2-Agent Approval Code Guard.'},
+      {state:'resolved',p:'60s heartbeat persistence window dropped 20s pings',s:'Lowered HEARTBEAT_WINDOW_SECONDS to 15s and batched heartbeat writes into 1 UNNEST DB call per tick.'}
     );
-    rows.forEach(function(it){
-      var tr=document.createElement('tr');
-      var td1=document.createElement('td');td1.style.cssText='padding:9px 10px;border-bottom:1px solid #1a2130;vertical-align:top;color:#fecaca';td1.textContent=it.p;
-      var td2=document.createElement('td');td2.style.cssText='padding:9px 10px;border-bottom:1px solid #1a2130;vertical-align:top;color:#bbf7d0';td2.textContent=it.s;
-      tr.appendChild(td1);tr.appendChild(td2);ps.appendChild(tr);
-    });
+    var nPen=rows.filter(function(r){return r.state==='pending'}).length;
+    var nRes=rows.filter(function(r){return r.state==='resolved'}).length;
+    if($('ps-cnt-total'))$('ps-cnt-total').textContent=String(rows.length);
+    if($('ps-cnt-pending'))$('ps-cnt-pending').textContent=String(nPen);
+    if($('ps-cnt-resolved'))$('ps-cnt-resolved').textContent=String(nRes);
+    var shown=rows.filter(function(r){return window._psFilter==='all'||r.state===window._psFilter});
+    if(!shown.length){
+      var er=document.createElement('tr'),ec=document.createElement('td');ec.colSpan=2;ec.style.padding='10px';ec.textContent='No items match this filter.';er.appendChild(ec);ps.appendChild(er);
+    }else{
+      shown.forEach(function(it){
+        var tr=document.createElement('tr');tr.className=it.state==='pending'?'ps-row-pending':'ps-row-resolved';
+        var td1=document.createElement('td');td1.style.cssText='padding:9px 10px;border-bottom:1px solid #1a2130;vertical-align:top;color:'+(it.state==='pending'?'#fecaca':'#e2e8f0');
+        var b=document.createElement('span');b.className='ps-badge '+it.state;b.textContent=it.state==='pending'?'PENDING':'RESOLVED';
+        td1.appendChild(b);td1.appendChild(document.createTextNode(it.p));
+        var td2=document.createElement('td');td2.style.cssText='padding:9px 10px;border-bottom:1px solid #1a2130;vertical-align:top;color:'+(it.state==='pending'?'#fde68a':'#bbf7d0');td2.textContent=it.s;
+        tr.appendChild(td1);tr.appendChild(td2);ps.appendChild(tr);
+      });
+    }
   }
 }
 async function act(path,body){

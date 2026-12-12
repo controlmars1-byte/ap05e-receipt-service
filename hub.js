@@ -1,3 +1,4 @@
+const hooks = require('./hooks');
 'use strict';
 // Black Label AI Hub V2 — Postgres-backed task hub.
 // All mutations write hub_events AND materialized state (hub_tasks / hub_leaderboard / hub_cooldowns /
@@ -63,7 +64,6 @@ async function init(databaseUrl) {
   dbState.configured = true;
   try {
     const { Pool } = require('pg');
-const hooks = require('./hooks');
     pool = new Pool({ connectionString: databaseUrl, ssl: sslFor(databaseUrl), max: 5, idleTimeoutMillis: 30000 });
     pool.on('error', e => { dbState.error = 'pool: ' + e.message; });
     await migrate();

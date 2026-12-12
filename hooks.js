@@ -11,6 +11,39 @@ let delivered = 0;
 let failed = 0;
 let lastMilestones = null;
 
+// NPS-160: failure diagnostics + heartbeat-flood throttling + circuit breaker
+const ERR_BODY_MAX = 200;
+let consecutiveFailures = 0;
+let lastError = null;
+let lastSuccessAt = null;
+let lastFailureAt = null;
+let throttledCount = 0;
+let circuitSkipped = 0;
+let lastProbeAt = 0;
+const BREAKER_THRESHOLD = 5;      // consecutive failures before the breaker opens
+const BREAKER_PROBE_MS = 30000;   // while open, at most 1 real attempt per 30s
+const DEAD_CONSECUTIVE = 3;       // dashboard alert threshold
+// Routine/noisy event classes: per-key cooldown + shared token bucket. Everything else
+// (task changes, queue pushes, clock on/off, deploy failures, blockers, sign-in, tokens) is never throttled.
+const LOW_PRIORITY = { 'heartbeat.received': 60000, 'drive.changed': 30000, 'drive.event': 30000 };
+const lowLast = new Map();
+const BUCKET_CAP = 10, BUCKET_REFILL_MS = 6000; // burst 10, then 10/min
+let bucketTokens = BUCKET_CAP, bucketAt = Date.now();
+function takeToken(now) {
+  bucketTokens = Math.min(BUCKET_CAP, bucketTokens + (now - bucketAt) / BUCKET_REFILL_MS);
+  bucketAt = now;
+  if (bucketTokens < 1) return false;
+  bucketTokens -= 1;
+  return true;
+}
+function scrub(text, secret, url) {
+  let s = String(text == null ? '' : text);
+  if (secret) s = s.split(secret).join('[redacted]');
+  if (url) s = s.split(url).join('[webhook-url]');
+  s = s.replace(/(Bearer\s+)[A-Za-z0-9._~+\/=-]{8,}/gi, '$1[redacted]');
+  return s.replace(/\s+/g, ' ').trim().slice(0, ERR_BODY_MAX);
+}
+
 // Capability matrix for smart Block Queue auto-routing
 const CAPABILITIES = {
   GROK_BUILD:    ['code', 'build', 'deploy', 'decimate', 'lod', 'android', 'glb', 'shader', 'api', 'backend', 'bug', 'fix', 'git', 'render'],
@@ -150,6 +183,7 @@ async function emitHubEvent(eventType, data, opts = {}) {
   const labeled = withAgentLabel(eventType, data || {});
   const payload = Object.assign({ agent_label: labeled.agent_label, headline: labeled.headline, message: labeled.headline, event: eventType, ts, source: 'hub-v2' }, labeled.data);
 
+  const isTest = Boolean(data && data.test === true);
   const dedupeKey = opts.dedupeKey || `${eventType}:${JSON.stringify(data || {})}`;
   const now = Date.now();
   if (!opts.force && seen.has(dedupeKey) && now - seen.get(dedupeKey) < DEDUPE_MS) {
@@ -159,6 +193,25 @@ async function emitHubEvent(eventType, data, opts = {}) {
   if (seen.size > 200) {
     for (const [k, t] of seen) if (now - t > DEDUPE_MS * 2) seen.delete(k);
   }
+
+  // Throttle routine/noisy events (never meaningful ones); explicit test pushes always pass.
+  if (!isTest && Object.prototype.hasOwnProperty.call(LOW_PRIORITY, eventType)) {
+    const d = data || {};
+    const lk = eventType + ':' + String(d.agent || d.path || d.file_name || d.drive || '');
+    const lastAt = lowLast.get(lk) || 0;
+    if (now - lastAt < LOW_PRIORITY[eventType] || !takeToken(now)) {
+      throttledCount++;
+      return { ok: true, skipped: 'throttled', event: eventType };
+    }
+    lowLast.set(lk, now);
+    if (lowLast.size > 300) for (const [k, t] of lowLast) if (now - t > 600000) lowLast.delete(k);
+  }
+  // Circuit breaker: after repeated failures only probe the endpoint every 30s so a dead webhook is never hammered.
+  if (!isTest && url && consecutiveFailures >= BREAKER_THRESHOLD && now - lastProbeAt < BREAKER_PROBE_MS) {
+    circuitSkipped++;
+    return { ok: false, skipped: 'circuit_open', event: eventType };
+  }
+  lastProbeAt = now;
 
   const entry = { event: eventType, ts, status: 'pending', http_status: null };
   recent.unshift(entry);
@@ -184,13 +237,22 @@ async function emitHubEvent(eventType, data, opts = {}) {
     clearTimeout(timer);
     entry.http_status = resp.status;
     entry.status = resp.ok ? 'delivered' : 'http_error';
-    if (resp.ok) delivered++; else failed++;
-    return { ok: resp.ok, http_status: resp.status, event: eventType, ts, payload };
+    if (resp.ok) { delivered++; consecutiveFailures = 0; lastSuccessAt = ts; }
+    else {
+      failed++; consecutiveFailures++; lastFailureAt = ts;
+      let body = '';
+      try { body = scrub(await resp.text(), secret, url); } catch (_) { body = '(unreadable body)'; }
+      entry.error_body = body;
+      lastError = { event: eventType, http_status: resp.status, body, ts };
+      console.error('hub hook non-2xx', eventType, resp.status, body);
+    }
+    return { ok: resp.ok, http_status: resp.status, event: eventType, ts, payload, error_body: resp.ok ? undefined : entry.error_body };
   } catch (e) {
     clearTimeout(timer);
     entry.status = 'network_error';
     entry.error = e.message;
-    failed++;
+    failed++; consecutiveFailures++; lastFailureAt = ts;
+    lastError = { event: eventType, http_status: null, body: scrub(e.message, secret, url), ts };
     return { ok: false, error: e.message, event: eventType, ts };
   }
 }
@@ -221,12 +283,35 @@ function checkMilestones(tasks, agents) {
   return null;
 }
 
+function deadWebhook() {
+  const configured = Boolean((process.env.HUB_WEBHOOK_URL || '').trim());
+  const noDelivery = failed > 0 && delivered === 0;
+  const streak = consecutiveFailures >= DEAD_CONSECUTIVE;
+  const active = configured && (noDelivery || streak);
+  return {
+    active,
+    reason: !active ? null : (noDelivery ? 'failed>0 and delivered=0' : 'consecutive_failures>=' + DEAD_CONSECUTIVE),
+    failed, delivered, consecutive_failures: consecutiveFailures,
+    last_http_status: lastError ? lastError.http_status : null,
+    last_error_body: lastError ? lastError.body : null,
+  };
+}
+
 function getStatus() {
   return {
     configured: Boolean((process.env.HUB_WEBHOOK_URL || '').trim()),
     signed: Boolean((process.env.HUB_WEBHOOK_SECRET || '').trim()),
     delivered,
     failed,
+    consecutive_failures: consecutiveFailures,
+    last_success_at: lastSuccessAt,
+    last_failure_at: lastFailureAt,
+    last_error: lastError,
+    throttled: throttledCount,
+    circuit_open: consecutiveFailures >= BREAKER_THRESHOLD,
+    circuit_skipped: circuitSkipped,
+    rate_limit: { low_priority_events: Object.keys(LOW_PRIORITY), bucket_burst: BUCKET_CAP, bucket_refill_ms: BUCKET_REFILL_MS, breaker_threshold: BREAKER_THRESHOLD, breaker_probe_ms: BREAKER_PROBE_MS },
+    dead_webhook: deadWebhook(),
     last_milestones: lastMilestones,
     recent: recent.slice(0, 15),
   };
@@ -235,4 +320,4 @@ function getStatus() {
 // hooks.fire(): awaited delivery (returns the delivery result)
 const fire = (eventType, data, opts) => emitHubEvent(eventType, data, opts);
 
-module.exports = { withAgentLabel, CANON_LANES, emitHubEvent, fire, fireAsync, computeMilestones, computeQueueDepth, matchCapableAgent, checkMilestones, getStatus, signStripeStyle, CAPABILITIES };
+module.exports = { deadWebhook, withAgentLabel, CANON_LANES, emitHubEvent, fire, fireAsync, computeMilestones, computeQueueDepth, matchCapableAgent, checkMilestones, getStatus, signStripeStyle, CAPABILITIES };

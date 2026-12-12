@@ -6,8 +6,9 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js",
+    "test": "node test.js && node test-hooks.js",
     "test:hub": "node test-hub.js",
+    "test:hooks": "node test-hooks.js",
     "test:queues": "node test-agent-queues.js"
   },
   "engines": {

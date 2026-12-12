@@ -847,4 +847,21 @@ window.updateOverallBar=function(steps,agMap){
   pl.innerHTML=steps.map(function(s){return '<span style="padding:3px 10px;border-radius:999px;border:1px solid #ef4444;background:rgba(127,29,29,.25);color:#fecaca">'+s.num+'. '+s.name+' '+Number(s.pct||0).toFixed(1)+'% · UNFINISHED</span>';}).join('')+'<span style="padding:3px 10px;border-radius:999px;border:1px solid #22e5c4;background:rgba(34,229,196,.12);color:#e8fff9">8 lanes avg '+laneAvg.toFixed(1)+'%</span>';
 };
 </script>
+<div id="dwh-alert" role="alert" style="display:none;position:fixed;right:10px;bottom:10px;z-index:99999;max-width:360px;padding:8px 12px;border-radius:10px;border:2px solid #ef4444;background:rgba(127,29,29,.95);color:#fff;font:600 12px/1.35 system-ui,sans-serif;box-shadow:0 0 16px rgba(239,68,68,.7)"></div>
+<script>
+(function(){
+  // NPS-160 dead-webhook alert: hidden unless the chat webhook is failing; never changes layout (fixed overlay, display:none when healthy)
+  var box=document.getElementById('dwh-alert');
+  async function chk(){
+    try{
+      var r=await fetch('/hub/hooks/status',{cache:'no-store'});var j=await r.json();var h=j&&j.hooks;var dw=h&&h.dead_webhook;
+      if(dw&&dw.active){
+        box.textContent='\u26A0 Chat webhook DEAD \u2014 '+dw.failed+' failed / '+dw.delivered+' delivered ('+dw.consecutive_failures+' in a row)'+(dw.last_http_status?' \u00B7 HTTP '+dw.last_http_status:'');
+        box.style.display='block';
+      }else{box.style.display='none';}
+    }catch(e){}
+  }
+  chk();setInterval(chk,10000);
+})();
+</script>
 </body></html>

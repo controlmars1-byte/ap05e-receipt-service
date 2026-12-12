@@ -111,7 +111,7 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
   .rm-daily-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e,#38bdf8);transition:width .4s ease}
   .rm-master-track{position:relative;height:18px;border-radius:999px;background:#0f172a;overflow:hidden;border:1px solid #38bdf8;margin-bottom:10px}
   .rm-master-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#22c55e 0%,#38bdf8 60%,#818cf8 100%);transition:width .4s ease}
-  .rm-milestones{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+  .rm-milestones{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
   .rm-ms{padding:6px 7px;border-radius:8px;border:1px solid #334155;background:rgba(15,23,42,.55);font-size:11px;line-height:1.25}
   body.theme-glass .rm-ms{background:rgba(241,245,249,.85)!important;border-color:#94a3b8!important}
   .rm-ms.unlocked{border-color:#38bdf8;background:rgba(3,105,161,.25)}
@@ -562,22 +562,25 @@ function render(){
     if(mf) mf.style.width=masterPct+'%';
     if(ds) ds.textContent=dailyPct.toFixed(1)+'% ('+doneToday+' resolved today · '+activeLanes+' active lanes)';
     if(ms) ms.textContent=masterPct.toFixed(1)+'% ('+doneT+' / '+totalT+' tasks resolved across all 8 workstreams)';
+    // Permanent rule: EVERY milestone starts & stays UNFINISHED / IN-PROGRESS (red/partial) until Tiffany explicitly marks it done
     var steps=[
-      {day:'Dec 12',pct:10,label:'Hub V2 + 4-Dot Ops + Character Roster Split'},
-      {day:'Dec 13',pct:25,label:'LOD1 Local Exports (0 Meshy) + TV Mode Sync'},
-      {day:'Dec 14',pct:40,label:'JPEG/PNG Live Games Loader Verification'},
-      {day:'Dec 15',pct:55,label:'LOL NBA Kart Physics + NBA Street UI'},
-      {day:'Dec 16',pct:70,label:'Meshy Shared Bodies + Wall-Run / Dunk Rig'},
-      {day:'Dec 17',pct:85,label:'Full QA Sweep + Block Queue Zero'},
-      {day:'Dec 18',pct:100,label:'Full Dual-Game & Dashboard Launch Handoff'}
+      {num:1,name:'NBA Street game',done:false,pct:Math.min(85, Math.round(masterPct)),note:'In progress — unfinished'},
+      {num:2,name:'LOL NBA card game',done:false,pct:Math.min(80, Math.round(masterPct*0.9)),note:'In progress — unfinished'},
+      {num:3,name:'Website',done:false,pct:Math.min(75, Math.round(masterPct*0.8)),note:'In progress — unfinished'},
+      {num:4,name:'Gambling website',done:false,pct:Math.min(40, Math.round(masterPct*0.4)),note:'In progress — unfinished'}
     ];
     var mEl=$('rm-milestones');
     if(mEl){
-      mEl.innerHTML=steps.map(function(s,idx){
-        var prevPct=idx===0?0:steps[idx-1].pct;
-        var cls=masterPct>=s.pct?'rm-ms unlocked':(masterPct>=prevPct?'rm-ms active':'rm-ms');
-        var icon=masterPct>=s.pct?'✓ ':(masterPct>=prevPct?'▶ ':'○ ');
-        return '<div class="'+cls+'"><span class="rm-ms-date">'+icon+s.day+' ('+s.pct+'%)</span><span class="rm-ms-label">'+s.label+'</span></div>';
+      mEl.innerHTML=steps.map(function(s){
+        var fillPct=s.done?100:Math.max(5, s.pct);
+        var borderCol=s.done?'#38bdf8':'#ef4444';
+        var badgeCol=s.done?'#38bdf8':'#f87171';
+        var badgeTxt=s.done?'DONE':'UNFINISHED · IN PROGRESS';
+        return '<div class="rm-ms" style="border-color:'+borderCol+'">'
+          +'<span class="rm-ms-date" style="color:'+badgeCol+'">#'+s.num+' · '+s.name+'</span>'
+          +'<span class="rm-ms-label" style="font-size:10px;font-weight:700;color:'+badgeCol+'">'+badgeTxt+' ('+fillPct+'%)</span>'
+          +'<div style="height:5px;border-radius:999px;background:#1e293b;margin-top:5px;overflow:hidden"><div style="height:100%;width:'+fillPct+'%;background:'+borderCol+'"></div></div>'
+          +'</div>';
       }).join('');
     }
   })();

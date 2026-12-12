@@ -175,6 +175,8 @@ async function complete(agent, taskId, note) {
     await c.query(`INSERT INTO hub_cooldowns (agent_id, task_id, task_family, completed_at) VALUES ($1,$2,$3,now())
         ON CONFLICT (agent_id, task_id) DO UPDATE SET task_family = EXCLUDED.task_family, completed_at = now()`, [agent, taskId, t.task_family]);
     await ev(c, 'TASK_COMPLETED', agent, taskId, { note: note || '', task_family: t.task_family });
+    // Completing a task -> progress 100% so the card auto-flips green -> blue (4-color state machine)
+    await upsertProgress(c, agent, 100, 'Completed ' + taskId);
     return t;
   });
   if (!res) throw new HubError(409, 'LEASE_EXPIRED', 'lease expired before completion; task released', { dead_lettered: expiredResult });
@@ -299,14 +301,18 @@ async function state(workers) {
     readControls(pool), latestClockBy(), recentClockEvents(25),
     pool.query("SELECT COUNT(*)::int AS n FROM hub_tasks WHERE status = 'blocked' OR (task_id LIKE 'BLK-%' AND status IN ('open','claimed'))")]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r])); const prg = await latestProgressBy();
+  const stBlocked = await pool.query("SELECT assigned_to, claimed_by FROM hub_tasks WHERE status = 'blocked'");
+  const blockedAgents = new Set();
+  for (const r of stBlocked.rows) { if (r.assigned_to) blockedAgents.add(r.assigned_to); if (r.claimed_by) blockedAgents.add(r.claimed_by); }
   const agents = workers.map(w => {
     const h = hbBy[w]; const claims = tasks.rows.filter(t => t.status === 'claimed' && t.claimed_by === w).map(t => t.task_id);
     const age = h ? h.age_s : null;
     const cv = controlView(ctl, w, h);
     const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'grey';
-    return { agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
+    // 4-color state machine on /hub/state too: progress >= 100 (not sleeping/paused/blocked) -> blue / complete
+    return applyColorState({ agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
-      controllable: cv.controllable, paused: cv.paused, sleeping: cv.sleeping, sleep_snapshot: cv.sleep_snapshot, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.clock_state, can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...progressFields(w, prg), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) };
+      controllable: cv.controllable, paused: cv.paused, sleeping: cv.sleeping, sleep_snapshot: cv.sleep_snapshot, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.clock_state, can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...progressFields(w, prg), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) }, blockedAgents);
   });
   const blockQueueCount = bq.rows[0].n;
   return { counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
@@ -624,7 +630,113 @@ async function addCosAsk(agent, b) {
   });
 }
 
+
+// ---- 8-lane heartbeat / clock / drive push hooks (backend only; owner instructions #14 & #15) ----
+const HOOK_LANES = Object.freeze([
+  { lane: 1, agent: 'DOT_CHIEF', lane_name: 'Astra' },
+  { lane: 2, agent: 'DOT_TWO', lane_name: 'Dot 2' },
+  { lane: 3, agent: 'DOT_TWO_THREE', lane_name: 'Dot 2.3' },
+  { lane: 4, agent: 'DOT_THREE', lane_name: 'Dot 3' },
+  { lane: 5, agent: 'GEMINI', lane_name: 'Gemini' },
+  { lane: 6, agent: 'MASTER_GROK', lane_name: 'Master Bot' },
+  { lane: 7, agent: 'GROK_BUILD', lane_name: 'Grok 4.7 Build' },
+  { lane: 8, agent: 'GROK_AGENT_3', lane_name: 'Claude' },
+]);
+const hookLaneFor = (agent) => HOOK_LANES.find(l => l.agent === agent) || null;
+const hookLaneFields = (agent) => { const l = hookLaneFor(agent); return { lane: l ? l.lane : null, lane_name: l ? l.lane_name : laneFor(agent), lane_label: l ? ('Lane ' + l.lane + ' (' + l.lane_name + ')') : laneFor(agent) }; };
+async function lastHeartbeatAt(agent) {
+  try { const { rows } = await pool.query('SELECT last_persisted_at FROM hub_heartbeats WHERE agent = $1', [agent]); return rows[0] ? new Date(rows[0].last_persisted_at).toISOString() : null; } catch { return null; }
+}
+const hbOverdueFlag = new Map(); // agent -> true once heartbeat.overdue emitted for the current overdue episode
+function noteHeartbeatReceived(agent) {
+  const l = hookLaneFor(agent); if (!l || !pool || !dbState.connected) return;
+  hbOverdueFlag.delete(agent); // fresh heartbeat ends any overdue episode
+  const nowIso = new Date().toISOString();
+  lastHeartbeatAt(agent).then(lb => hooks.fireAsync('heartbeat.received', Object.assign({ agent, status: 'green', last_heartbeat_at: lb || nowIso }, hookLaneFields(agent)), { dedupeKey: 'hbrecv:' + agent + ':' + Math.floor(Date.now() / 15000) }));
+}
+async function scanHeartbeatOverdue() {
+  if (!pool || !dbState.connected) return;
+  try {
+    const [hb, ctl] = await Promise.all([
+      pool.query('SELECT agent, last_persisted_at, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats'),
+      readControls(pool)]);
+    const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r]));
+    for (const l of HOOK_LANES) {
+      const h = hbBy[l.agent]; const rec = ctl.agents[l.agent] || {};
+      if (!h || rec.paused || rec.sleeping) { hbOverdueFlag.delete(l.agent); continue; } // overdue only matters while clocked on / active
+      if (h.age_s > RULES.GREEN_WITHIN_SECONDS) {
+        if (!hbOverdueFlag.get(l.agent)) {
+          hbOverdueFlag.set(l.agent, true); // emit once per overdue transition
+          hooks.fireAsync('heartbeat.overdue', Object.assign({ agent: l.agent, status: 'red', overdue_seconds: h.age_s - RULES.GREEN_WITHIN_SECONDS, heartbeat_age_s: h.age_s, threshold_s: RULES.GREEN_WITHIN_SECONDS, last_heartbeat_at: new Date(h.last_persisted_at).toISOString() }, hookLaneFields(l.agent)), { dedupeKey: 'hbover:' + l.agent + ':' + new Date(h.last_persisted_at).toISOString() });
+        }
+      } else hbOverdueFlag.delete(l.agent);
+    }
+  } catch (e) { /* scanner never throws into the server */ }
+}
+const hbOverdueTimer = setInterval(() => { scanHeartbeatOverdue(); }, 15000);
+if (hbOverdueTimer.unref) hbOverdueTimer.unref();
+
+
+// ---- owner instruction #18: sign-in, failed deploy, token expiry push hooks (backend only) ----
+const crypto18 = require('crypto');
+function emitSignin(identity, source, status, extra) {
+  const ts = new Date().toISOString();
+  return hooks.fire('auth.signin', Object.assign({ timestamp: ts, identity: String(identity || 'unknown').slice(0, 80), source: source === 'chatgpt_site' ? 'chatgpt_site' : 'hub_v2', status: status === 'success' ? 'success' : 'failure' }, extra || {}), { force: true });
+}
+function emitSigninAsync(identity, source, status, extra) { emitSignin(identity, source, status, extra).catch(() => {}); }
+function jwtExp(tok) {
+  try { const parts = String(tok || '').split('.'); if (parts.length !== 3) return null; const pl = JSON.parse(Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')); return Number.isFinite(pl.exp) ? pl.exp * 1000 : null; } catch { return null; }
+}
+function parseExpiry(v) { if (!v) return null; const t = /^\d+$/.test(String(v).trim()) ? Number(v) * (String(v).trim().length <= 10 ? 1000 : 1) : Date.parse(v); return Number.isFinite(t) ? t : null; }
+// Token expiry metadata: env TOKEN_<AGENT>_EXPIRES_AT (or global TOKEN_EXPIRES_AT), or JWT exp claim inside the token. Values are never exposed.
+function tokenExpiryReport(workers) {
+  const now = Date.now(); const out = [];
+  const list = Array.from(new Set([].concat(workers || [], CONTROL_AGENTS)));
+  for (const w of list) {
+    const tok = process.env['TOKEN_' + w];
+    if (!tok) continue;
+    let exp = parseExpiry(process.env['TOKEN_' + w + '_EXPIRES_AT']);
+    let srcMeta = exp !== null ? 'env:TOKEN_' + w + '_EXPIRES_AT' : null;
+    if (exp === null) { exp = jwtExp(tok); if (exp !== null) srcMeta = 'jwt_exp'; }
+    if (exp === null && process.env.TOKEN_EXPIRES_AT) { exp = parseExpiry(process.env.TOKEN_EXPIRES_AT); if (exp !== null) srcMeta = 'env:TOKEN_EXPIRES_AT'; }
+    if (exp === null) { out.push({ token_name: 'TOKEN_' + w, agent: w, expires_at: null, hours_remaining: null, expired: false, tracked: false }); continue; }
+    const hrs = Math.round(((exp - now) / 3600000) * 10) / 10;
+    const l = hookLaneFor(w);
+    out.push({ token_name: 'TOKEN_' + w, agent: w, expires_at: new Date(exp).toISOString(), hours_remaining: hrs, expired: exp <= now, tracked: true, expiry_source: srcMeta,
+      blocked_lanes: exp - now <= 24 * 3600000 ? [l ? ('Lane ' + l.lane + ' (' + l.lane_name + ')') : w] : [] });
+  }
+  return out;
+}
+const tokenWarnSent = new Map(); // token_name -> last warn ms (re-warn at most every 6h)
+async function checkTokenExpiry(workers, opts = {}) {
+  const rep = tokenExpiryReport(workers); const fired = [];
+  for (const r of rep) {
+    if (!r.tracked) continue;
+    if (r.hours_remaining <= 24) {
+      const last = tokenWarnSent.get(r.token_name) || 0;
+      if (!opts.force && Date.now() - last < 6 * 3600000) continue;
+      tokenWarnSent.set(r.token_name, Date.now());
+      fired.push(await hooks.fire('token.expiry_warning', { token_name: r.token_name, agent: r.agent, expires_at: r.expires_at, hours_remaining: r.hours_remaining, expired: r.expired, blocked_lanes: r.blocked_lanes }, { force: true }));
+    }
+  }
+  return { report: rep, fired };
+}
+let tokenCheckWorkers = [];
+const tokenCheckTimer = setInterval(() => { checkTokenExpiry(tokenCheckWorkers).catch(() => {}); }, 15 * 60000);
+if (tokenCheckTimer.unref) tokenCheckTimer.unref();
+
+function renderDeployAuth(req, identify) {
+  if (identify(req)) return true;
+  const secret = (process.env.RENDER_WEBHOOK_SECRET || '').trim();
+  if (!secret) return false;
+  const given = String(req.headers['x-render-webhook-secret'] || req.headers['x-hub-render-secret'] || '').trim();
+  if (!given) return false;
+  const a = Buffer.from(given), b = Buffer.from(secret);
+  return a.length === b.length && crypto18.timingSafeEqual(a, b);
+}
+
 function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
+  tokenCheckWorkers = WORKERS;
   const need = (res) => { if (!pool || !dbState.connected) { send(res, 503, { ok: false, error: 'hub postgres not connected', db: publicDb() }, CORS); return false; } return true; };
   return async function route(req, res, p, url) {
     if (!p.startsWith('/hub')) return false;
@@ -677,15 +789,29 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       if (req.method === 'GET' && p === '/hub/reports') {
         // Report history is private: same server-side worker bearer tokens (TOKEN_*) as POST /hub/reports/import.
         // Auth is checked before the DB check so unauthenticated callers always get 401.
-        if (!identify(req)) return send(res, 401, { ok: false, error: 'missing or invalid bearer token' }, CORS), true;
+        if (!identify(req)) { emitSigninAsync('unknown', 'hub_v2', 'failure', { path: p, reason: 'missing or invalid bearer token' }); return send(res, 401, { ok: false, error: 'missing or invalid bearer token' }, CORS), true; }
         if (!need(res)) return true;
         const li = parseInt(url.searchParams.get('limit'), 10), oi = parseInt(url.searchParams.get('offset'), 10);
         const limit = Number.isFinite(li) ? Math.min(Math.max(li, 1), 500) : 100, offset = Number.isFinite(oi) ? Math.max(oi, 0) : 0;
         return send(res, 200, Object.assign({ ok: true }, await getReports(limit, offset)), CORS), true;
       }
+      if (req.method === 'POST' && p === '/hub/hooks/render-deploy') {
+        if (!renderDeployAuth(req, identify)) { emitSigninAsync('unknown', 'hub_v2', 'failure', { path: p, reason: 'render deploy webhook auth failed' }); return send(res, 401, { ok: false, error: 'missing or invalid bearer token / webhook secret' }, CORS), true; }
+        const rb = await readJson(req); const rd = rb && typeof rb === 'object' ? rb : {};
+        const d = rd.data && typeof rd.data === 'object' ? rd.data : rd;
+        const rawStatus = String(d.status || rd.type || d.deploy_status || '').toLowerCase();
+        const failed = /fail|build_failed|update_failed|pre_deploy_failed|cancel/.test(rawStatus);
+        const rolled = /roll/.test(rawStatus) || d.rolled_back === true;
+        const commit = (d.commit && (d.commit.id || d.commit.sha)) || d.commit_hash || d.commit_id || rd.commit_hash || null;
+        const service = d.serviceId || d.service_id || (d.service && (d.service.id || d.service.name)) || rd.service || 'srv-dce6nbq9lscs73enrd40';
+        const summary = String(d.error_summary || d.error || d.reason || rd.error_summary || (failed || rolled ? ('Render deploy ' + rawStatus) : 'n/a')).slice(0, 300);
+        if (!(failed || rolled) && !rd.force_emit) return send(res, 200, { ok: true, emitted: false, deploy_status: rawStatus || null, note: 'deploy not failed/rolled back' }, CORS), true;
+        const r = await hooks.fire('deploy.failed', { commit_hash: commit, error_summary: summary, service, status: rolled ? 'rolled_back' : 'failed', deploy_status: rawStatus || null, test: rd.test === true }, { force: true });
+        return send(res, 200, { ok: true, emitted: true, hook_result: r }, CORS), true;
+      }
       if (req.method !== 'POST') return send(res, 404, { ok: false, error: 'not found' }), true;
       const agent = identify(req);
-      if (!agent) return send(res, 401, { ok: false, error: 'missing or invalid bearer token' }, CORS), true;
+      if (!agent) { emitSigninAsync('unknown', 'hub_v2', 'failure', { path: p, reason: 'missing or invalid bearer token' }); return send(res, 401, { ok: false, error: 'missing or invalid bearer token' }, CORS), true; }
       if (!need(res)) return true;
       if (p === '/hub/reports/import') {
         if (!need(res)) return true;
@@ -712,10 +838,59 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         hooks.fireAsync('problem.state_changed', { task_id: blkId, title, from_state: 'none', to_state: 'pending', color: 'red', note: reason });
         return send(res, 200, { ok: true, task_id: blkId, from_agent: fromAgent, routed_to: routed.agent, lane: laneFor(routed.agent), routing: routed }, CORS), true;
       }
+      if (p === '/hub/hooks/drive-event') {
+        const str = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : (v === undefined || v === null ? null : String(v).slice(0, n)));
+        const drive = str(b.drive, 120), fileName = str(b.file_name, 255), fpath = str(b.path, 600);
+        if (!drive || !fileName) throw new HubError(400, 'VALIDATION', 'drive and file_name required (metadata only; file contents are never accepted)');
+        const evName = str(b.event, 40) || 'modified';
+        const tsAedt = str(b.ts_aedt, 60) || new Date().toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', hour12: true });
+        const r = await hooks.fire('drive.changed', { drive, drive_event: evName, file_name: fileName, path: fpath, ts_aedt: tsAedt, test: b.test === true, relayed_by: agent, metadata_only: true }, { force: true });
+        return send(res, 200, { ok: true, event: 'drive.changed', hook_result: r }, CORS), true;
+      }
+      if (p === '/hub/hooks/signin') {
+        const src = b.source === 'chatgpt_site' ? 'chatgpt_site' : 'hub_v2';
+        const st = String(b.status || '').toLowerCase() === 'success' ? 'success' : 'failure';
+        const r = await emitSignin(b.identity || agent, src, st, { relayed_by: agent, test: b.test === true, signin_timestamp: typeof b.timestamp === 'string' ? b.timestamp.slice(0, 60) : undefined });
+        return send(res, 200, { ok: true, event: 'auth.signin', hook_result: r }, CORS), true;
+      }
+      if (p === '/hub/hooks/token-check') {
+        const out = await checkTokenExpiry(WORKERS, { force: b.force === true });
+        return send(res, 200, { ok: true, tokens: out.report, warnings_fired: out.fired.length, results: out.fired }, CORS), true;
+      }
       if (p === '/hub/hooks/test') {
         const stNow = await state(WORKERS);
         const ms = hooks.computeMilestones(stNow.tasks, stNow.agents);
         const qd = hooks.computeQueueDepth(stNow.tasks);
+        if (b.heartbeats_all_lanes || b.lane_jobs_all_lanes || b.auth_signin || b.deploy_failed || b.token_expiry_warning || b.verify_all) {
+          const results = [];
+          const wantHb = b.heartbeats_all_lanes || b.verify_all, wantJobs = b.lane_jobs_all_lanes || b.verify_all;
+          if (wantHb) {
+            for (const l of HOOK_LANES) {
+              const ag = (stNow.agents || []).find(x => x.agent === l.agent) || {};
+              const lb = ag.last_heartbeat_at ? new Date(ag.last_heartbeat_at).toISOString() : null;
+              const r = await hooks.fire('heartbeat.received', { test: true, triggered_by: agent, agent: l.agent, lane: l.lane, lane_name: l.lane_name, lane_label: 'Lane ' + l.lane + ' (' + l.lane_name + ')', status: 'green', last_heartbeat_at: lb, clock_state: ag.clock_state || null }, { force: true });
+              results.push(Object.assign({ kind: 'heartbeat', lane: l.lane, lane_name: l.lane_name, agent: l.agent, status: 'green' }, r));
+            }
+          }
+          if (wantJobs) {
+            for (const l of HOOK_LANES) {
+              const ag = (stNow.agents || []).find(x => x.agent === l.agent) || {};
+              const pend = Array.isArray(ag.pending_tasks) ? ag.pending_tasks.map(t => t.task_id) : [];
+              const r = await hooks.fire('lane.task_changed', { test: true, snapshot: true, triggered_by: agent, action: 'current_job_snapshot', agent: l.agent, lane: l.lane, lane_name: l.lane_name, lane_label: 'Lane ' + l.lane + ' (' + l.lane_name + ')', current_job: ag.active_task || ag.last_task_id || null, progress_pct: ag.progress_pct != null ? ag.progress_pct : null, progress_label: ag.progress_label || null, pending_tasks: pend, clock_state: ag.clock_state || null, color: ag.color || null }, { force: true });
+              results.push(Object.assign({ kind: 'current_job', lane: l.lane, lane_name: l.lane_name, agent: l.agent, current_job: ag.active_task || ag.last_task_id || null }, r));
+            }
+            const rq = await hooks.fire('task_queue.changed', { test: true, snapshot: true, triggered_by: agent, action: 'all_lanes_current_jobs_snapshot', queue_depth: qd, lanes: HOOK_LANES.map(l => { const ag = (stNow.agents || []).find(x => x.agent === l.agent) || {}; return { lane: l.lane, lane_name: l.lane_name, agent: l.agent, current_job: ag.active_task || ag.last_task_id || null }; }) }, { force: true });
+            results.push(Object.assign({ kind: 'task_queue_snapshot' }, rq));
+          }
+          if (b.auth_signin || b.verify_all) results.push(Object.assign({ kind: 'auth.signin' }, await emitSignin('TEST sign-in (verification)', 'hub_v2', 'success', { test: true, triggered_by: agent })));
+          if (b.deploy_failed || b.verify_all) results.push(Object.assign({ kind: 'deploy.failed' }, await hooks.fire('deploy.failed', { test: true, triggered_by: agent, commit_hash: 'TEST', error_summary: 'TEST failed-deploy push hook verification (no real failure)', service: 'srv-dce6nbq9lscs73enrd40', status: 'failed' }, { force: true })));
+          if (b.token_expiry_warning || b.verify_all) {
+            const rep = tokenExpiryReport(WORKERS);
+            results.push(Object.assign({ kind: 'token.expiry_warning', tracked_tokens: rep.filter(x => x.tracked).length, tokens_checked: rep.length }, await hooks.fire('token.expiry_warning', { test: true, triggered_by: agent, token_name: 'TOKEN_TEST', expires_at: new Date(Date.now() + 12 * 3600000).toISOString(), hours_remaining: 12, expired: false, blocked_lanes: ['TEST lane'], tracked_tokens: rep.filter(x => x.tracked).length, tokens_checked: rep.length }, { force: true })));
+          }
+          const okAll = results.every(r => r.ok && r.http_status >= 200 && r.http_status < 300);
+          return send(res, 200, { ok: okAll, fired: results.length, all_http_200: results.every(r => r.http_status === 200), results, hooks: hooks.getStatus() }, CORS), true;
+        }
         if (b.all) {
           const sampleRoute = hooks.matchCapableAgent('Decimate high-poly Reaper GLB for Android build', stNow.agents, 'DOT_CHIEF');
           const results = [];
@@ -744,6 +919,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
           hbMemo.set(a, { lastPersistedMs: Date.now(), pings: 1 });
         }
         const written = await flushHeartbeatBatch();
+        for (const item of list) { const a = normAgent(item && item.agent); if (a) noteHeartbeatReceived(a); }
         return send(res, 200, { ok: true, batched: true, written, batch_flush_count: hbBatchFlushCount }, CORS), true;
       }
       if (p === '/hub/sleep' || p === '/hub/wake') {
@@ -860,6 +1036,8 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         });
         if (on) hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
         hooks.fireAsync(on ? 'agent.clocked_on' : 'agent.clocked_off', { lane, agent: target, clock_state: on ? 'CLOCKED ON' : 'CLOCKED OFF', usage_pct: usage, note, by: agent });
+        if (on) hbOverdueFlag.delete(target);
+        lastHeartbeatAt(target).then(lb => hooks.fireAsync('clock.changed', Object.assign({ agent: target, action: on ? 'clock_on' : 'clock_off', status: on ? 'green' : 'gray', clock_state: on ? 'CLOCKED ON' : 'CLOCKED OFF', last_heartbeat_at: lb, by: agent }, hookLaneFields(target)), { force: true })).catch(() => {});
         return send(res, 200, Object.assign({ ok: true, agent: target, lane, clock_state: on ? 'CLOCKED ON' : 'CLOCKED OFF', clocked_at: new Date(evt.created_at).toISOString(), usage_pct: usage }, await getControls()), CORS), true;
       }
       if (CTL[p]) return send(res, 200, Object.assign({ ok: true, agent, action: CTL[p] }, await controlAction(agent, CTL[p], b)), CORS), true;
@@ -874,6 +1052,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
           out = await review(agent, tid, b.verdict, b.note); break;
         case '/hub/heartbeat': {
           out = await heartbeat(agent, tid || null);
+          noteHeartbeatReceived(agent);
           return send(res, out.persisted ? 200 : 202, Object.assign({ ok: true, agent }, out), CORS), true;
         }
         case '/hub/run-bots': return send(res, 200, { ok: true, agent, run_bots: await postRunBots(agent, b) }, CORS), true;

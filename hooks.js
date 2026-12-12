@@ -201,4 +201,7 @@ function getStatus() {
   };
 }
 
-module.exports = { emitHubEvent, fireAsync, computeMilestones, computeQueueDepth, matchCapableAgent, checkMilestones, getStatus, signStripeStyle, CAPABILITIES };
+// hooks.fire(): awaited delivery (returns the delivery result)
+const fire = (eventType, data, opts) => emitHubEvent(eventType, data, opts);
+
+module.exports = { emitHubEvent, fire, fireAsync, computeMilestones, computeQueueDepth, matchCapableAgent, checkMilestones, getStatus, signStripeStyle, CAPABILITIES };

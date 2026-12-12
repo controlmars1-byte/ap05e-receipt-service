@@ -63,6 +63,7 @@ async function init(databaseUrl) {
   dbState.configured = true;
   try {
     const { Pool } = require('pg');
+const hooks = require('./hooks');
     pool = new Pool({ connectionString: databaseUrl, ssl: sslFor(databaseUrl), max: 5, idleTimeoutMillis: 30000 });
     pool.on('error', e => { dbState.error = 'pool: ' + e.message; });
     await migrate();
@@ -629,6 +630,9 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         if (!need(res)) return true;
         return send(res, 200, { ok: true, events: await recentClockEvents(50) }, CORS), true;
       }
+      if (req.method === 'GET' && p === '/hub/hooks/status') {
+        return send(res, 200, { ok: true, hooks: hooks.getStatus() }, CORS), true;
+      }
       if (req.method === 'GET' && p === '/hub/reports') {
         // Report history is private: same server-side worker bearer tokens (TOKEN_*) as POST /hub/reports/import.
         // Auth is checked before the DB check so unauthenticated callers always get 401.
@@ -649,6 +653,16 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       }
       const body = await readJson(req); const b = body && typeof body === 'object' ? body : {};
       const CTL = { '/hub/roles/toggle': 'toggle', '/hub/roles/pause': 'pause', '/hub/roles/resume': 'resume', '/hub/roles/overnight': 'overnight', '/hub/roles/resume-all': 'resume_all' };
+      if (p === '/hub/hooks/test') {
+        const stNow = await state(WORKERS);
+        const ms = hooks.computeMilestones(stNow.tasks, stNow.agents);
+        const resHook = await hooks.emitHubEvent('hub.test', {
+          triggered_by: agent,
+          note: optStr(b.note, 200) || 'Live Hub V2 push-hook verification test',
+          milestones: ms,
+        }, { force: true });
+        return send(res, 200, { ok: true, hook_result: resHook, hooks: hooks.getStatus() }, CORS), true;
+      }
       if (p === '/hub/heartbeats/batch') {
         const list = Array.isArray(b.heartbeats) ? b.heartbeats : [];
         if (!list.length) throw new HubError(400, 'VALIDATION', 'heartbeats array required');
@@ -713,6 +727,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
             await evSoft(c, 'AGENT_WAKE', agent, { agent: target, snapshot: snapshotOut });
           }
         });
+        hooks.fireAsync('agent.sleep_toggled', { lane: laneFor(target), agent: target, sleeping: isSleep, clock_state: isSleep ? 'SLEEPING' : 'CLOCKED ON', by: agent });
         return send(res, 200, Object.assign({ ok: true, agent: target, sleeping: isSleep, clock_state: isSleep ? 'SLEEPING' : 'CLOCKED ON', snapshot: snapshotOut }, await getControls()), CORS), true;
       }
       if (p === '/hub/reset-card') {
@@ -747,6 +762,8 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         const label = optStr(b.progress_label, 160);
         await upsertProgress(pool, target, pct, label);
         const snap = await getControls();
+        hooks.fireAsync('lane.progress_changed', { lane: laneFor(target), agent: target, progress_pct: pct, progress_label: label, by: agent });
+        state(WORKERS).then((stNow) => hooks.checkMilestones(stNow.tasks, stNow.agents)).catch(() => {});
         return send(res, 200, Object.assign({ ok: true, agent: target, progress_pct: pct, progress_label: label }, snap), CORS), true;
       }
       if (p === '/hub/clock-on' || p === '/hub/clock-off') {
@@ -769,6 +786,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
             [target, lane, on ? 'CLOCK ON' : 'CLOCK OFF', usage, note])).rows[0];
         });
         if (on) hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
+        hooks.fireAsync(on ? 'agent.clocked_on' : 'agent.clocked_off', { lane, agent: target, clock_state: on ? 'CLOCKED ON' : 'CLOCKED OFF', usage_pct: usage, note, by: agent });
         return send(res, 200, Object.assign({ ok: true, agent: target, lane, clock_state: on ? 'CLOCKED ON' : 'CLOCKED OFF', clocked_at: new Date(evt.created_at).toISOString(), usage_pct: usage }, await getControls()), CORS), true;
       }
       if (CTL[p]) return send(res, 200, Object.assign({ ok: true, agent, action: CTL[p] }, await controlAction(agent, CTL[p], b)), CORS), true;
@@ -792,6 +810,13 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         case '/hub/tasks': if (!CHIEFS.includes(agent)) throw new HubError(403, 'FORBIDDEN', 'only MASTER_GROK or DOT_CHIEF can create tasks'); out = await createTask(agent, b); break;
         case '/hub/requeue': if (!CHIEFS.includes(agent)) throw new HubError(403, 'FORBIDDEN', 'only DOT_CHIEF or MASTER_GROK can requeue'); if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await requeue(agent, tid); break;
         default: return send(res, 404, { ok: false, error: 'not found' }), true;
+      }
+      const isBlk = (tid && tid.startsWith('BLK-')) || (out && out.task && (String(out.task.task_id || '').startsWith('BLK-') || out.task.status === 'blocked'));
+      if (['/hub/claim', '/hub/complete', '/hub/fail', '/hub/review', '/hub/tasks', '/hub/requeue'].includes(p)) {
+        hooks.fireAsync('lane.task_changed', { action: p.slice(5), agent, task_id: tid || (out && out.task && out.task.task_id) || null, status: (out && out.task && out.task.status) || null });
+        if (isBlk && (p === '/hub/tasks' || p === '/hub/fail')) hooks.fireAsync('problem.added', { agent, task_id: tid || (out && out.task && out.task.task_id) || null, title: (out && out.task && out.task.title) || b.title || null });
+        if (isBlk && (p === '/hub/complete' || (p === '/hub/review' && b.verdict === 'approve'))) hooks.fireAsync('problem.resolved', { agent, task_id: tid, note: b.note || null });
+        state(WORKERS).then((stNow) => hooks.checkMilestones(stNow.tasks, stNow.agents)).catch(() => {});
       }
       return send(res, 200, { ok: true, agent, result: out }, CORS), true;
     } catch (e) {

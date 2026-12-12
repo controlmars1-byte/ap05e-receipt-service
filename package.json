@@ -6,14 +6,15 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-hooks.js && node test-github-reader.js && node test-agent-traces.js",
+    "test": "node test.js && node test-hooks.js && node test-github-reader.js && node test-agent-traces.js && node --test test-observability.js",
     "test:github-reader": "node test-github-reader.js",
     "test:hub": "node test-hub.js",
     "test:hooks": "node test-hooks.js",
     "test:queues": "node test-agent-queues.js",
     "test:start-agents": "node test-start-agents.js",
     "test:rolling": "node test-rolling-queue.js",
-    "test:traces": "node test-agent-traces.js"
+    "test:traces": "node test-agent-traces.js",
+    "test:observability": "node --test test-observability.js"
   },
   "engines": {
     "node": ">=18"

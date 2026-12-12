@@ -19,8 +19,7 @@ const hub = require('./hub');
 const { presence: chiefPresence } = require('./chiefPresence');
 const githubReader = require('./githubReader');
 const startAgents = require('./startAgents');
-const agentTraces = require('./agentTraces');
-const tracesCtl = agentTraces.create({ getPool: () => hub._pool(), isConnected: () => hub.publicDb().connected, env: process.env });
+const observability = require('./hubObservability');
 const startAgentsCtl = startAgents.create({ env: () => process.env, presence: chiefPresence });
 const START_AGENTS_PATH = '/hub/start-agents';
 
@@ -196,10 +195,24 @@ async function handleStartAgents(req, res) {
   return send(res, out.code, out.body, startAgents.HEADERS);
 }
 
+const observabilityRoute = observability.create({
+  pool: hub._pool,
+  ready: () => hub.publicDb().migrated,
+  identify, send, readJson, env: () => process.env, workers: WORKERS,
+  receiptMatches: (worker, task, attempt, id) => receipts.some(r =>
+    r.receipt_id === id && r.worker === worker && r.task === task && r.attempt === attempt &&
+    r.resumed !== true && ['clock-on','heartbeat'].includes(r.action) &&
+    Date.now() - Date.parse(r.accepted_at) < MAX_SKEW_MS),
+});
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname.replace(/\/+$/, '') || '/';
   try {
+    // Retire the legacy raw trace route without deleting or exposing its historical records.
+    if (path === '/hub/traces' || path.startsWith('/hub/traces/'))
+      return send(res, 410, { ok: false, error: 'legacy trace route retired' });
+    if (await observabilityRoute(req, res, path, url)) return;
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
     if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, service: SERVICE, ts: new Date().toISOString() }, CORS);
     if (req.method === 'GET' && path === '/status') {
@@ -213,7 +226,6 @@ const server = http.createServer(async (req, res) => {
     }
     if (path === GITHUB_COUNTS_PATH) return handleGithubChiefCounts(req, res);
     if (path === START_AGENTS_PATH) return handleStartAgents(req, res);
-    if (await tracesCtl.route({ req, res, path, url, identify, send, readJson, CORS })) return;
     if (await hubRoute(req, res, path, url)) return;
     if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {
       const id = identify(req);

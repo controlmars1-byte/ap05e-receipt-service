@@ -14,7 +14,7 @@
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
-      "completed": false
+      "failures": 2
     },
     {
       "slot": 2,
@@ -22,8 +22,7 @@
       "title": "Compact Block Queue height to minimum clean content-fit directly above Problems & Solutions so Block Queue, Chief of Staff, and Problems & Solutions tuck in with zero wasted space",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true,
-      "completed": false
+      "dashboard_push": true
     },
     {
       "slot": 3,
@@ -31,8 +30,7 @@
       "title": "Implement Tiffany's approved Hub V2 layout: Chief of Staff full width to Agent Lanes edge, Block Queue directly above Problems & Solutions at matching width and half height",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true,
-      "completed": false
+      "dashboard_push": true
     },
     {
       "slot": 4,
@@ -42,8 +40,7 @@
       "status": "open",
       "dashboard_push": true,
       "assignee": "Chief of Dots",
-      "delegated_by": "Chief of Grok",
-      "completed": false
+      "delegated_by": "Chief of Grok"
     },
     {
       "slot": 5,
@@ -51,8 +48,7 @@
       "title": "Make Block Queue and Chief of Staff sit directly side by side with equal width and equal height on Hub V2 without altering other panels",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true,
-      "completed": false
+      "dashboard_push": true
     },
     {
       "slot": 6,
@@ -60,19 +56,15 @@
       "title": "Restore Block Queue side by side with Chief of Staff by removing #grok-tv-left > #grok-tv-side grid-column 1/-1 while keeping untruncated wrapped titles",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true,
-      "completed": false
+      "dashboard_push": true
     },
     {
       "slot": 7,
       "task_id": "COB-GROK-43",
       "title": "Store and display assigned bot/agent and From -> To delegation badge on every Page 1 task card across all three Chief boards",
       "lane": "MASTER_GROK",
-      "status": "in_progress",
-      "dashboard_push": true,
-      "completed": false,
-      "clocked_in_at": "2026-12-13T19:45:18+11:00",
-      "auto_claimed": true
+      "status": "open",
+      "dashboard_push": true
     },
     {
       "slot": 8,
@@ -80,8 +72,7 @@
       "title": "Fix Chief board Page 1 task card CSS across Chief of Grok, Chief of Dots, and Chief of ChatGPT so long task titles wrap at 100% card width with zero truncation",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true,
-      "completed": false
+      "dashboard_push": true
     },
     {
       "slot": 9,
@@ -89,8 +80,7 @@
       "title": "Enforce 100-task hard cap per Chief board with only slots 1-10 visible on Page 1 and tasks 11-100 in per-board hidden archive folders",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true,
-      "completed": false
+      "dashboard_push": true
     },
     {
       "slot": 10,
@@ -98,8 +88,7 @@
       "title": "Remove slots 11-20 column on Page 1 across Chief of Grok, Chief of Dots, and Chief of ChatGPT so each board shows a single wide column of slots 1-10",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true,
-      "completed": false
+      "dashboard_push": true
     }
   ],
   "backlog": [],

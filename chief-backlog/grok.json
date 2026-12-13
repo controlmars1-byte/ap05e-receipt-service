@@ -10,8 +10,9 @@
     {
       "slot": 1,
       "task_id": "COB-GROK-07",
-      "title": "undefined (Tiffany, voice) — undefined",
+      "title": "5:26 PM AEDT, 13 Dec 2026 (Tiffany, voice) — Verify permanent voice-to-task GitHub backlog webhook path live",
       "lane": "MASTER_GROK",
+      "status": "open",
       "dashboard_push": true
     },
     {
@@ -63,5 +64,6 @@
       "dashboard_push": true
     }
   ],
-  "backlog": []
+  "backlog": [],
+  "updated": "2026-12-13 17:26 AEDT"
 }

@@ -198,6 +198,8 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grid .chief-dots-roster--detailed .dot-worker-next{color:#fdba74;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #grid .chief-dots-roster--detailed .dot-worker-next[data-empty=true]{color:#b3c0d1;}
 #grid .chief-dots-roster--detailed .dot-worker-progress{display:flex;gap:4px;align-items:center;color:#b3c0d1;}
+#grid .chief-dots-roster--detailed .dot-worker-progress{grid-column:1/-1;}
+#grid .chief-dots-roster--detailed li[data-connected=true] .worker-signal{background:#4ade80;box-shadow:0 0 6px #4ade80;}
 #grid .chief-dots-roster--detailed progress{flex:1;min-width:0;height:4px;appearance:none;border:0;background:#34445b;border-radius:4px;}
 #grid .pending-tasks > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #grid .pending-tasks > div:nth-child(n+2){display:none;}
@@ -691,7 +693,7 @@ function workerRosterRows(roster,agents,tasks){
     var state=v.sleeping?'Sleeping':v.paused?'Paused':started?'Working':starting?'Starting':!fresh?'Offline':claimed?'Claimed':'Online';
     var verified=state==='Working';
     var task=verified?String(claimed.title||claimed.task_id).replace(/\s+/g,' ').trim():'';
-    return {id:id,name:entry[1],state:state,verified:verified,task:task,expiresAt:verified?Math.min(heartbeat+60000,Date.parse(claimed.lease_expires_at)):null};
+    return {id:id,name:entry[1],state:state,verified:verified,task:task,connectedUntil:fresh&&!v.paused&&!v.sleeping&&v.clock_state==='CLOCKED ON'?heartbeat+60000:null,expiresAt:verified?Math.min(heartbeat+60000,Date.parse(claimed.lease_expires_at)):null};
   });
 }
 function dotRosterRows(agents,tasks){
@@ -709,7 +711,6 @@ function makeDotRoster(rows,label,detailed){
     var state=document.createElement('span');state.className='dot-worker-state';state.textContent=r.state;
     var task=document.createElement('span');task.className='dot-worker-task';task.textContent=r.task;task.title=r.task;
     line.setAttribute('aria-label',r.name+' · '+r.state+(r.task?' · '+r.task:''));
-    line.append(icon,name,state,task);
     var progressText;
     if(detailed){
       if(r.verified){task.textContent='Now: '+r.task;}
@@ -723,8 +724,14 @@ function makeDotRoster(rows,label,detailed){
       var next=document.createElement('span');next.className='dot-worker-next';next.dataset.empty=String(!r.next);
       next.textContent=r.next?'Next: '+r.next:'Next: no job queued';next.title=r.next||'';
       line.setAttribute('aria-label',r.name+' · '+r.state+(r.task?' · Now: '+r.task:'')+(r.next?' · Next: '+r.next:''));
-      line.append(progressWrap,next);
-    }
+      line.dataset.connected=String(Number.isFinite(r.connectedUntil));
+      line.append(progressWrap,icon,name,state,task,next);
+      if(Number.isFinite(r.connectedUntil))setTimeout(function(){
+        if(!line.isConnected)return;
+        line.dataset.connected='false';
+        if(line.dataset.working!=='true'){state.textContent='Offline';line.setAttribute('aria-label',r.name+' · Offline'+(r.next?' · Next: '+r.next:''));}
+      },Math.max(0,r.connectedUntil-Date.now()));
+    }else{line.append(icon,name,state,task);}
     roster.appendChild(line);
     if(r.verified&&Number.isFinite(r.expiresAt))setTimeout(function(){
       if(!line.isConnected||line.dataset.working!=='true')return;

@@ -13,7 +13,8 @@
       "title": "Implement hard shift-start Chief of Staff Rules review gate in chief claim script and test it",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     },
     {
       "slot": 2,

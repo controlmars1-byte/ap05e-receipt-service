@@ -164,6 +164,31 @@ async function claim(agent, taskId, assignedOnly = false) {
   });
 }
 
+const CODEX_THREAD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function noteWorkerStart(agent, body) {
+  const taskId = typeof body.task_id === 'string' ? body.task_id.trim() : '';
+  const threadId = typeof body.thread_id === 'string' ? body.thread_id.trim() : '';
+  if (body.event_type !== 'turn.started') throw new HubError(400, 'VALIDATION', 'event_type must be turn.started');
+  if (!CODEX_THREAD_ID.test(threadId)) throw new HubError(400, 'VALIDATION', 'thread_id must be the Codex thread.started id');
+  if (!taskId) throw new HubError(400, 'VALIDATION', 'task_id required');
+  return tx(async c => {
+    const { rows: [row] } = await c.query('SELECT * FROM hub_tasks WHERE task_id = $1 FOR UPDATE', [taskId]);
+    if (!row) throw new HubError(404, 'NOT_FOUND', 'unknown task');
+    if (row.status !== 'claimed' || row.claimed_by !== agent) throw new HubError(403, 'NOT_CLAIMANT', 'task is not claimed by this worker');
+    const { rows: [{ expired }] } = await c.query('SELECT $1::timestamptz <= now() AS expired', [row.lease_expires_at]);
+    if (expired) throw new HubError(409, 'LEASE_EXPIRED', 'lease expired before the task started');
+    await c.query(`INSERT INTO dot_worker_starts (task_id, agent, thread_id, event_type)
+      SELECT $1, $2, $3, 'turn.started'
+      WHERE NOT EXISTS (
+        SELECT 1 FROM dot_worker_starts
+        WHERE task_id = $1 AND agent = $2 AND thread_id = $3 AND event_type = 'turn.started' AND started_at > $4
+      )`, [taskId, agent, threadId, row.claimed_at]);
+    const { rows: [still] } = await c.query('SELECT status FROM hub_tasks WHERE task_id = $1', [taskId]);
+    if (!still || still.status !== 'claimed') throw new HubError(409, 'NOT_OPEN', 'start must not complete the task');
+    return { task_id: taskId, thread_id: threadId, event_type: 'turn.started', status: still.status };
+  });
+}
+
 async function lockOwnClaim(c, agent, taskId) {
   const { rows: [row] } = await c.query('SELECT * FROM hub_tasks WHERE task_id = $1 FOR UPDATE', [taskId]);
   if (!row) throw new HubError(404, 'NOT_FOUND', 'unknown task');
@@ -1154,6 +1179,14 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
             throw new HubError(403, 'FORBIDDEN', 'worker must use its own lane identity');
           if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required');
           out = await claim(agent, tid, true);
+          break;
+        }
+        case '/hub/dot-worker-started': {
+          if (process.env.HUB_DOT_RUNNER_ENABLED !== 'true')
+            return send(res, 404, {ok:false,error:'not found'}, CORS), true;
+          if (!['GROK_AGENT_3','DOT_TWO','DOT_THREE'].includes(agent) || b.agent !== agent)
+            throw new HubError(403, 'FORBIDDEN', 'worker must use its own lane identity');
+          out = await noteWorkerStart(agent, b);
           break;
         }
         case '/hub/complete': if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await complete(agent, tid, b.note); break;

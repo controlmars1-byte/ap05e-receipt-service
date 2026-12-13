@@ -30,6 +30,7 @@ test('scoped Dot 2 child claims, persists a heartbeat, then clocks off on stop',
       await new Promise(r=>setTimeout(r,100));
     }
     assert.equal(state.work_checkin_verified,true);
+    assert.equal(state.work_started,false);
     assert.equal(state.last_task_id,task);
     await assert.rejects(run(config),/HTTP 409/);
     ctl.abort();

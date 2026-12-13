@@ -2,6 +2,7 @@
 const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 const {setTimeout:sleep}=require('node:timers/promises');
+const {parseCodexLine,noteCodexEvent}=require('./codexEvents');
 const LANES=new Set(['GROK_AGENT_3','DOT_TWO','DOT_THREE']);
 async function run({origin,agent,id,token,command,args=[],signal, interval=15000, fetcher=fetch}) {
   const u=new URL(origin);
@@ -28,7 +29,24 @@ async function run({origin,agent,id,token,command,args=[],signal, interval=15000
   };
   try {
     if(signal?.aborted)throw Error('Stopped after claim');
-    job=spawn(command,args,{shell:false,env:{...childEnv,COURT_KINGZ_TASK_ID:id},stdio:['ignore','inherit','inherit']});
+    job=spawn(command,args,{shell:false,env:{...childEnv,COURT_KINGZ_TASK_ID:id},stdio:['ignore','pipe','inherit']});
+    let codexState={threadId:null,ready:false},startSent=false,outBuf='';
+    const consider=line=>{
+      const event=parseCodexLine(line);
+      if(!event)return;
+      codexState=noteCodexEvent(codexState,event);
+      if(!codexState.ready||startSent)return;
+      startSent=true;
+      call('/hub/dot-worker-started',{agent,task_id:id,thread_id:codexState.threadId,event_type:'turn.started'}).catch(e=>{console.error(e.message);});
+    };
+    const feed=chunk=>{
+      process.stdout.write(chunk);
+      outBuf+=chunk.toString('utf8');
+      if(outBuf.length>1048576)outBuf=outBuf.slice(-65536);
+      let nl;while((nl=outBuf.indexOf('\n'))>=0){const line=outBuf.slice(0,nl);outBuf=outBuf.slice(nl+1);consider(line);}
+    };
+    job.stdout.on('data',feed);
+    job.stdout.on('end',()=>{if(outBuf.trim())consider(outBuf);outBuf='';});
     ended=new Promise(resolve=>{job.once('error',()=>resolve());job.once('exit',(code)=>{exitCode=code;resolve();});});
     await once(job,'spawn');
     started=true;

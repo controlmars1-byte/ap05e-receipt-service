@@ -47,6 +47,17 @@ CREATE TABLE IF NOT EXISTS hub_events (
 CREATE INDEX IF NOT EXISTS hub_events_task_idx ON hub_events (task_id, event_id);
 CREATE INDEX IF NOT EXISTS hub_events_type_idx ON hub_events (type, event_id);
 
+-- Codex turn.started for the claim that is still open. hub_events types stay frozen.
+CREATE TABLE IF NOT EXISTS dot_worker_starts (
+  start_id   bigserial PRIMARY KEY,
+  task_id    text NOT NULL,
+  agent      text NOT NULL,
+  thread_id  text NOT NULL,
+  event_type text NOT NULL CHECK (event_type = 'turn.started'),
+  started_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS dot_worker_starts_claim_idx ON dot_worker_starts (task_id, agent, started_at DESC);
+
 CREATE OR REPLACE FUNCTION hub_events_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'hub_events is append-only'; END $$;
 DROP TRIGGER IF EXISTS hub_events_no_update ON hub_events;

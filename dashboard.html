@@ -674,10 +674,11 @@ function dotRosterRows(agents,tasks){
     var claimed=tasks.find(function(t){return t.status==='claimed'&&t.claimed_by===id&&Number.isFinite(Date.parse(t.lease_expires_at))&&Date.parse(t.lease_expires_at)>Date.now();});
     var queued=tasks.find(function(t){return t.status==='open'&&t.assigned_to===id;});
     var fresh=!!v.last_heartbeat_at&&v.last_heartbeat_age_s!=null&&Number.isFinite(Number(v.last_heartbeat_age_s))&&Number(v.last_heartbeat_age_s)>=0&&Number(v.last_heartbeat_age_s)<=60;
-    var verified=fresh&&v.clock_state==='CLOCKED ON'&&!!claimed&&v.work_checkin_verified===true&&v.last_task_id===claimed.task_id;
-    var state=v.sleeping?'Sleeping':v.paused?'Paused':verified?'Working':!fresh?'Offline':claimed?'Claimed':'Heartbeat seen';
+    var started=fresh&&v.clock_state==='CLOCKED ON'&&!!claimed&&v.work_started===true&&typeof v.start_thread_id==='string'&&v.start_thread_id.length>0&&v.last_task_id===claimed.task_id;
+    var starting=!started&&fresh&&v.clock_state==='CLOCKED ON'&&!!claimed&&v.work_checkin_verified===true&&v.last_task_id===claimed.task_id;
+    var state=v.sleeping?'Sleeping':v.paused?'Paused':started?'Working':starting?'Starting':!fresh?'Offline':claimed?'Claimed':'Heartbeat seen';
     var task=(!v.sleeping&&!v.paused&&claimed)||queued;
-    return {id:id,name:entry[1],state:state,verified:verified,task:task?((task===queued?'Queued: ':'')+(task.title||task.task_id)):'No assigned task'};
+    return {id:id,name:entry[1],state:state,verified:started,task:task?((task===queued?'Queued: ':'')+(task.title||task.task_id)):'No assigned task'};
   });
 }
 function makeDotRoster(rows){

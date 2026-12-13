@@ -3,4 +3,6 @@ This branch is not a deployment. The new claim entry point is disabled unless HU
 
 Enable only on an isolated test or approved deployment. Configure the exact Hub origin, worker credential, and vetted local executable on the actual worker machine. The runner does not fetch or execute shell commands from task text, mark tasks complete, start additional jobs, or set up a remote launcher. Connect each lane to its intended host before claiming a live task.
 
-Preview verification: use a disposable Postgres database on loopback named dot_runner_test*, set TEST_DATABASE_URL only, then run node --test test-dot-worker-runner.js. The test checks default-off, rejects another worker, rejects duplicate claim, starts a real local child, and observes verified presence clearing on stop. Browser fixture tests for Panel 3 remain separate.
+A heartbeat only shows Panel 3 as Starting. Working/green requires the child stdout to emit Codex 0.177.3 `thread.started` (the run id) and then `turn.started` for that same run, while the worker still holds the claimed task. Spawn, a log line, and another lane's heartbeat do not count. The start record does not complete the task. Stop or lease expiry clears the green state.
+
+Preview verification: use a disposable Postgres database on loopback named dot_runner_test*, set TEST_DATABASE_URL only, then run node --test test-dot-worker-runner.js test-dot-worker-start.js.

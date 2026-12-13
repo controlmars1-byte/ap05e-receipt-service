@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-141",
+  "title": "Connect to Tiffany's laptop over the private Tailscale link and confirm her remote desktop is under control.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:48:22+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-141.json",
+  "folder_path": "/workspace/archives/grok/"
+}

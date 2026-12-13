@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-122",
+  "title": "Enable VoiceStudio at login, turn on Dot cover service logging, and pre-cache Dot's failover greeting audio on Tiffany's laptop",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:16:03+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-122.json",
+  "folder_path": "/workspace/archives/grok/"
+}

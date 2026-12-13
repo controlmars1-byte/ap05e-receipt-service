@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-72",
+  "title": "Remove Watchdog auto-arm-on-clock-in for Tiffany so Watchdog OFF stays permanently OFF until Tiffany manually clicks ON, and verify for 2 minutes live",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T23:04:15+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-72.json",
+  "folder_path": "/workspace/archives/grok/"
+}

@@ -1,0 +1,16 @@
+{
+  "task_id": "COB-GROK-46",
+  "title": "Delegated Test: build the website landing page (From Chief of Grok to Chief of Dots)",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "assignee": "Chief of Dots",
+  "delegated_by": "Chief of Grok",
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T20:54:02+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-46.json",
+  "folder_path": "/workspace/archives/grok/"
+}

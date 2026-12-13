@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-51",
+  "title": "Remove all traces of Primary Directive from Hub V2 dashboard UI, keep hidden chief-only 600 file readable by Chief of Grok, add rule to rules.md, deploy and verify live",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T22:37:13+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-51.json",
+  "folder_path": "/workspace/archives/grok/"
+}

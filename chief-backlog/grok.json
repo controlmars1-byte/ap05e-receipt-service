@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-104",
+      "title": "Check which remote desktop connection path is actively in use right now",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-103",
       "title": "Verify mars-Latitude-5300 Tailscale peer, SSH access, RDP port 3389, and Guacamole reachability",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-102",
       "title": "Check Tailscale peer visibility and remote desktop reachability on mars-Latitude-5300",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-101",
       "title": "Verify Tailscale, direct laptop, and Guacamole remote desktop connections",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-100",
       "title": "Check the live status of Tiffany's remote desktop connection across Tailscale, direct laptop, and Guacamole",
       "lane": "MASTER_GROK",
@@ -44,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-99",
       "title": "Set up Tailscale and passwordless SSH key access between Tiffany's laptop and Master Bot with auto-reconnect RDP and update all four chiefs' notes.",
       "lane": "MASTER_GROK",
@@ -53,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-98",
       "title": "Build the persistent RDP stay-alive daemon and endpoint config for all chiefs, and connect automatically when Tiffany drops her Pinggy photo in chat.",
       "lane": "MASTER_GROK",
@@ -62,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-95",
       "title": "Diagnose why Codex terminal did not open, screenshot Tiffany's mars-Latitude-5300 screen, verify Hub V2 dashboard visibility, and open Codex terminal.",
       "lane": "MASTER_GROK",
@@ -71,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-88",
       "title": "Connect to Tiffany's remote desktop via Guacamole in the cloud browser and open a terminal window ready with its current directory shown.",
       "lane": "MASTER_GROK",
@@ -80,7 +89,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-86",
       "title": "Put the step-by-step cloud-browser remote desktop auto-login instructions as the very first step in the shared universal notes for all three chiefs and set up a single-command zero-touch connection with an observation-first screenshot for Tiffany.",
       "lane": "MASTER_GROK",
@@ -89,7 +98,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-84",
       "title": "Save a baseline version of Hub V2 for Tiffany capturing the three-agent lane cap, one active and one waiting task per agent, idle-agent reports to the lane chief, the unnumbered top working slot, the Watchdog button rules, and the permanent voice-to-board gate.",
       "lane": "MASTER_GROK",
@@ -98,7 +107,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-76",
       "title": "Fire an immediate desktop, chat, and voice ping to Tiffany whenever Chief Watchdog turns ON, and let the current in-progress task finish before parking idle when turned OFF",
       "lane": "MASTER_GROK",
@@ -109,7 +118,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-72",
       "title": "Remove Watchdog auto-arm-on-clock-in for Tiffany so Watchdog OFF stays permanently OFF until Tiffany manually clicks ON, and verify for 2 minutes live",
       "lane": "MASTER_GROK",
@@ -118,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-71",
       "title": "Add graceful settle-delay to Watchdog OFF for Tiffany so an in-progress task finishes without starting any new task and the chief stays parked idle",
       "lane": "MASTER_GROK",
@@ -128,7 +137,7 @@
       "clocked_in_at": "2026-12-13T20:30:53+11:00"
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-61",
       "title": "Set the automatic work watchdog to start turned on by default for Tiffany across Chief of Dots, Chief of Grok, and Chief of ChatGPT whenever a chief clocks in, and pause only when she clicks it off.",
       "lane": "MASTER_GROK",
@@ -137,7 +146,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-60",
       "title": "Add an automatic work button and two-minute safety check next to the Chief of Staff panel for Tiffany so Chief of Grok keeps finishing tasks on its own until paused and alerts her if it gets stuck.",
       "lane": "MASTER_GROK",
@@ -146,7 +155,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "COB-GROK-58",
       "title": "Save the universal plain-English writing rule for Tiffany across all Chief boards, Block Queue, agent task queues, and agent lanes so every item is saved in simple language with no jargon or abbreviations.",
       "lane": "MASTER_GROK",
@@ -155,7 +164,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 18,
       "task_id": "COB-GROK-54",
       "title": "Run full Lifecycle Color Test on Chief of Grok (green Slot 1 active, blue 5-second completed hold, auto-eject to Page 2) with hard-refresh verification",
       "lane": "MASTER_GROK",
@@ -164,7 +173,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 19,
       "task_id": "COB-GROK-53",
       "title": "Run controlled 3-task Page 2 Completed Request test on Chief of Grok (10s spacing via webhook, hard-refresh verify, leave test tasks on screen)",
       "lane": "MASTER_GROK",
@@ -173,18 +182,9 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "COB-GROK-52",
       "title": "Create two-layer Primary Directive system (.chief-directive-universal.md plus per-chief dots, grok, chatgpt 600 files), document in rules.md, and verify access isolation",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 20,
-      "task_id": "COB-GROK-51",
-      "title": "Remove all traces of Primary Directive from Hub V2 dashboard UI, keep hidden chief-only 600 file readable by Chief of Grok, add rule to rules.md, deploy and verify live",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
@@ -192,7 +192,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-13 22:34 AEDT",
+  "updated": "2026-12-13 22:37 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-94",
@@ -306,6 +306,16 @@
     }
   ],
   "archived_active": [
+    {
+      "task_id": "COB-GROK-51",
+      "title": "Remove all traces of Primary Directive from Hub V2 dashboard UI, keep hidden chief-only 600 file readable by Chief of Grok, add rule to rules.md, deploy and verify live",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-13T22:37:13+11:00"
+    },
     {
       "task_id": "COB-GROK-50",
       "title": "Move page tabs 1-4 to bottom-right of Chief of Grok, Dots, and ChatGPT panels, remove owner direction and verified chief status text from panel headers and preserve in rules.md, keep 8 worker lanes untouched, deploy and verify live",

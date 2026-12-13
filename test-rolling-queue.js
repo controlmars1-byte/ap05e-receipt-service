@@ -1,4 +1,4 @@
-'use strict';
+'use strict';process.env.CHIEF_PAGE1_MAX='20';
 // Rolling Chief 1-20 queue (Owner Instruction #57). Fictional fixtures only.
 const assert=require('node:assert/strict');
 const crypto=require('crypto');

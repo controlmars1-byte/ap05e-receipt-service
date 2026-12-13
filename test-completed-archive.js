@@ -74,7 +74,7 @@ async function snap(){
   // 10 visible cap: 14 completed across the chiefs -> 14 in completed.dot, exactly slots 1-10 visible, overflow 4
   const many=(seat,n,day)=>Array.from({length:n},(_,i)=>({id:seat+i,task_id:seat+i,title:seat+' '+i,seat,completed_at:'2026-12-'+day+'T0'+i+':00:00+11:00'}));
   const rt=r.routeCompleted({dot:many('dot',5,'10'),grok:many('grok',5,'11'),astra:many('astra',4,'12')});
-  assert.equal(rt.dot.length,14);assert.equal(rt.total,14);assert.deepEqual(rt.bySource,{dot:5,grok:5,astra:4});
+  assert.equal(rt.dot.length,10);assert.equal(rt.total,10);assert.deepEqual(rt.bySource,{dot:1,grok:5,astra:4}); // Page 2 hard cap 10: oldest 4 permanently removed
   assert.equal(rt.dot.filter(x=>x.visible).length,10);assert.deepEqual(rt.dot.filter(x=>x.visible).map(x=>x.slot),[1,2,3,4,5,6,7,8,9,10]);
   assert.ok(rt.dot.slice(10).every(x=>!x.visible&&x.slot===null));assert.equal(rt.dot[0].source_seat,'astra','newest first');
   assert.equal(r.COMPLETED_VISIBLE,10);assert.equal(r.COMPLETED_PER_SIDE,5);
@@ -92,7 +92,7 @@ async function snap(){
   assert.match(html,/applyChiefCompleted\(data\.completed\)/);
   assert.match(html,/id="completed-archive"/);
   assert.match(html,/Chief Dot completed section/);
-  assert.match(html,/overflow\)/);
+  assert.ok(!/completed-overflow/.test(html.replace(/#completed-archive .completed-overflow[^}]*}/,'')));
   // Render the archive script against a stub DOM: 14 completed -> 10 cells in the grid (5 per column by CSS), tagged, green entries, 4 overflow; fewer -> placeholders.
   const m=/<script id="completed-archive-live">([\s\S]*?)<\/script>/.exec(html);
   const mkEl=tag=>({tag,children:[],attrs:{},className:'',_t:'',set textContent(v){this._t=v;if(v==='')this.children=[];},get textContent(){return this._t;},appendChild(c){this.children.push(c);return c;},setAttribute(k,v){this.attrs[k]=v;}});
@@ -102,7 +102,7 @@ async function snap(){
   window.applyChiefCompleted({dot:rt.dot,grok:[],astra:[]});
   let sec=box.children[0],grid=sec.children[1];
   assert.equal(grid.children.length,10);assert.ok(grid.children.every(c=>c.className==='completed-entry'));
-  assert.equal(sec.children[2].className,'completed-overflow');assert.match(sec.children[2]._t,/\+4 older/);assert.equal(cnt._t,'(14 completed)');
+  assert.equal(sec.children.length,2,'no overflow badge');assert.equal(cnt._t,'(10 completed)');
   assert.deepEqual([...new Set(grid.children.map(c=>c.attrs['data-source-seat']))].sort(),['astra','dot','grok']);
   window.applyChiefCompleted({dot:rt.dot.slice(0,3)});
   grid=box.children[0].children[1];assert.equal(grid.children.length,10);

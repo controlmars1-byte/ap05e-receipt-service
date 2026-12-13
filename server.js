@@ -230,6 +230,7 @@ const server = http.createServer(async (req, res) => {
 if (require.main === module) {
   const port = process.env.PORT || 10000;
   server.listen(port, '0.0.0.0', () => console.log(SERVICE + ' listening on ' + port + ' (workers with tokens: ' + WORKERS.filter(tokenFor).length + ')'));
+  require('./rollingQueue').startIdleLoop(); // universal 30s idle loop (CHIEF_IDLE_POLL_MS) for dot/grok/astra
   require('./rollingQueue').startBackgroundSync(); // self-running chief board clock sync (60s), alongside the GitHub push webhook
   hub.init(process.env.DATABASE_URL).then(d => console.log('hub v2 postgres: configured=' + d.configured + ' connected=' + d.connected + ' migrated=' + d.migrated + (d.error ? ' error=' + d.error : '')));
 }

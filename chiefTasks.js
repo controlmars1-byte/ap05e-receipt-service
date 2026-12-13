@@ -64,7 +64,7 @@ async function snapshot(tx){
    const completedRouted={dot:routed.dot,grok:routed.grok,astra:routed.astra};
    const parked=await rolling.parkedQueues(c);
    const version=rolling.combine(cursor,await rolling.signature((q,p)=>c.query(q,p)));
-   return {ok:true,version,primary_directive:rolling.PRIMARY_DIRECTIVE,queues,completed:completedRouted,completed_view:{routed_to:'dot',visible:rolling.COMPLETED_VISIBLE,per_side:rolling.COMPLETED_PER_SIDE,total:routed.total,overflow:Math.max(0,routed.total-rolling.COMPLETED_VISIBLE),by_source:routed.bySource},backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
+   return {ok:true,version,server_time_ms:Date.now(),completed_hold_ms:rolling.status().completed_hold_ms,primary_directive:rolling.PRIMARY_DIRECTIVE,queues,completed:completedRouted,completed_view:{routed_to:'dot',visible:rolling.COMPLETED_VISIBLE,per_side:rolling.COMPLETED_PER_SIDE,total:routed.total,overflow:0,by_source:routed.bySource},backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
  });
  rolling.maybeBackgroundRefresh();
  return out;
@@ -88,12 +88,19 @@ async function waitForChange(pool,after,req,res){
 }
 async function route({req,res,p,url,pool,tx,send,readJson,ready,env=process.env}){
  const prefix='/hub/chief-tasks';
- if(p!==prefix&&p!==prefix+'/changes'&&p!==prefix+'/sync'&&p!==prefix+'/webhook')return false;
+ if(p!==prefix&&p!==prefix+'/changes'&&p!==prefix+'/sync'&&p!==prefix+'/webhook'&&p!==prefix+'/archive'&&p!==prefix+'/idle'&&p!==prefix+'/failure')return false;
  const headers={'Cache-Control':'no-store, private','Vary':'Authorization','X-Content-Type-Options':'nosniff'};
  const reply=(status,body)=>{if(!res.destroyed)send(res,status,body,headers);return true;};
  const syncing=p===prefix+'/sync';
  if(syncing?!configured(env):env.CHIEF_TASK_FEED_ENABLED!=='true')return reply(503,{ok:false,error:'private feed disabled'});
  try{
+   if(p===prefix+'/archive'&&req.method==='GET')return reply(200,rolling.archiveView());
+   if(p===prefix+'/idle'&&req.method==='GET')return reply(200,rolling.idleStatus());
+   if(p===prefix+'/failure'&&req.method==='POST'){ // circuit breaker input; chief-authenticated like /sync
+     const seat=url.searchParams.get('chief')||'';
+     if(!authorize(req.headers,env,seat))return reply(401,{ok:false,error:'unauthorized'});
+     const b=await readJson(req)||{};const r=rolling.recordFailure(seat,String(b.task_id||''),b.reason);return reply(r.ok?200:400,r);
+   }
    if(p===prefix+'/webhook'){const w=await rolling.handleWebhook({req,env});return reply(w.status,w.body);}
  }catch(e){return reply(e.code===413?413:500,{ok:false,error:'webhook failed'});}
  if(!ready)return reply(503,{ok:false,error:'private feed unavailable'});

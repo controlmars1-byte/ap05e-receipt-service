@@ -25,12 +25,12 @@ for(const seat of Object.keys(LANE)){
     // server view of the NORMALIZED and the RAW file are identical for active/completed
     for(const d of [doc,n.doc]){
       const o=r.parseOrderFile(JSON.stringify(d),seat);
-      const q=r.compute(seat,[],o,undefined,[]);
+      const q=r.compute(seat,[],o,undefined,[]);const heldIds=q.active.filter(x=>x.display_status==='completed_hold').map(x=>x.task_id);q.active=q.active.filter(x=>x.display_status!=='completed_hold');q.active.forEach((x,i)=>{x.slot=i+1;});
       if(exclusive){
         assert.deepEqual(q.active.map(x=>x.slot),[1,2,3]);
-        assert.equal(q.active[1].display_status,'active');assert.equal(q.active[1].in_progress,true);assert.equal(q.active[1].completed,false);assert.ok(q.active[1].clocked_in_at);
+        assert.equal(q.active[0].display_status,'active');assert.equal(q.active[0].in_progress,true);assert.equal(q.active[0].completed,false);assert.ok(q.active[0].clocked_in_at);
       }
-      assert.deepEqual(q.completed.map(x=>x.task_id).sort(),[seat+'-3',seat+'-5']);
+      assert.deepEqual(q.completed.map(x=>x.task_id).concat(heldIds).sort(),[seat+'-3',seat+'-5']);
       assert.ok(q.completed.every(c=>c.completed===true));
       if(d===n.doc)assert.ok(q.completed.every(c=>c.clocked_out_at&&c.completed_at));
       assert.ok(!q.active.some(x=>/-(3|5)$/.test(x.task_id)));
@@ -46,4 +46,17 @@ for(const seat of Object.keys(LANE)){
 const per={};for(const seat of Object.keys(LANE))per[seat]=r.compute(seat,[],r.parseOrderFile(JSON.stringify({chief:seat,exclusive:true,active:[{task_id:seat+'-9',title:'x',status:'completed',completed_at:'2026-12-13T19:00:00+11:00'}],backlog:[]}),seat),undefined,[]).completed;
 const routed=r.routeCompleted(per);assert.equal(routed.total,3);assert.deepEqual(new Set(routed.dot.map(x=>x.source_seat)),new Set(['dot','grok','astra']));
 assert.equal(r.COMPLETED_PER_SIDE,5);assert.equal(r.COMPLETED_VISIBLE,10);
+// Page 1 hard cap (10): the 11th+ active task moves the oldest into the hidden, retrievable archive (never deleted); Page 2 cap pruned centrally.
+{
+  const act=Array.from({length:14},(_,k)=>({task_id:'CAP-'+String(k+1).padStart(2,'0'),title:'t'+k,status:'open'}));
+  for(const seat of ['grok','astra','dot']){
+    const nd=clock.normalizeDoc({chief:seat,exclusive:true,active:act.map(x=>Object.assign({},x))},T0).doc;
+    assert.equal(nd.active.length,10,seat+' Page 1 cap');assert.equal(nd.archived_active.length,4,seat+' archived not deleted');
+    assert.ok(nd.archived_active.every(a=>a.archive_reason==='Page 1 cap'&&a.archived_at));
+    assert.equal(nd.active.length+nd.archived_active.length,14);
+  }
+  const mk=(seat,n)=>({chief:seat,completed:Array.from({length:n},(_,k)=>({task_id:seat+k,title:'x',completed_at:new Date(T0-k*1000+(seat==='dot'?0:500)).toISOString()}))});
+  const pr=clock.pruneCentral({grok:mk('grok',6),dot:mk('dot',6),astra:mk('astra',4)});
+  assert.equal(pr.removed.length,6,'Page 2 hard cap 10 of 16');
+}
 console.log('board clock tests passed');

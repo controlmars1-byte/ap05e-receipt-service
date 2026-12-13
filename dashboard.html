@@ -261,7 +261,11 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-problems #ps-table tr[hidden]{display:none!important;}
 #grok-ps-pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px;margin-top:6px;font-size:11px;}
 #page-tabs [data-chief-seat]{background:#1e293b!important;color:#cbd5e1!important;border-color:#475569!important;box-shadow:none;}
-#page-tabs [data-chief-seat][aria-pressed=true]{background:#14532d!important;color:#dcfce7!important;border-color:#4ade80!important;outline:1px solid #4ade80;box-shadow:0 0 9px rgba(74,222,128,.35);}
+/* Chief of Staff tabs: colour is driven ONLY by /hub/chief-of-staff (.chief-of-staff.json): exactly one tab green, the others gray. Never by heartbeats, job activity or which panel is being viewed. */
+#page-tabs [data-chief-seat][aria-pressed=true]{outline:1px solid #94a3b8;}
+#page-tabs [data-chief-seat][data-cos-active=true]{background:#14532d!important;color:#dcfce7!important;border-color:#4ade80!important;outline:1px solid #4ade80;box-shadow:0 0 12px rgba(74,222,128,.55)!important;}
+#page-tabs #dot-tab-cg{display:none!important;}
+#page-tabs #cg-tab-activity{color:#94a3b8!important;}
 #grok-selected-chief{padding:7px 9px;border:1px solid #22e5c4;border-radius:8px;color:var(--tx);font-size:15px;font-weight:800;box-shadow:0 0 12px rgba(34,229,196,.24);}
 #grok-chief[data-chief-seat=grok] #grok-selected-chief,#grok-chief:not([data-chief-seat=grok]) #tab-master-chief{display:none!important;}
 #grok-chief #tab-master-chief{width:100%;max-width:100%;min-width:0;white-space:normal;}
@@ -309,6 +313,11 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-chief[data-chief-seat=dot] .mc-ask-box[data-direct-status=active]{color:#4ade80!important;background:radial-gradient(circle at calc(100% - 7px) 7px,#22c55e 0 3px,transparent 4px),rgba(34,197,94,.16)!important;box-shadow:inset 3px 0 0 #22c55e,0 0 10px rgba(34,197,94,.55)!important;}
 /* Clock-in indicator for all three chiefs (Chief of Grok, Chief of ChatGPT): in_progress slot (display_status=active) lights green, same as Chief of Dots. */
 #grok-chief[data-chief-seat=grok] .mc-ask-box[data-direct-status=active],#grok-chief[data-chief-seat=astra] .mc-ask-box[data-direct-status=active]{color:#4ade80!important;background:radial-gradient(circle at calc(100% - 7px) 7px,#22c55e 0 3px,transparent 4px),rgba(34,197,94,.16)!important;box-shadow:inset 3px 0 0 #22c55e,0 0 10px rgba(34,197,94,.55)!important;}
+/* Slot 1 pin rule (all three Chief boards): ONLY slot 1 may show the active-work green + pulse; slots 2-10 are neutral. */
+@keyframes slot1-pulse{0%,100%{box-shadow:inset 3px 0 0 #22c55e,0 0 6px rgba(34,197,94,.45);}50%{box-shadow:inset 3px 0 0 #4ade80,0 0 18px rgba(74,222,128,.95);}}
+#grok-chief .mc-ask-box[data-direct-status=active],#astra-direct-tasks .astra-ask-box[data-direct-status=active]{animation:slot1-pulse 1.4s ease-in-out infinite;}
+/* 5-second completed hold: finished task stays green on Page 1 with a live countdown, then auto-ejects to Page 2 Completed Request */
+#grok-chief .mc-ask-box[data-direct-status=completed_hold],#astra-direct-tasks .astra-ask-box[data-direct-status=completed_hold]{color:#bbf7d0!important;background:rgba(34,197,94,.30)!important;border-color:#22c55e!important;box-shadow:inset 3px 0 0 #22c55e,0 0 12px rgba(34,197,94,.7)!important;font-weight:800;}
 #grok-chief .meta{margin:9px 0 0;}
 #grok-tv-ops{display:block;min-width:0;}
 #grok-tv-ops .grok-layout-module{min-width:0;}
@@ -412,8 +421,8 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
     </div>
   </div>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs" aria-label="Dashboard views">
-  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief of Grok" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left" data-chief-seat="grok" aria-pressed="false"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px" hidden="hidden"></span>Chief of Grok</span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" hidden="hidden"></span></button>
-  <button type="button" data-chief-seat="astra" aria-pressed="false">Chief of ChatGPT</button><button type="button" data-chief-seat="dot" aria-pressed="true">Chief of Dots</button><button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1</button>
+  <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief of Grok" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left" data-chief-seat="grok" data-cos-active="true" aria-pressed="false"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px" hidden="hidden"></span>Chief of Grok</span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" hidden="hidden"></span></button>
+  <button type="button" data-chief-seat="astra" data-cos-active="false" aria-pressed="false">Chief of ChatGPT</button><button type="button" data-chief-seat="dot" data-cos-active="false" aria-pressed="true">Chief of Dots</button><button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2</button>
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
@@ -552,7 +561,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
       <div>
         <h2 id="completed-archive-title" style="margin:0 0 4px;font-size:20px;color:#bbf7d0;text-transform:none">Completed Request</h2>
-        <div style="font-size:12px;color:#86efac;font-weight:600">Finished tasks from all three chiefs leave slots 1-20 automatically and land here (live) <span id="astra-ask-count" class="meta" style="font-weight:700;color:#86efac">(0 completed)</span></div>
+        <div style="font-size:12px;color:#86efac;font-weight:600">Finished tasks from all three chiefs leave slots 1-10 automatically and land here (live) <span id="astra-ask-count" class="meta" style="font-weight:700;color:#86efac">(0 completed)</span></div>
       </div>
       <button id="astra-jump-lane1" type="button" onclick="focusLane('ASTRA')" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:700;font-size:12px">Jump to Lane 1 Live Card</button>
     </div>
@@ -1083,7 +1092,7 @@ load();setInterval(load,2000);
   // Fresh start: legacy asks are archived. Each Chief owns a separate empty queue.
   var chiefQueues={dot:{},astra:{},grok:{}};
   window.applyChiefIntake=function(seat,s){chiefQueues[seat]={};for(var c of (s.slots||[])){chiefQueues[seat][c.slot]={slot:c.slot,id:c.request_key,task_id:c.request_key,ask:c.title,title:c.title,status:c.status,display_status:c.slot===1?'next':c.status};}loadAsks();};
-  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){if(window.__chiefIntakeLive&&window.__chiefIntakeLive[seat])continue;chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=20)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
+  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){if(window.__chiefIntakeLive&&window.__chiefIntakeLive[seat])continue;chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=10)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
   var asks=chiefQueues.dot;
   function preview(slot){
     var pv=document.getElementById('mc-ask-preview');if(!pv)return;
@@ -1097,7 +1106,7 @@ load();setInterval(load,2000);
   function build(){
     var L=document.getElementById('mc-ask-left'),R=document.getElementById('mc-ask-right');if(!L||!R)return;
     if(!L.childNodes.length){
-      for(var i=1;i<=20;i++){
+      for(var i=1;i<=10;i++){
         var b=document.createElement('span');b.className='mc-ask-box';b.setAttribute('data-slot',String(i));b.setAttribute('role','button');b.textContent=String(i);
         (function(slot,el){
           el.addEventListener('mouseenter',function(){if(asks[slot])preview(slot);});
@@ -1106,12 +1115,12 @@ load();setInterval(load,2000);
         L.appendChild(b);
       }
     }
-    for(var k=1;k<=20;k++){
+    for(var k=1;k<=10;k++){
       var el=document.querySelector('.mc-ask-box[data-slot="'+k+'"]');if(!el)continue;
       var a=asks[k];
       el.classList.toggle('filled',!!a);
-      el.dataset.directStatus=a?a.display_status:'';
-      el.textContent=k+'. '+(a?a.ask:'—');
+      el.dataset.directStatus=a?((a.display_status==='active'||a.display_status==='next')&&k!==1?'queued':a.display_status):'';
+      el.textContent=k+'. '+(a?a.ask:'—')+(a&&a.display_status==='completed_hold'?' \u2713 Completed \u00b7 moves to Page 2 in '+holdLeft(a):'');if(a&&a.display_status==='completed_hold'){el.dataset.ejectAt=String(a.eject_at_ms);el.dataset.baseText=k+'. '+a.ask;}else{delete el.dataset.ejectAt;delete el.dataset.baseText;}
       el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+k));
       el.title=a?('#'+k+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):('#'+k+' · waiting for Tiffany\'s next direct ask');
     }
@@ -1180,7 +1189,7 @@ window.updateOverallBar=function(steps,agMap){
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function build(){
     var L=document.getElementById('astra-ask-left'),R=document.getElementById('astra-ask-right');if(!L||!R)return;
-    for(var i=1;i<=20;i++){
+    for(var i=1;i<=10;i++){
       var el=document.getElementById('astra-ask-'+i);
       if(!el){
         el=document.createElement('div');el.id='astra-ask-'+i;el.className='astra-ask-box';el.setAttribute('data-slot',String(i));
@@ -1191,12 +1200,12 @@ window.updateOverallBar=function(steps,agMap){
       var tip=a?('#'+i+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):'';
       el.title=tip;
       el.innerHTML='<span class="astra-ask-num" style="flex:0 0 26px;text-align:center;font-weight:800;color:'+(a?'#041a14':'#86efac')+';background:'+(a?'#4ade80':'transparent')+';border:1.5px solid #4ade80;border-radius:5px;padding:1px 0">'+i+'</span>'
-        +'<span class="astra-ask-text" style="flex:1;font-weight:600">'+(a?esc(a.ask)+'<span style="display:block;font-size:10px;font-weight:600;color:#86efac;margin-top:2px">'+esc(a.asked_by||'Tiffany')+(a.melbourne?' · '+esc(a.melbourne)+' Melbourne':'')+'</span>':'')+'</span>';
+        +'<span class="astra-ask-text" style="flex:1;font-weight:600">'+(a?esc(a.ask)+(a.display_status==='completed_hold'?'<span class="hold-cd" data-eject-at="'+a.eject_at_ms+'" style="display:block;font-weight:800;color:#bbf7d0">\u2713 Completed \u00b7 moves to Page 2 in '+holdLeft(a)+'</span>':'')+'<span style="display:block;font-size:10px;font-weight:600;color:#86efac;margin-top:2px">'+esc(a.asked_by||'Tiffany')+(a.melbourne?' · '+esc(a.melbourne)+' Melbourne':'')+'</span>':'')+'</span>';
       el.classList.toggle('filled',!!a);
-      el.dataset.directStatus=a?a.display_status:'';
+      el.dataset.directStatus=a?((a.display_status==='active'||a.display_status==='next')&&i!==1?'queued':a.display_status):'';
       el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+i));
     }
-    var c=document.getElementById('astra-ask-count');if(c)c.textContent='('+Object.keys(asks).length+' / 20 logged)';
+    var c=document.getElementById('astra-ask-count');if(c)c.textContent='('+Object.keys(asks).length+' / 10 logged)';
   }
   window.loadAstraAsks=function(rows){
     if(rows)asks=rows;
@@ -1488,11 +1497,40 @@ window.updateOverallBar=function(steps,agMap){
    row.appendChild(body);grid.appendChild(row);
   }
   sec.appendChild(grid);
-  if(list.length>VISIBLE)sec.appendChild(el('div','completed-overflow','+'+(list.length-VISIBLE)+' older completed (overflow)'));
   box.appendChild(sec);
   var n=document.getElementById('astra-ask-count');if(n)n.textContent='('+list.length+' completed)';
  };
  window.applyChiefCompleted({});
+})();
+</script><script id="chief-of-staff-tabs">
+(function(){
+ var seatsOf=function(){return [].slice.call(document.querySelectorAll('#page-tabs [data-chief-seat]'));};
+ function apply(st){
+  if(!st||!st.seat)return;
+  window.__chiefOfStaff=st;
+  seatsOf().forEach(function(b){var on=b.dataset.chiefSeat===st.seat;b.setAttribute('data-cos-active',on?'true':'false');b.title=(on?'Active Chief of Staff: ':'Click to make active Chief of Staff: ')+(b.textContent||'').trim().split('\n')[0];});
+ }
+ function load(){fetch('/hub/chief-of-staff',{cache:'no-store'}).then(function(r){return r.json();}).then(apply).catch(function(){});}
+ // Clicking a chief tab is the ONLY way to switch the active chief of staff (writes the state through POST /hub/chief-of-staff).
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('#page-tabs [data-chief-seat]'):null;if(!b)return;
+  var seat=b.dataset.chiefSeat;apply({seat:seat}); // optimistic: clicked tab green, the other two gray
+  fetch('/hub/chief-of-staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seat:seat})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)apply(j);else load();}).catch(load);
+ },true);
+ load();setInterval(load,5000);
+})();
+</script><script id="completed-hold-ticker">
+(function(){
+ window.__serverOffsetMs=window.__serverOffsetMs||0;
+ window.holdLeft=function(a){var ms=Math.max(0,(a.eject_at_ms||0)-(Date.now()+window.__serverOffsetMs));return Math.ceil(ms/1000)+'s';};
+ var refreshing=false;
+ function tick(){
+  var now=Date.now()+window.__serverOffsetMs,expired=false;
+  document.querySelectorAll('.mc-ask-box[data-eject-at]').forEach(function(el){var t=Number(el.dataset.ejectAt),ms=Math.max(0,t-now);if(ms<=0)expired=true;el.textContent=(el.dataset.baseText||'')+' \u2713 Completed \u00b7 moves to Page 2 in '+Math.ceil(ms/1000)+'s';});
+  document.querySelectorAll('.hold-cd[data-eject-at]').forEach(function(el){var t=Number(el.dataset.ejectAt),ms=Math.max(0,t-now);if(ms<=0)expired=true;el.textContent='\u2713 Completed \u00b7 moves to Page 2 in '+Math.ceil(ms/1000)+'s';});
+  if(expired&&!refreshing){refreshing=true;setTimeout(async function(){try{var r=await fetch('/hub/chief-tasks',{cache:'no-store'});var d=await r.json();if(d&&d.queues){if(d.server_time_ms)window.__serverOffsetMs=d.server_time_ms-Date.now();window.applyChiefTaskSnapshot(d.queues);if(window.applyChiefCompleted)window.applyChiefCompleted(d.completed);}}catch(e){}refreshing=false;},350);}
+ }
+ setInterval(tick,250);
 })();
 </script><script id="chief-task-feed">
 (function(){
@@ -1503,7 +1541,7 @@ window.updateOverallBar=function(steps,agMap){
      try{
        const data=await read('/hub/chief-tasks');
        if(!data.ok||!data.queues)throw Error('Invalid Chief feed response');
-       window.applyChiefTaskSnapshot(data.queues);if(data.primary_directive){var pd=document.getElementById('chief-primary-directive');if(pd&&pd.textContent!==data.primary_directive)pd.textContent=data.primary_directive;}if(window.applyChiefCompleted)window.applyChiefCompleted(data.completed);if(window.applyChiefBacklog)window.applyChiefBacklog(data.backlog);
+       if(data.server_time_ms)window.__serverOffsetMs=data.server_time_ms-Date.now();window.applyChiefTaskSnapshot(data.queues);if(data.primary_directive){var pd=document.getElementById('chief-primary-directive');if(pd&&pd.textContent!==data.primary_directive)pd.textContent=data.primary_directive;}if(window.applyChiefCompleted)window.applyChiefCompleted(data.completed);if(window.applyChiefBacklog)window.applyChiefBacklog(data.backlog);
        const version=String(data.version);
        let changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version));
        while(String(changed.version)===version)changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version));
@@ -1605,7 +1643,7 @@ window.updateOverallBar=function(steps,agMap){
    }
    var b=pub[sd]||[];items=b.map(function(x){return {title:x.ask||x.title||x.id,status:'queued'};});nextBefore=null;paint(items.length);
  }
- window.applyChiefBacklog=function(bl){pub={};for(var k in (bl||{}))pub[k]=(bl[k]&&bl[k].items)||[];render(true);};
+ window.applyChiefBacklog=function(bl){pub={};render(true);}; /* Page 1 hard cap 10: beyond-cap tasks live in the hidden archive (GET /hub/chief-tasks/archive), never on Page 1 */
  window.chiefOverflowRender=render;
  more.addEventListener('click',function(){var sd=seat(),s=window.__chiefIntakeSnap&&window.__chiefIntakeSnap[sd];if(s)loadOwner(sd,s,false);});
  var box=document.getElementById('mc-ask-boxes');

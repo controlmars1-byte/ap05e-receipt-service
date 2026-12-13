@@ -6,6 +6,13 @@
 //   completed / complete / done -> clocked out (completed_at + clocked_out_at, AEDT), removed from active, appended to doc.completed
 // Remaining active entries are renumbered slot 1..N. Idempotent: a normalized document is returned unchanged.
 const TZ='Australia/Melbourne';
+// Completed-task hold (13 Dec 2026): a task that just flipped to completed stays visible (green, with a live countdown) on Page 1 for this long
+// before it ejects into the central Page 2 Completed Request. Env COMPLETED_HOLD_MS overrides (0 disables the hold).
+function holdMs(env){const raw=(env||process.env).COMPLETED_HOLD_MS;if(raw===undefined||String(raw).trim()==='')return 5000;const n=Number(raw);return Number.isInteger(n)&&n>=0&&n<=600000?n:5000;}
+const COMPLETED_HOLD_MS=holdMs();
+const ACTIVE_MAX=10; // Page 1 hard cap per Chief board; the oldest active task beyond it moves to the hidden, retrievable archived_active list (never deleted)
+const BOARD_NAMES={dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'};
+const COMPLETED_MAX=10; // hard cap on the central completed list (all three boards together); oldest permanently removed
 const PRIMARY_DIRECTIVE="PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.";
 const SEATS=['grok','dot','astra'];
 const DONE=new Set(['completed','complete','done']);
@@ -54,16 +61,39 @@ function normalizeDoc(input,now){
     c.status='completed';c.completed=true;c.completed_at=at;c.clocked_out_at=at;delete c.slot;
   }
   completed.sort((a,b)=>Date.parse(b.completed_at)-Date.parse(a.completed_at));
+  if(completed.length>COMPLETED_MAX)completed.length=COMPLETED_MAX;
   // Auto-start / auto-advance (standing rule): when no task is in_progress, the first queued task (queue order = slot 1, newest-first for grok/astra) is claimed and clocked in.
   const autoStarted=[];
   if(keep.length&&!keep.some(t=>t.status==='in_progress')){const first=keep[0];first.status='in_progress';first.completed=false;first.clocked_in_at=first.clocked_in_at||stamp;first.auto_claimed=true;autoStarted.push(first.task_id);}
   doc.primary_directive=PRIMARY_DIRECTIVE;
+  // Page 1 hard cap: when more than ACTIVE_MAX active tasks exist, the OLDEST goes to the hidden archive. Chief of Dots appends (oldest = first slot);
+  // Chief of Grok / ChatGPT are newest-first (oldest = last slot).
+  const pageOneArchived=[];
+  if(keep.length>ACTIVE_MAX){
+    const n=keep.length-ACTIVE_MAX;
+    const seat=doc.chief==='dot'?'dot':(doc.chief||'grok');
+    const moved=seat==='dot'?keep.splice(0,n):keep.splice(keep.length-n,n);
+    const archived=Array.isArray(doc.archived_active)?doc.archived_active:[];
+    for(const t of moved){const o=Object.assign({},t,{archive_reason:'Page 1 cap',archived_at:stamp});delete o.slot;archived.unshift(o);pageOneArchived.push(t.task_id);}
+    doc.archived_active=archived;
+  }
   doc.active=keep.map((t,i)=>{const o=Object.assign({},t);o.slot=i+1;return o;});
   doc.completed=completed;
   let changed=JSON.stringify(doc)!==before;
-  if(changed&&(archived.length||clockedIn.length||autoStarted.length))doc.updated=label(now==null?Date.now():now);
+  if(changed&&(archived.length||clockedIn.length||autoStarted.length||pageOneArchived.length))doc.updated=label(now==null?Date.now():now);
   changed=JSON.stringify(doc)!==before;
-  return {doc,changed,clockedIn,archived,autoStarted};
+  return {doc,changed,clockedIn,archived,autoStarted,pageOneArchived};
+}
+// pruneCentral({grok:doc,dot:doc,astra:doc}) -> {docs, removed:[{seat,task_id}]}: keeps only the newest COMPLETED_MAX completed entries across all
+// three boards together; older ones are permanently removed from their board files (no archive, no overflow).
+function pruneCentral(input){
+  const docs=JSON.parse(JSON.stringify(input));const all=[];
+  for(const seat of Object.keys(docs))for(const c of (docs[seat].completed||[]))all.push({seat,c});
+  all.sort((a,b)=>Date.parse(b.c.completed_at)-Date.parse(a.c.completed_at));
+  const drop=new Set(all.slice(COMPLETED_MAX).map(x=>x.seat+':'+x.c.task_id));
+  const removed=[];
+  for(const seat of Object.keys(docs)){docs[seat].completed=(docs[seat].completed||[]).filter(c=>{const k=seat+':'+c.task_id;if(drop.has(k)){removed.push({seat,task_id:c.task_id});return false;}return true;});}
+  return {docs,removed};
 }
 // setTaskStatus(doc, taskId, 'clock-in'|'complete'|'reopen', now) -> {doc, found}
 function setTaskStatus(input,taskId,action,now){
@@ -78,4 +108,20 @@ function setTaskStatus(input,taskId,action,now){
   else throw new Error('bad action '+action);
   return {doc,found:true};
 }
-module.exports={PRIMARY_DIRECTIVE,TZ,SEATS,DONE,IN_PROGRESS,aedt,label,normalizeDoc,setTaskStatus};
+// ---- Universal idle loop (13 Dec 2026 7:36 PM): every CHIEF_IDLE_POLL_MS (default 30000) each chief board with no active task polls for the newest pending task and
+// auto-claims it as that board's chief (Chief-Only Exclusive Claim). Never starts a task while one is active/in flight in the lane.
+const CHIEF_IDLE_POLL_MS=30000;
+const idlePollMs=()=>{const n=Number(process.env.CHIEF_IDLE_POLL_MS);return Number.isFinite(n)&&n>=50?Math.floor(n):CHIEF_IDLE_POLL_MS;};
+const CHIEF_OWNER={dot:'DOT_CHIEF',grok:'MASTER_GROK',astra:'ASTRA'};
+// items: open board entries in display order (file order; grok/astra newest-first, dot oldest-first), each {task_id,status}.
+// -> {action:'claim'|'none', reason, task_id?, claimed_by?}. Pure.
+function idleDecision({seat,items,laneBusy,existingClaim}){
+  const open=(items||[]).filter(t=>t&&t.task_id&&!DONE.has(String(t.status||'open').toLowerCase()));
+  if(!open.length)return {action:'none',reason:'no_pending_task'};
+  if(open.some(t=>IN_PROGRESS.has(String(t.status||'').toLowerCase())))return {action:'none',reason:'active_task_running'};
+  if(existingClaim&&open.some(t=>t.task_id===existingClaim.task_id))return {action:'none',reason:'already_claimed_by_chief'};
+  if(laneBusy)return {action:'none',reason:'lane_busy_active_or_pending_in_flight'};
+  const t=open[0];
+  return {action:'claim',reason:'idle_board_auto_claim',task_id:t.task_id,claimed_by:CHIEF_OWNER[seat]};
+}
+module.exports={CHIEF_IDLE_POLL_MS,idlePollMs,CHIEF_OWNER,idleDecision,ACTIVE_MAX,BOARD_NAMES,COMPLETED_MAX,pruneCentral,holdMs,COMPLETED_HOLD_MS,PRIMARY_DIRECTIVE,TZ,SEATS,DONE,IN_PROGRESS,aedt,label,normalizeDoc,setTaskStatus};

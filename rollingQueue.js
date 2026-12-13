@@ -12,7 +12,7 @@ const clock=require('./boardClock');
 const path=require('path');
 const crypto=require('crypto');
 
-const WINDOW=20;
+const WINDOW=Number(process.env.CHIEF_PAGE1_MAX)||10; // Page 1 hard cap: 10 visible active tasks per Chief board; the oldest beyond that is hidden in the retrievable archive (never deleted)
 const LANES=Object.freeze({dot:'DOT_CHIEF',astra:'ASTRA',grok:'MASTER_GROK'});
 const LANE_NUMBERS=Object.freeze({dot:1,astra:1,grok:6});
 const SEATS=Object.freeze(Object.keys(LANES));
@@ -23,11 +23,11 @@ const OPEN=new Set(['open','claimed']);
 const DONE=new Set(['completed','complete','done','reviewed','cancelled']);
 // Statuses that mean "finished successfully": these entries are archived on Page 2 (completed.<seat>) instead of just disappearing.
 const COMPLETED=new Set(['completed','complete','done']);
-const COMPLETED_MAX=100;
+const COMPLETED_MAX=10; // HARD CAP (13 Dec 2026 7:28 PM): central Page 2 Completed Request holds at most 10; the oldest is permanently dropped, never archived/paginated.
 const REFRESH_MS=5*60*1000;
 const MIN_WEBHOOK_GAP_MS=3000;
 
-function emptyOrder(){return {ids:[],done:new Set(),items:[],completedItems:[],listed:new Set(),exclusive:false,updatedMs:0};}
+function emptyOrder(){return {archivedActive:[],ids:[],done:new Set(),items:[],completedItems:[],listed:new Set(),exclusive:false,updatedMs:0};}
 // Parses a chief-backlog/<seat>.json document into an ordered id list.
 function parseOrderFile(text,seat){
   let doc;try{doc=JSON.parse(text);}catch{return null;}
@@ -47,7 +47,7 @@ function parseOrderFile(text,seat){
     const id=r&&typeof r.task_id==='string'?r.task_id.trim():'';
     if(!id||id.length>120||seen2.has(id))continue;
     seen2.add(id);
-    if(!DONE.has(String(r.status||'').toLowerCase()))items.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',status:String(r.status||'open').toLowerCase(),clocked_in_at:typeof r.clocked_in_at==='string'?r.clocked_in_at:null});
+    if(!DONE.has(String(r.status||'').toLowerCase()))items.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',status:String(r.status||'open').toLowerCase(),clocked_in_at:typeof r.clocked_in_at==='string'?r.clocked_in_at:null,failures:Number.isFinite(Number(r.failures))?Number(r.failures):0,circuit_broken:r.circuit_broken===true});
   }
   // Completed archive source (Owner Instruction #76): file entries whose status is completed/complete/done.
   const completedItems=[];const listed=new Set();const seen3=new Set();
@@ -60,7 +60,8 @@ function parseOrderFile(text,seat){
     const ca=r.completed_at||r.clocked_out_at||r.completedAt||r.ts||null;
     completedItems.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',completed_at:typeof ca==='string'||typeof ca==='number'?ca:null});
   }
-  return {ids,done,items,completedItems,listed,exclusive:doc.exclusive===true,updatedMs:Number.isFinite(u)?u:0};
+  const archivedActive=(Array.isArray(doc.archived_active)?doc.archived_active:[]).filter(r=>r&&typeof r.task_id==='string').map(r=>({task_id:r.task_id,title:typeof r.title==='string'?r.title.slice(0,2000):'',status:r.status||'open',archive_reason:r.archive_reason||'Page 1 cap',archived_at:r.archived_at||null}));
+  return {archivedActive,ids,done,items,completedItems,listed,exclusive:doc.exclusive===true,updatedMs:Number.isFinite(u)?u:0};
 }
 // Clock-out stamp: a completed entry that has no completed_at yet is stamped (AEDT) the first time the service sees it, then kept stable.
 const stamped=new Map();
@@ -95,10 +96,30 @@ function loadBundled(dir){
   return out;
 }
 
-const state={orders:loadBundled(),rev:0,source:'bundled',commit:null,refreshedAt:0,lastWebhookAt:0,inflight:null};
+// Archive manifest (chief-backlog/archive-manifest.json): every Page 1 cap / Page 2 cap eviction. Optionally mirrored to ARCHIVE_MANIFEST_PATH (box); never fatal on Render.
+function loadManifest(dir){try{return JSON.parse(fs.readFileSync(path.join(dir||path.join(__dirname,DIR),'archive-manifest.json'),'utf8'));}catch{return {updated_at:null,count:0,entries:[]};}}
+function mirrorManifest(m){const p=process.env.ARCHIVE_MANIFEST_PATH||'/workspace/notes/.archive-manifest.json';try{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(m,null,2)+'\n',{mode:0o600});return p;}catch{return null;}}
+const state={manifest:loadManifest(),orders:loadBundled(),rev:0,source:'bundled',commit:null,refreshedAt:0,lastWebhookAt:0,inflight:null};
 
 // Pure: DB rows (already in Hub V2 priority order) + order file -> active window + backlog.
 function compute(seat,rows,order,known,doneRows){
+  const out=compute0(seat,rows,order,known,doneRows);
+  return applyHold(out,Date.now());
+}
+// Completed hold: entries completed < COMPLETED_HOLD_MS ago stay on Page 1 (green, live countdown) and only then eject to Page 2.
+function holdMsNow(){return clock.holdMs();}
+function applyHold(out,now){
+  const hold=holdMsNow();
+  if(!hold||!out.completed||!out.completed.length)return Object.assign(out,{held:[],hold_ms:hold});
+  const held=[],rest=[];
+  for(const e of out.completed){const t=tsOf(e.completed_at);if(t&&now-t<hold&&now-t>=-5000)held.push(e);else rest.push(e);}
+  if(!held.length)return Object.assign(out,{held:[],hold_ms:hold});
+  const heldItems=held.map(e=>{const t=tsOf(e.completed_at);return {id:e.task_id,task_id:e.task_id,ask:e.ask,title:e.title,status:'completed',display_status:'completed_hold',completed:true,completed_at:e.completed_at,clocked_out_at:e.clocked_out_at||e.completed_at,lane:out.lane,lane_number:LANE_NUMBERS[out.seat],dashboard_push:true,hold_ms:hold,eject_at:new Date(t+hold).toISOString(),eject_at_ms:t+hold,hold_remaining_ms:Math.max(0,t+hold-now),held_on_page1:true,source:e.source};});
+  const pin1=out.active.length&&out.active[0].display_status==='active'&&out.active[0].in_progress?[out.active[0]]:[];const merged=[...pin1,...heldItems,...(pin1.length?out.active.slice(1):out.active)].map((x,i)=>Object.assign({},x,{slot:i+1}));
+  const active=merged.slice(0,WINDOW);const overflow=merged.slice(WINDOW).map((x,i)=>Object.assign({},x,{slot:undefined,position:(out.backlog?out.backlog.length:0)+i+1,display_status:'backlog'}));
+  return Object.assign(out,{active,activeCount:active.length,backlog:[...overflow.filter(x=>x.display_status==='backlog'&&!x.held_on_page1),...(out.backlog||[])],backlogCount:(out.backlogCount||0)+overflow.length,completed:rest,completedCount:rest.length,held:heldItems,hold_ms:hold});
+}
+function compute0(seat,rows,order,known,doneRows){
   const o=order||emptyOrder();
   const completed=completedFor(seat,o,doneRows);
   const doneIds=new Set((doneRows||[]).filter(r=>r&&r.task_id&&DONE.has(String(r.status||'').toLowerCase())).map(r=>r.task_id));
@@ -111,8 +132,12 @@ function compute(seat,rows,order,known,doneRows){
     const laneX=LANES[seat];
     let nextX=false;
     const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||it.status==='in_progress';const autoX=it.auto_claimed===true;const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},claimed?{in_progress:true,auto_claimed:autoX||undefined,clocked_in_at:it.clocked_in_at||(d&&d.claimed_at?clock.aedt(d.claimed_at):null)||stampFor(seat,'in:'+it.task_id)}:{},extra);};
-    const anyActiveX=keep.some(it=>{const d=dbById.get(it.task_id);return (d&&d.status==='claimed')||it.status==='in_progress';});
-    const activeX=keep.slice(0,WINDOW).map((it0,i)=>{const d=dbById.get(it0.task_id);const auto=!anyActiveX&&i===0;const it=auto?Object.assign({},it0,{status:'in_progress',auto_claimed:true}):it0;let ds=(d&&d.status==='claimed')||it.status==='in_progress'?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
+    const brokenX=it=>isBroken(seat,it);const firstOkX=keep.findIndex(it=>!brokenX(it));
+    const anyActiveX=keep.some(it=>{if(brokenX(it))return false;const d=dbById.get(it.task_id);return (d&&d.status==='claimed')||it.status==='in_progress';});
+    const activeX=keep.slice(0,WINDOW).map((it0,i)=>{const d=dbById.get(it0.task_id);const auto=!anyActiveX&&i===firstOkX&&firstOkX>=0;const it=auto?Object.assign({},it0,{status:'in_progress',auto_claimed:true}):it0;let ds=(d&&d.status==='claimed')||it.status==='in_progress'?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,Object.assign({slot:i+1,display_status:brokenX(it)?'flagged':ds},idleFields(seat,it)));});
+    /* Slot 1 pin: the single active in-progress task always sits in slot 1; everything else shifts down in order. */
+    {const ai=activeX.findIndex(x=>x.display_status==='active'&&x.in_progress);if(ai>0){const [pin]=activeX.splice(ai,1);activeX.unshift(pin);activeX.forEach((x,i)=>{x.slot=i+1;});}
+     const seen1=false;void seen1;}
     const backlogX=keep.slice(WINDOW).map((it,i)=>itemX(it,{position:i+1,display_status:'backlog'}));
     return {seat,lane:laneX,window:WINDOW,activeCount:activeX.length,backlogCount:backlogX.length,active:activeX,backlog:backlogX,completed,completedCount:completed.length,exclusive:true};
   }
@@ -163,7 +188,7 @@ function routeCompleted(perSeat){
   for(const seat of SEATS)for(const e of ((perSeat&&perSeat[seat])||[]))merged.push(Object.assign({},e,{source_seat:seat,chief_label:CHIEF_LABELS[seat],routed_to:'dot'}));
   merged.sort((a,b)=>{const d=tsOf(b.completed_at)-tsOf(a.completed_at);return d!==0?d:(SEATS.indexOf(a.source_seat)-SEATS.indexOf(b.source_seat))||(a.position-b.position);});
   const dot=merged.slice(0,COMPLETED_MAX).map((e,i)=>Object.assign(e,{position:i+1,slot:i<COMPLETED_VISIBLE?i+1:null,visible:i<COMPLETED_VISIBLE}));
-  return {dot,grok:[],astra:[],bySource:Object.fromEntries(SEATS.map(s=>[s,((perSeat&&perSeat[s])||[]).length])),total:merged.length};
+  return {dot,grok:[],astra:[],bySource:Object.fromEntries(SEATS.map(s=>[s,dot.filter(x=>x.source_seat===s).length])),total:dot.length,dropped:merged.length-dot.length};
 }
 // Completed hub_tasks rows per lane (read-only SELECT; newest first, capped). Failure -> no DB-sourced archive, never an error.
 async function readDoneRows(c){
@@ -208,7 +233,9 @@ async function rollingQueues(c){
 async function signature(q){
   let n='0',m='0';
   try{const r=await q("SELECT count(*)::text AS n, coalesce(floor(extract(epoch from max(updated_at))*1000),0)::bigint::text AS m, coalesce(string_agg(task_id||':'||status, ',' ORDER BY task_id),'') AS s FROM hub_tasks WHERE assigned_to = ANY($1)",[SEATS.map(s=>LANES[s])]);const row=r&&r.rows&&r.rows[0];if(row){n=String(row.n??'0');m=String(row.m??'0')+'|'+String(row.s??'');}}catch{}
-  return n+'|'+m+'|'+state.rev;
+  let holdKey='';
+  try{const hold=holdMsNow(),now=Date.now();if(hold)holdKey=SEATS.flatMap(s=>((state.orders[s]&&state.orders[s].completedItems)||[]).filter(e=>{const t=tsOf(e.completed_at);return t&&now-t<hold&&now-t>=-5000;}).map(e=>s+':'+e.task_id)).join(',');}catch{}
+  return n+'|'+m+'|'+state.rev+(holdKey?'|h:'+holdKey:'');
 }
 function combine(cursor,sig){
   const h=crypto.createHash('sha256').update(String(cursor)+'#'+sig).digest('hex').slice(0,13);
@@ -221,7 +248,7 @@ function contentsUrl(seat,ref){
   return 'https://api.github.com/repos/'+REPO+'/contents/'+DIR+'/'+seat+'.json?ref='+r;
 }
 function rawUrl(seat,ref){
-  if(!SEATS.includes(seat))throw Error('bad seat');
+  if(!SEATS.includes(seat)&&seat!=='archive-manifest')throw Error('bad seat');
   const r=ref&&/^[0-9a-f]{40}$/.test(ref)?ref:BRANCH;
   return 'https://raw.githubusercontent.com/'+REPO+'/'+r+'/'+DIR+'/'+seat+'.json';
 }
@@ -246,6 +273,10 @@ async function refresh(opts){
   // A seat pinned to an exclusive bundled list is not replaced by a non-exclusive
   // copy read from GitHub main (main keeps the previous list until the owner approves).
   for(const seat of SEATS){const cur=state.orders[seat];if(cur&&cur.exclusive===true&&!(next[seat]&&next[seat].exclusive===true))next[seat]=cur;}
+  try{
+    let mr=await f(rawUrl('archive-manifest',o.ref).replace('/archive-manifest.json','/archive-manifest.json'),{headers:{'User-Agent':'ap05e-receipt-service'},redirect:'manual'}).catch(()=>null);
+    if(mr&&mr.ok){const mj=JSON.parse(await mr.text());if(mj&&Array.isArray(mj.entries)){state.manifest=mj;mirrorManifest(mj);}}
+  }catch{}
   state.orders=next;state.rev++;state.source='github';state.commit=o.ref&&/^[0-9a-f]{40}$/.test(o.ref)?o.ref:null;state.refreshedAt=Date.now();
   return {ok:true,rev:state.rev};
 }
@@ -288,7 +319,62 @@ async function handleWebhook({req,env,fetch,now}){
   if(!r.ok)return {status:502,body:{ok:false,error:r.error}};
   return {status:200,body:{ok:true,refreshed:true,rev:r.rev}};
 }
-function status(){return {source:state.source,commit:state.commit,rev:state.rev,order_counts:Object.fromEntries(SEATS.map(s=>[s,state.orders[s].ids.length]))};}
+// ---- Universal idle loop + circuit breaker (13 Dec 2026) ----
+const idle={seats:{},alerts:[],alerted:new Set(),failures:{},probe:null,timer:null,startedAt:null,startedAedt:null};
+function setLaneProbe(fn){idle.probe=typeof fn==='function'?fn:null;}
+function failCount(seat,it){const m=(idle.failures[seat]||{})[it.task_id];return Math.max(Number(it.failures)||0,m?m.count:0);}
+function isBroken(seat,it){return !!it&&(it.circuit_broken===true||failCount(seat,it)>=2);}
+function idleFields(seat,it){const st=idle.seats[seat];const out={};
+  if(isBroken(seat,it)){out.circuit_broken=true;out.flagged_for_owner=true;out.failures=failCount(seat,it);}
+  if(st&&st.claim&&st.claim.task_id===it.task_id){out.idle_claimed=true;out.claimed_by=st.claim.claimed_by;out.idle_claimed_at=st.claim.claimed_at_aedt;}
+  return out;}
+function idleSeat(seat){return idle.seats[seat]||(idle.seats[seat]={polls:0,claims_total:0,claim:null,last_poll_at:null,last_poll_aedt:null,last_decision:null,skipped_circuit_broken:[]});}
+function alert(type,seat,task_id,extra){const key=type+'|'+seat+'|'+task_id;if(idle.alerted.has(key))return null;idle.alerted.add(key);
+  const a=Object.assign({type,seat,board_name:CHIEF_LABELS[seat],task_id,at:new Date().toISOString(),at_aedt:clock.aedt(),flagged_for_owner:true},extra||{});idle.alerts.unshift(a);if(idle.alerts.length>50)idle.alerts.length=50;return a;}
+// Circuit breaker: record a task failure; at 2 failures the task is circuit-broken, skipped by the idle loop and flagged for Tiffany.
+function recordFailure(seat,task_id,reason){
+  if(!SEATS.includes(seat)||typeof task_id!=='string'||!task_id)return {ok:false,error:'bad seat/task'};
+  const m=(idle.failures[seat]=idle.failures[seat]||{});const e=m[task_id]||(m[task_id]={count:0,last_at:null,reason:null});
+  e.count++;e.last_at=clock.aedt();e.reason=typeof reason==='string'?reason.slice(0,300):null;
+  let flagged=null;if(e.count>=2)flagged=alert('task.circuit_broken',seat,task_id,{failures:e.count,reason:e.reason,message:'Task failed twice and was skipped by the idle loop - flagged to Tiffany'});
+  const st=idleSeat(seat);if(st.claim&&st.claim.task_id===task_id&&e.count>=2)st.claim=null;
+  return {ok:true,seat,task_id,failures:e.count,circuit_broken:e.count>=2,flagged_for_owner:e.count>=2,alert:flagged};
+}
+// One tick of the idle loop for all three Chief boards. Never starts a task while one is active / in flight in the lane.
+async function idleTick(now){
+  const out={};
+  for(const seat of SEATS){
+    const st=idleSeat(seat);const o=state.orders[seat]||emptyOrder();
+    st.polls++;st.last_poll_at=new Date(now||Date.now()).toISOString();st.last_poll_aedt=clock.aedt(now||Date.now());
+    const items=(o.items||[]);
+    const broken=items.filter(it=>isBroken(seat,it));
+    st.skipped_circuit_broken=broken.map(it=>it.task_id);
+    for(const it of broken)alert('task.circuit_broken',seat,it.task_id,{failures:failCount(seat,it),message:'Task failed twice and was skipped by the idle loop - flagged to Tiffany'});
+    if(st.claim&&!items.some(it=>it.task_id===st.claim.task_id&&!isBroken(seat,it)))st.claim=null; // completed / removed / circuit-broken
+    let busy=false;try{busy=idle.probe?!!(await idle.probe(seat)):false;}catch{busy=false;}
+    const d=clock.idleDecision({seat,items:items.filter(it=>!isBroken(seat,it)),laneBusy:busy,existingClaim:st.claim});
+    st.last_decision=d.reason;
+    if(d.action==='claim'){st.claim={task_id:d.task_id,claimed_by:d.claimed_by,claimed_at:new Date(now||Date.now()).toISOString(),claimed_at_aedt:clock.aedt(now||Date.now()),rule:'chief-only exclusive claim'};st.claims_total++;state.rev++;}
+    out[seat]={decision:d.reason,task_id:d.task_id||null};
+  }
+  return out;
+}
+function startIdleLoop(ms){
+  if(idle.timer)return idle.timer;
+  const every=Number(ms)>=50?Number(ms):clock.idlePollMs();
+  idle.startedAt=new Date().toISOString();idle.startedAedt=clock.aedt();
+  idle.timer=setInterval(()=>{idleTick(Date.now()).catch(()=>{});},every);if(idle.timer.unref)idle.timer.unref();
+  const t0=setTimeout(()=>{idleTick(Date.now()).catch(()=>{});},500);if(t0.unref)t0.unref(); // first poll shortly after boot
+  return idle.timer;
+}
+function stopIdleLoop(){if(idle.timer){clearInterval(idle.timer);idle.timer=null;}}
+function idleStatus(){
+  return {ok:true,idle_poll_ms:clock.idlePollMs(),running:!!idle.timer,started_at:idle.startedAt,started_at_aedt:idle.startedAedt,lease_seconds:30,rules:['chief-only exclusive claim','30s worker lease','intra-lane help (same lane only)','1 active + 1 pending per agent, 3 agents per lane','circuit breaker: skip after 2 failures'],
+    seats:Object.fromEntries(SEATS.map(s=>[s,Object.assign({board_name:CHIEF_LABELS[s]},idleSeat(s))])),
+    circuit_broken:SEATS.flatMap(s=>(state.orders[s].items||[]).filter(it=>isBroken(s,it)).map(it=>({seat:s,board_name:CHIEF_LABELS[s],task_id:it.task_id,failures:failCount(s,it),flagged_for_owner:true}))),
+    alerts:idle.alerts};
+}
+function status(){return {idle_loop:{poll_ms:clock.idlePollMs(),running:!!idle.timer},completed_hold_ms:clock.holdMs(),completed_max:COMPLETED_MAX,source:state.source,commit:state.commit,rev:state.rev,order_counts:Object.fromEntries(SEATS.map(s=>[s,state.orders[s].ids.length]))};}
 // Self-running background sync: re-reads the three board files from GitHub main on a timer (in addition to the push webhook), so clock-in/out edits land even if a webhook is missed.
 let bgTimer=null;
 function startBackgroundSync(ms){
@@ -298,6 +384,13 @@ function startBackgroundSync(ms){
   if(bgTimer.unref)bgTimer.unref();
   return bgTimer;
 }
+// Hidden archive view (GET /hub/chief-tasks/archive): archived active tasks per board + the manifest. Not shown on Page 1.
+function archiveView(){
+  const boards={};
+  for(const s of SEATS){const o=state.orders[s]||emptyOrder();boards[s]={board_name:CHIEF_LABELS[s],page1_cap:WINDOW,archived_active:(o.archivedActive||[]).map(x=>Object.assign({board_name:CHIEF_LABELS[s]},x))};}
+  const m=state.manifest||{entries:[]};
+  return {ok:true,hidden:true,page1_cap:WINDOW,page2_cap:COMPLETED_MAX,boards,manifest:{updated_at:m.updated_at||null,count:(m.entries||[]).length,entries:m.entries||[]}};
+}
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={PRIMARY_DIRECTIVE:clock.PRIMARY_DIRECTIVE,startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};
+module.exports={idleTick,startIdleLoop,stopIdleLoop,idleStatus,recordFailure,setLaneProbe,isBroken,_idle:idle,archiveView,mirrorManifest,loadManifest,COMPLETED_MAX,applyHold,PRIMARY_DIRECTIVE:clock.PRIMARY_DIRECTIVE,startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

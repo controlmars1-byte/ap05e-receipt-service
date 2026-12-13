@@ -945,10 +945,22 @@ function renderDeployAuth(req, identify) {
 
 function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
   tokenCheckWorkers = WORKERS;
+  // Idle-loop lane guard (1 active + 1 pending per agent, 3 agents per lane): a board is "busy" while its chief owns an in-flight (claimed) hub task,
+  // or its lane already has the maximum agents active.
+  require('./rollingQueue').setLaneProbe(async (seat) => {
+    if (!pool || !dbState.connected) return false;
+    const lane = laneRules.LANES[seat === 'dot' ? 'dot' : seat === 'grok' ? 'grok' : ''] || null;
+    const owners = [laneRules.CHIEF_OWNER_FOR ? laneRules.CHIEF_OWNER_FOR[seat] : ({ dot: 'DOT_CHIEF', grok: 'MASTER_GROK', astra: 'ASTRA' })[seat]];
+    const r = await pool.query("SELECT assigned_to, COUNT(*)::int AS n FROM hub_tasks WHERE status = 'claimed' AND assigned_to = ANY($1) GROUP BY assigned_to", [owners.concat(lane ? lane.members : [])]);
+    const chiefBusy = r.rows.some((x) => x.assigned_to === owners[0] && x.n > 0);
+    const laneActive = lane ? r.rows.filter((x) => lane.members.includes(x.assigned_to)).length : 0;
+    return chiefBusy || laneActive >= laneRules.MAX_AGENTS_PER_LANE * laneRules.MAX_ACTIVE;
+  });
   const need = (res) => { if (!pool || !dbState.connected) { send(res, 503, { ok: false, error: 'hub postgres not connected', db: publicDb() }, CORS); return false; } return true; };
   return async function route(req, res, p, url) {
     if (!p.startsWith('/hub')) return false;
     try {
+      if (await require('./chiefOfStaff').route({req,res,p,send,readJson})) return true;
       if (await chiefTasks.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
       if (await chiefIntake.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
       // Legacy direct-ask tables remain intact as an archive. Never serve their

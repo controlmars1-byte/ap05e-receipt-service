@@ -689,6 +689,11 @@ async function load(){
     render();
   }catch(e){say('Cannot read /hub/state: '+e.message,'err')}
 }
+function chiefPanelPresence(snapshot,id){
+  if(!snapshot)return null;
+  if(id==='ASTRA')return Object.values(snapshot).find(function(p){return p&&p.source==='ASTRA';})||null;
+  return snapshot[id]||null;
+}
 function laneView(state,id){
   var controls=state.controls&&state.controls.agents||{};
   if(id!=='ASTRA')return controls[id];
@@ -714,7 +719,7 @@ function render(){
     var activeBlkClaim=blks.some(function(t){return t.claimed_by===a && t.status==='claimed';});
     var freshBlkReport=blks.some(function(t){return t.status==='blocked' && t.assigned_to===a;});
     var isChief=Object.prototype.hasOwnProperty.call(CHIEF_PANELS,a);
-    var cp=isChief&&S.chief_presence&&S.chief_presence[a];
+    var cp=isChief&&chiefPanelPresence(S.chief_presence,a);
     var hbSec=isChief?(cp&&cp.source===CHIEF_PANELS[a]&&Number.isFinite(cp.age_s)&&cp.age_s>=0?cp.age_s:null):(v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s);
     var chiefOnline=!!(isChief&&cp&&cp.fresh===true&&hbSec!==null&&hbSec<=60);
     var displayColor=isChief?(chiefOnline?'green':'grey'):v.color;

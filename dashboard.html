@@ -333,7 +333,7 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-tv-left{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:stretch;}
 #grok-tv-left > #grok-tv-side{grid-column:1/-1;grid-row:1;min-width:0;min-height:0;box-sizing:border-box;}
 #grok-tv-left > #grok-tv-side > #grok-chief{height:100%;box-sizing:border-box;}
-#grok-tv-left > #grok-triage{grid-column:1/-1;grid-row:2;align-self:start;min-width:0;min-height:0;height:auto;max-height:320px;overflow-y:auto;box-sizing:border-box;padding:8px 10px;}
+#grok-tv-left > #grok-triage{grid-column:1/-1;grid-row:2;align-self:start;min-width:0;min-height:0;height:auto;max-height:none;overflow:visible;box-sizing:border-box;} /* compact: height = content; the list inside (#block-queue) keeps its own 17rem cap + scroll for many items */
 #grok-tv-left > #grok-problems{grid-column:1/-1;grid-row:3;align-self:start;min-width:0;box-sizing:border-box;}
 #grok-triage #block-queue-wrap{min-height:0;height:auto;}
 }

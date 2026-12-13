@@ -13,7 +13,8 @@
       "title": "Implement 5-second green hold timer with visible countdown on Page 1 before auto-ejecting completed tasks to Page 2 across all three Chief boards",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     },
     {
       "slot": 2,

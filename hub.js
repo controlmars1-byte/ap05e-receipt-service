@@ -1406,6 +1406,7 @@ async function autoReassign(c, t, row) {
   return peer;
 }
 let dispatching = null;
+const idleSeen = new Map(); // agent -> true while already reported idle to its lane chief
 function dispatchSoon() { setImmediate(() => { dispatchAll().catch(() => {}); }); }
 async function dispatchAll() {
   if (!laneRules.enabled() || !pool || !dbState.connected) return [];
@@ -1425,13 +1426,14 @@ async function dispatchLane(lane, depth) {
       let pending = m.pending > 0;
       if (!pending) {
         const q = (await c.query(`SELECT task_id FROM hub_tasks WHERE assigned_to = $1 AND status = 'open' ORDER BY priority DESC, created_at, task_id LIMIT 1 FOR UPDATE SKIP LOCKED`, [L.queueOwner])).rows[0];
-        if (m.active === 0) actions.push({ type: 'agent.idle', agent: m.agent, lane, chief: L.chief, queue_has_task: !!q });
+        if (m.active === 0 && !idleSeen.get(m.agent)) { idleSeen.set(m.agent, true); actions.push({ type: 'agent.idle', agent: m.agent, lane, chief: L.chief, queue_has_task: !!q }); } // emitted once per transition into idle (no event storms)
         if (q) {
           await c.query('UPDATE hub_tasks SET assigned_to = $2, updated_at = now() WHERE task_id = $1', [q.task_id, m.agent]);
           await evSoft(c, 'LANE_ASSIGNED', L.chief || 'LANE_CHIEF', { task_id: q.task_id, agent: m.agent, lane });
           actions.push({ type: 'lane.assigned', agent: m.agent, task_id: q.task_id, lane, by: L.chief }); pending = true;
         }
       }
+      if (m.active > 0 || pending) idleSeen.delete(m.agent);
       if (m.active === 0 && pending) starts.push(m.agent);
     }
   });

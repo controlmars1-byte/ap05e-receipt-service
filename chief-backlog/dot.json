@@ -6,102 +6,10 @@
   "window": 20,
   "exclusive": true,
   "rule": "Exclusive Chief of Dots list (Tiffany voice directive, Owner Instruction #74, 13 Dec 2026 AEDT). When 'exclusive' is true, the Chief of Dots panel shows ONLY the entries in this file, in file order; open DOT_CHIEF rows in hub_tasks that are not listed here are not shown and are not modified. Entries are plain instruction text only (Owner Instruction #72). New voice tasks are appended to the next available slot. An entry whose status here is 'completed', or whose hub_tasks row exists and is no longer open/claimed, leaves the list.",
-  "updated": "2026-12-13 19:55 AEDT",
+  "updated": "2026-12-13 19:24 AEDT",
   "active": [
     {
-      "task_id": "CAPTEST-01",
-      "title": "Cap test task 1 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "in_progress",
-      "completed": false,
       "slot": 1,
-      "clocked_in_at": "2026-12-13T19:55:22+11:00",
-      "auto_claimed": true
-    },
-    {
-      "task_id": "CAPTEST-02",
-      "title": "Cap test task 2 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 2
-    },
-    {
-      "task_id": "CAPTEST-03",
-      "title": "Cap test task 3 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 3
-    },
-    {
-      "task_id": "CAPTEST-04",
-      "title": "Cap test task 4 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 4
-    },
-    {
-      "task_id": "CAPTEST-05",
-      "title": "Cap test task 5 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 5
-    }
-  ],
-  "backlog": [],
-  "completed": [
-    {
-      "task_id": "CAPTEST-10",
-      "title": "Cap test task 10 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "completed",
-      "completed": true,
-      "completed_at": "2026-12-13T19:55:22+11:00",
-      "clocked_out_at": "2026-12-13T19:55:22+11:00"
-    },
-    {
-      "task_id": "CAPTEST-09",
-      "title": "Cap test task 9 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "completed",
-      "completed": true,
-      "completed_at": "2026-12-13T19:55:22+11:00",
-      "clocked_out_at": "2026-12-13T19:55:22+11:00"
-    },
-    {
-      "task_id": "CAPTEST-08",
-      "title": "Cap test task 8 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "completed",
-      "completed": true,
-      "completed_at": "2026-12-13T19:55:22+11:00",
-      "clocked_out_at": "2026-12-13T19:55:22+11:00"
-    },
-    {
-      "task_id": "CAPTEST-07",
-      "title": "Cap test task 7 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "completed",
-      "completed": true,
-      "completed_at": "2026-12-13T19:55:22+11:00",
-      "clocked_out_at": "2026-12-13T19:55:22+11:00"
-    },
-    {
-      "task_id": "CAPTEST-06",
-      "title": "Cap test task 6 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "completed",
-      "completed": true,
-      "completed_at": "2026-12-13T19:55:22+11:00",
-      "clocked_out_at": "2026-12-13T19:55:22+11:00"
-    }
-  ],
-  "primary_directive": "PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.",
-  "archived_active": [
-    {
       "task_id": "COB-DOT-02",
       "title": "Bring Dot 1, Dot 2, and Dot 3 online. Assign jobs to complete the NBA LOL game.",
       "lane": "DOT_CHIEF",
@@ -109,9 +17,10 @@
       "dashboard_push": true,
       "completed": false,
       "clocked_in_at": "2026-12-13T19:24:22+11:00",
-      "auto_claimed": true,
-      "archive_reason": "Page 1 cap",
-      "archived_at": "2026-12-13T19:55:11+11:00"
+      "auto_claimed": true
     }
-  ]
+  ],
+  "backlog": [],
+  "completed": [],
+  "primary_directive": "PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done."
 }

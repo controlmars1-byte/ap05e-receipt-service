@@ -81,6 +81,10 @@ const ap = require('./autopilot'); const rq = require('./rollingQueue');
     v = ap.view('grok'); assert.equal(v.settling, false); assert.equal(v.draining_task_id, null); assert.equal(v.enabled, false); assert.equal(v.paused_by_owner, true);
     assert.equal(v.status_text, 'The watchdog is off and this chief is parked idle waiting for Tiffany.'); assert.equal(v.parked_idle, true);
     ap.set('grok', true); v = ap.set('grok', false); assert.equal(v.settling, false); assert.equal(v.draining_task_id, null); // nothing in progress -> parks immediately
+    // several tasks in flight / lagging board read: settling lasts until none is in progress
+    ap.set('grok', true); live = { grok: ['g-a', 'g-b'] }; v = ap.set('grok', false); assert.equal(v.settling, true); assert.equal(v.draining_task_id, 'g-a');
+    live = { grok: ['g-b'] }; v = ap.view('grok'); assert.equal(v.settling, true); assert.equal(v.draining_task_id, 'g-b');
+    live = { grok: [] }; v = ap.view('grok'); assert.equal(v.settling, false); assert.equal(v.enabled, false);
     // 13. ANTI-REARM: paused_by_owner never auto-rearms
     assert.equal(ap.clockIn('grok').armed, false); assert.equal(ap.clockIn('grok', { manual_instruction: true }).armed, false);
     ap.noteProgress('grok'); await rq.idleTick(); await ap.check({ now: Date.now() + 9e6 }); await ap.check({ now: Date.now() + 9e6, board: 'grok' });

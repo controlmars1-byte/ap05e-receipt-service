@@ -62,7 +62,9 @@ function reconcile(seat, now) {
   let ip; try { ip = deps.inProgressTask(seat); } catch (_) { ip = undefined; }
   if (ip === undefined) return;
   const ids = Array.isArray(ip) ? ip : (ip ? [ip] : []);
-  if (!ids.includes(st.draining_task_id)) { st.settling = false; st.draining_task_id = null; st.updated_at = new Date(now == null ? Date.now() : now).toISOString(); persist(); }
+  // Settling ends only when NOTHING is in progress on the board any more (covers several tasks in flight and a board read that lagged behind the click).
+  if (!ids.length) { st.settling = false; st.draining_task_id = null; st.updated_at = new Date(now == null ? Date.now() : now).toISOString(); persist(); }
+  else if (!ids.includes(st.draining_task_id)) { st.draining_task_id = ids[0]; persist(); }
 }
 // The single yes/no every claim path must ask: may this board claim or start a NEW task right now?
 function canClaim(seat) { const st = seats[seat]; if (!st) return false; guard(st); return st.enabled === true && st.paused_by_owner !== true; }

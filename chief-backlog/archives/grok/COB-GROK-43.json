@@ -1,0 +1,16 @@
+{
+  "task_id": "COB-GROK-43",
+  "title": "Store and display assigned bot/agent and From -> To delegation badge on every Page 1 task card across all three Chief boards",
+  "lane": "MASTER_GROK",
+  "status": "in_progress",
+  "dashboard_push": true,
+  "completed": false,
+  "clocked_in_at": "2026-12-13T19:45:18+11:00",
+  "auto_claimed": true,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T20:21:17+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-43.json",
+  "folder_path": "/workspace/archives/grok/"
+}

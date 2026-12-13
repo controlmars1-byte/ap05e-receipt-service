@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-106",
+  "title": "Verify master-bot-box Tailscale rejoin, SSH, RDP port 3389, and Codex process 94490 on mars-Latitude-5300",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T23:51:46+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-106.json",
+  "folder_path": "/workspace/archives/grok/"
+}

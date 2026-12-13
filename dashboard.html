@@ -328,8 +328,15 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-chief .owner-tag.delegated,#astra-direct-tasks .owner-tag.delegated{color:#38bdf8;}
 /* FULL-WIDTH TITLES (all three Chief boards). Root cause: (1) the Chief board lived in ONE of the two columns of #grok-tv-left (repeat(2,1fr)) so it only got half the box width, and
    (2) every slot used -webkit-line-clamp:2 + overflow:hidden (and a fixed 24px height from .mc-ask-box) which clipped long titles. Fix: board spans both columns, slots are auto-height, unclamped, wrap fully. */
-/* Chief of Staff + Block Queue: neighbouring panels, equal width and equal height. */
-@media(min-width:501px){#grok-tv-left{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;}#grok-tv-left > #grok-tv-side,#grok-tv-left > #grok-triage{grid-column:auto;align-self:stretch;height:100%;min-width:0;box-sizing:border-box;}#grok-tv-side > #grok-chief{height:100%;box-sizing:border-box;}}
+/* Approved layout (Tiffany, 13 Dec 2026): Chief of Staff fills all remaining space up to the Agent Lanes edge; Block Queue sits directly above Problems & Solutions at the SAME width with the minimum compact height that fits its content (scrolls only if many items arrive). No gaps. */
+@media(min-width:761px){
+#grok-tv-left{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:stretch;}
+#grok-tv-left > #grok-tv-side{grid-column:1/-1;grid-row:1;min-width:0;min-height:0;box-sizing:border-box;}
+#grok-tv-left > #grok-tv-side > #grok-chief{height:100%;box-sizing:border-box;}
+#grok-tv-left > #grok-triage{grid-column:1/-1;grid-row:2;align-self:start;min-width:0;min-height:0;height:auto;max-height:320px;overflow-y:auto;box-sizing:border-box;padding:8px 10px;}
+#grok-tv-left > #grok-problems{grid-column:1/-1;grid-row:3;align-self:start;min-width:0;box-sizing:border-box;}
+#grok-triage #block-queue-wrap{min-height:0;height:auto;}
+}
 #grok-chief,#grok-chief-asks,#grok-chief #mc-ask-boxes{width:100%;max-width:none;}
 #grok-chief .mc-ask-box,#grok-chief .mc-ask-box.filled,#astra-direct-tasks .astra-ask-text{display:block!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;overflow:visible!important;white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere;width:100%;max-width:none!important;height:auto!important;min-height:24px;}
 #grok-chief #mc-ask-boxes,#astra-direct-tasks #astra-ask-grid{grid-template-rows:none!important;grid-auto-flow:row!important;}

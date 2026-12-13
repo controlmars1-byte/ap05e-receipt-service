@@ -101,15 +101,6 @@
     },
     {
       "slot": 11,
-      "task_id": "COB-GROK-179",
-      "title": "Ask Grok Terminal to resend this morning's boot report to Hub V2 chat and paste it in its own chat, and fix the Hub V2 chat hook if that blocked it.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 12,
       "task_id": "COB-GROK-167",
       "title": "Send Grok Terminal a request to finish Dot's remaining fixes: the Hey Dot wake phrase, the mic back to 100 percent, a speaker test of the faster voice, and safely freeing disk space.",
       "lane": "MASTER_GROK",
@@ -118,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-165",
       "title": "Hand Dot's local AI and wake-phrase work and the Pinggy tunnel fix to Grok Terminal on the laptop, which takes over all desktop fixes from now on.",
       "lane": "MASTER_GROK",
@@ -127,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 13,
       "task_id": "COB-GROK-164",
       "title": "Stop Dot from reacting to misheard speech by requiring a clear wake phrase before it answers, alongside finishing its free local AI replies.",
       "lane": "MASTER_GROK",
@@ -136,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 14,
       "task_id": "COB-GROK-163",
       "title": "Connect Dot's replies to the free local AI program on the laptop and test it by asking why the sky is blue, with Dot answering out loud.",
       "lane": "MASTER_GROK",
@@ -145,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 15,
       "task_id": "COB-GROK-162",
       "title": "Research current best practices for AI assistant memory and compare local, vector database, framework and cloud options for Dot, then post a comparison table and a recommendation.",
       "lane": "MASTER_GROK",
@@ -154,7 +145,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 16,
       "task_id": "COB-GROK-158",
       "title": "Open Grok Terminal on the laptop and send it a request to make the Pinggy remote desktop tunnel reachable from Master Bot's computer, then report Grok's reply.",
       "lane": "MASTER_GROK",
@@ -163,7 +154,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 17,
       "task_id": "COB-GROK-157",
       "title": "Build Dot's local memory database with conversations, lasting facts, a running summary, a remember-that command and daily backups, and clean up the damaged memory files, after Dot's AI reply service is connected.",
       "lane": "MASTER_GROK",
@@ -172,7 +163,7 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 18,
       "task_id": "COB-GROK-156",
       "title": "Delete the remaining DeepAI Code leftovers on the laptop: the system settings record and the chats and settings in Tiffany's home folder.",
       "lane": "MASTER_GROK",
@@ -184,6 +175,17 @@
   "backlog": [],
   "updated": "2026-12-14 09:55 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-179",
+      "title": "Ask Grok Terminal to resend this morning's boot report to Hub V2 chat and paste it in its own chat, and fix the Hub V2 chat hook if that blocked it.",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T09:55:12+11:00",
+      "completed_at": "2026-12-14T09:55:12+11:00",
+      "clocked_out_at": "2026-12-14T09:55:12+11:00"
+    },
     {
       "task_id": "COB-GROK-196",
       "title": "Have Grok Terminal upgrade Dot to a smarter local model under 10-second replies and set up the shared SQLite memory with the coffee memory migrated.",
@@ -284,17 +286,6 @@
       "clocked_in_at": "2026-12-14T09:38:54+11:00",
       "completed_at": "2026-12-14T09:38:54+11:00",
       "clocked_out_at": "2026-12-14T09:38:54+11:00"
-    },
-    {
-      "task_id": "COB-GROK-184",
-      "title": "Ask Grok Terminal to research and recommend how Dot could be taught skills, without changing anything.",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T09:38:47+11:00",
-      "completed_at": "2026-12-14T09:38:47+11:00",
-      "clocked_out_at": "2026-12-14T09:38:47+11:00"
     }
   ],
   "archived_active": [

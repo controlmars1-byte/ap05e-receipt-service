@@ -1,4 +1,5 @@
 'use strict';
+process.env.AUTOPILOT_REPO_FILE='/tmp/nps-test-autopilot-'+process.pid+'.json';process.env.AUTOPILOT_PATH='/tmp/nps-test-autopilot-box-'+process.pid+'.json';process.env.AUTOPILOT_NO_GITHUB='1'; // tests never touch the real watchdog file
 // Owner Instructions #76/#77: completed tasks leave slots 1-20 and are routed into Chief Dot's completed section (completed.dot, tagged with the source chief);
 // 10 visible at a time, laid out 5 left / 5 right on Page 2; box label is exactly "Completed Request".
 const assert=require('node:assert/strict');

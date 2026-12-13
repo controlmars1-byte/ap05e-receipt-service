@@ -1,4 +1,5 @@
 'use strict';process.env.CHIEF_PAGE1_MAX='20';
+process.env.AUTOPILOT_REPO_FILE='/tmp/nps-test-autopilot-'+process.pid+'.json';process.env.AUTOPILOT_PATH='/tmp/nps-test-autopilot-box-'+process.pid+'.json';process.env.AUTOPILOT_NO_GITHUB='1'; // tests never touch the real watchdog file
 // Rolling Chief 1-20 queue (Owner Instruction #57). Fictional fixtures only.
 const assert=require('node:assert/strict');
 const crypto=require('crypto');

@@ -1,4 +1,5 @@
 'use strict';
+process.env.AUTOPILOT_REPO_FILE='/tmp/nps-test-autopilot-'+process.pid+'.json';process.env.AUTOPILOT_PATH='/tmp/nps-test-autopilot-box-'+process.pid+'.json';process.env.AUTOPILOT_NO_GITHUB='1'; // tests never touch the real watchdog file
 // Chief board clock-in / clock-out cycle across all three chiefs.
 const assert=require('node:assert/strict');
 const clock=require('./boardClock');

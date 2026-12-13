@@ -1,15 +1,27 @@
 {
-  "updated_at": "2026-12-13T09:15:00.000Z",
-  "note": "Chief watchdog on/off per board. Default is ON.",
+  "updated_at": "2026-12-13T09:26:59.665Z",
+  "note": "Chief watchdog on/off per board. OFF (paused_by_owner) is permanent until Tiffany clicks Watchdog ON. Default for a brand new install is ON.",
   "boards": {
     "grok": {
-      "enabled": true
+      "enabled": false,
+      "paused_by_owner": true,
+      "settling": false,
+      "draining_task_id": null,
+      "updated_at": "2026-12-13T09:26:59.665Z"
     },
     "dot": {
-      "enabled": true
+      "enabled": false,
+      "paused_by_owner": true,
+      "settling": false,
+      "draining_task_id": null,
+      "updated_at": "2026-12-13T09:26:59.665Z"
     },
     "astra": {
-      "enabled": true
+      "enabled": false,
+      "paused_by_owner": true,
+      "settling": false,
+      "draining_task_id": null,
+      "updated_at": "2026-12-13T09:26:59.665Z"
     }
   }
 }

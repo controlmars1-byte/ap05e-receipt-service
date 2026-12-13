@@ -3,7 +3,9 @@
 // One identical mechanism for all three Chief boards (grok / dot / astra). Default ON for every board.
 //   GET  /hub/autopilot                      -> state of all three boards (+ the active chief of staff)
 //   POST /hub/autopilot {board, enabled}     -> turn one board's watchdog ON (true) or OFF (false, parks the chief idle)
-//   POST /hub/autopilot/clock-in {board, manual_instruction?} -> a chief clocked in: arm it (unless Tiffany switched it OFF and gave no new instruction)
+//   POST /hub/autopilot/clock-in {board} -> a chief clocked in: refreshes the progress timer ONLY. It never turns a watchdog ON (Tiffany, 13 Dec 2026 8:24 PM AEDT: once OFF, it stays OFF until she clicks ON).
+// WATCHDOG OFF = graceful settle-delay: a task already in progress is NOT interrupted (settling:true, draining_task_id), no new task is ever claimed,
+// and once the in-progress task finishes the chief parks completely idle. set(board,true) is the ONLY code path that can turn a board back ON.
 //   POST /hub/autopilot/watchdog-check {board?, test?, now_ms?, window_ms?} -> run one watchdog pass (test:true = safe dry run that fires the real alert path without touching the board)
 // Watchdog: armed + pending work + no task finished for window_ms (default 120000) -> force-restart the loop and claim the next pending task;
 // 3 restarts in a row without progress -> alerts on three channels (ubuntu_desktop critical, chat, voice).
@@ -20,17 +22,22 @@ const windowMs = () => { const n = Number(process.env.AUTOPILOT_WATCHDOG_MS); re
 const repoFile = () => process.env.AUTOPILOT_REPO_FILE || path.join(__dirname, 'chief-backlog', 'autopilot.json');
 const boxFile = () => process.env.AUTOPILOT_PATH || '/workspace/notes/.autopilot.json';
 
-let deps = { pendingCount: () => 0, forceClaim: () => null, notify: null, emit: null };
+let deps = { pendingCount: () => 0, forceClaim: () => null, inProgressTask: () => undefined, notify: null, emit: null };
+const SETTLING_TEXT = 'Finishing the current task, then pausing with no new tasks.';
+const PARKED_TEXT = 'The watchdog is off and this chief is parked idle waiting for Tiffany.';
+const ON_TEXT = 'The watchdog is on and this chief keeps working through tasks.';
 function configure(d) { deps = Object.assign({}, deps, d || {}); }
 
 const seats = {};
-function fresh(now) { return { enabled: true, paused_by_owner: false, last_progress_at: now, consecutive_restarts: 0, restarts_total: 0, last_restart_at: null, last_restart_task: null, alert_active: false, last_alert: null, updated_at: new Date(now).toISOString() }; }
+function fresh(now) { return { enabled: true, paused_by_owner: false, settling: false, draining_task_id: null, last_progress_at: now, consecutive_restarts: 0, restarts_total: 0, last_restart_at: null, last_restart_task: null, alert_active: false, last_alert: null, updated_at: new Date(now).toISOString() }; }
 function init(now) {
   const t = now == null ? Date.now() : now;
   for (const s of SEATS) seats[s] = fresh(t);
   try {
     const j = JSON.parse(fs.readFileSync(repoFile(), 'utf8'));
-    for (const s of SEATS) { const r = j && j.boards && j.boards[s]; if (r && typeof r.enabled === 'boolean') { seats[s].enabled = r.enabled; seats[s].paused_by_owner = r.enabled === false; if (r.updated_at) seats[s].updated_at = r.updated_at; } }
+    for (const s of SEATS) { const r = j && j.boards && j.boards[s]; if (!r) continue;
+      // Anti-rearm: a saved OFF (enabled:false OR paused_by_owner:true) always loads as OFF, even if the two fields disagree.
+      applySaved(s, Object.assign({}, r, { enabled: r.enabled === false || r.paused_by_owner === true ? false : undefined })); }
   } catch (_) { /* default: everything ON */ }
 }
 init();
@@ -45,13 +52,27 @@ function resolve(v) {
   if (s === 'master bot' || s === 'chief of grok') return 'grok';
   return null;
 }
+// Invariant: paused_by_owner === true always means enabled === false (nothing may leave a board half-armed).
+function guard(st) { if (st.paused_by_owner && st.enabled) st.enabled = false; if (st.enabled && (st.settling || st.draining_task_id)) { st.settling = false; st.draining_task_id = null; } }
+// Settle-delay bookkeeping: once the task being finished is no longer in progress (done or gone), the chief parks completely idle.
+// Never changes enabled / paused_by_owner. inProgressTask() returns undefined while the board has not been read yet (then nothing changes).
+function reconcile(seat, now) {
+  const st = seats[seat]; if (!st) return; guard(st);
+  if (!st.settling) return;
+  let ip; try { ip = deps.inProgressTask(seat); } catch (_) { ip = undefined; }
+  if (ip === undefined) return;
+  const ids = Array.isArray(ip) ? ip : (ip ? [ip] : []);
+  if (!ids.includes(st.draining_task_id)) { st.settling = false; st.draining_task_id = null; st.updated_at = new Date(now == null ? Date.now() : now).toISOString(); persist(); }
+}
+// The single yes/no every claim path must ask: may this board claim or start a NEW task right now?
+function canClaim(seat) { const st = seats[seat]; if (!st) return false; guard(st); return st.enabled === true && st.paused_by_owner !== true; }
 function view(seat, now) {
-  const st = seats[seat];
+  const st = seats[seat]; reconcile(seat, now);
   const t = now == null ? Date.now() : now;
   return {
     board: seat, board_name: BOARD[seat], enabled: st.enabled, status: st.enabled ? 'ON' : 'OFF',
-    label: st.enabled ? 'Watchdog ON' : 'Watchdog OFF', status_text: st.enabled ? 'The watchdog is on and this chief keeps working through tasks.' : 'The watchdog is off and this chief is waiting for instructions.',
-    paused_by_owner: st.paused_by_owner, last_progress_at: new Date(st.last_progress_at).toISOString(),
+    label: st.enabled ? 'Watchdog ON' : 'Watchdog OFF', status_text: st.enabled ? ON_TEXT : (st.settling ? SETTLING_TEXT : PARKED_TEXT),
+    paused_by_owner: st.paused_by_owner, settling: !!st.settling, draining_task_id: st.draining_task_id || null, parked_idle: !st.enabled && !st.settling, last_progress_at: new Date(st.last_progress_at).toISOString(),
     seconds_since_progress: Math.max(0, Math.round((t - st.last_progress_at) / 1000)),
     consecutive_restarts: st.consecutive_restarts, restarts_total: st.restarts_total, last_restart_at: st.last_restart_at ? new Date(st.last_restart_at).toISOString() : null,
     last_restart_task: st.last_restart_task, alert_active: st.alert_active, last_alert: st.last_alert, updated_at: st.updated_at,
@@ -61,12 +82,41 @@ function getAll(now) {
   let active = null; try { active = require('./chiefOfStaff').get().seat; } catch (_) {}
   return { ok: true, default_enabled: true, watchdog_ms: windowMs(), escalate_after_restarts: ESCALATE_AT, active_chief: active, boards: Object.fromEntries(SEATS.map((s) => [s, view(s, now)])), recent_alerts: alertLog.slice(0, 10) };
 }
-const isEnabled = (seat) => !!(seats[seat] && seats[seat].enabled);
+const isEnabled = (seat) => canClaim(seat);
 
+// Durable store: Render's disk is wiped on every deploy/restart and no GitHub token is configured there, so the owner's ON/OFF choice is also kept in Postgres
+// (table chief_watchdog). On boot the committed chief-backlog/autopilot.json is used first (so nothing is claimed while the database connects), then the database row wins.
+let dbPool = () => null;
+function applySaved(seat, r) {
+  if (!r) return;
+  const off = r.enabled === false || r.paused_by_owner === true;
+  const st = seats[seat];
+  if (off) { st.enabled = false; st.paused_by_owner = true; if (r.settling === true && typeof r.draining_task_id === 'string' && r.draining_task_id) { st.settling = true; st.draining_task_id = r.draining_task_id; } }
+  else if (r.enabled === true) { st.enabled = true; st.paused_by_owner = false; st.settling = false; st.draining_task_id = null; }
+  if (r.updated_at) st.updated_at = new Date(r.updated_at).toISOString();
+}
+async function loadDb(getPool) {
+  if (getPool) dbPool = getPool;
+  const pool = dbPool(); if (!pool) return { ok: false, reason: 'no_database' };
+  try {
+    await pool.query('CREATE TABLE IF NOT EXISTS chief_watchdog (seat text PRIMARY KEY, enabled boolean NOT NULL, paused_by_owner boolean NOT NULL, settling boolean NOT NULL DEFAULT false, draining_task_id text, updated_at timestamptz NOT NULL DEFAULT now())');
+    const res = await pool.query('SELECT seat, enabled, paused_by_owner, settling, draining_task_id, updated_at FROM chief_watchdog');
+    for (const row of res.rows || []) if (SEATS.includes(row.seat)) applySaved(row.seat, row);
+    persistDb(); // makes sure all three rows exist
+    return { ok: true, rows: (res.rows || []).length };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+function persistDb() {
+  const pool = dbPool(); if (!pool) return false;
+  for (const seat of SEATS) { const st = seats[seat];
+    Promise.resolve().then(() => pool.query('INSERT INTO chief_watchdog (seat, enabled, paused_by_owner, settling, draining_task_id, updated_at) VALUES ($1,$2,$3,$4,$5,now()) ON CONFLICT (seat) DO UPDATE SET enabled=$2, paused_by_owner=$3, settling=$4, draining_task_id=$5, updated_at=now()', [seat, st.enabled, st.paused_by_owner, !!st.settling, st.draining_task_id || null])).catch(() => {}); }
+  return true;
+}
 function persist() {
-  const doc = { updated_at: new Date().toISOString(), note: 'Chief watchdog on/off per board. Default is ON.', boards: Object.fromEntries(SEATS.map((s) => [s, { enabled: seats[s].enabled, updated_at: seats[s].updated_at }])) };
+  persistDb();
+  const doc = { updated_at: new Date().toISOString(), note: 'Chief watchdog on/off per board. Default is ON.', boards: Object.fromEntries(SEATS.map((s) => [s, { enabled: seats[s].enabled, paused_by_owner: seats[s].paused_by_owner, settling: !!seats[s].settling, draining_task_id: seats[s].draining_task_id || null, updated_at: seats[s].updated_at }])) };
   const body = JSON.stringify(doc, null, 2) + '\n';
-  const out = { box: false, repo: false, github: false };
+  const out = { box: false, repo: false, github: false, db: !!dbPool() };
   try { const p = boxFile(); if (fs.existsSync(path.dirname(p))) { fs.writeFileSync(p, body, { mode: 0o600 }); out.box = true; } } catch (_) {}
   try { fs.writeFileSync(repoFile(), body); out.repo = true; } catch (_) {}
   const tok = process.env.CHIEF_GITHUB_TOKEN || process.env.GITHUB_TOKEN;
@@ -87,17 +137,24 @@ function set(board, enabled, now) {
   if (typeof enabled !== 'boolean') return { ok: false, error: 'enabled must be true or false' };
   const t = now == null ? Date.now() : now; const st = seats[seat];
   st.enabled = enabled; st.paused_by_owner = !enabled; st.consecutive_restarts = 0; st.alert_active = false;
-  if (enabled) st.last_progress_at = t; // a fresh window starts when it is switched back on
+  if (enabled) { st.last_progress_at = t; st.settling = false; st.draining_task_id = null; } // a fresh window starts when it is switched back on
+  else {
+    // Graceful settle-delay: never abort the task in progress; remember it so it can finish, then park idle.
+    let ip; try { ip = deps.inProgressTask(seat); } catch (_) { ip = undefined; }
+    const ids = Array.isArray(ip) ? ip : (ip ? [ip] : []);
+    const keep = st.settling && st.draining_task_id && ids.includes(st.draining_task_id) ? st.draining_task_id : ids[0] || null;
+    st.settling = !!keep; st.draining_task_id = keep;
+  }
   st.updated_at = new Date(t).toISOString();
   return Object.assign({ ok: true, persisted: persist() }, view(seat, t));
 }
-// A chief clocked in: the watchdog is armed automatically, unless Tiffany switched it OFF and has not given a new instruction.
+// A chief clocked in. This NEVER arms the watchdog: only set(board, true) (Tiffany's click / an explicit enabled:true call) can turn a board ON.
+// While OFF it changes nothing at all (manual_instruction is accepted for compatibility but ignored).
 function clockIn(board, opts, now) {
   const seat = resolve(board);
   if (!seat) return { ok: false, error: 'unknown board' };
-  const t = now == null ? Date.now() : now; const st = seats[seat];
-  if (st.paused_by_owner && !(opts && opts.manual_instruction)) return Object.assign({ ok: true, armed: false, reason: 'switched_off_by_owner' }, view(seat, t));
-  if (!st.enabled || st.paused_by_owner) { st.enabled = true; st.paused_by_owner = false; st.updated_at = new Date(t).toISOString(); persist(); }
+  const t = now == null ? Date.now() : now; const st = seats[seat]; guard(st);
+  if (!canClaim(seat)) return Object.assign({ ok: true, armed: false, reason: 'switched_off_by_owner' }, view(seat, t));
   st.last_progress_at = t; st.consecutive_restarts = 0; st.alert_active = false;
   return Object.assign({ ok: true, armed: true }, view(seat, t));
 }
@@ -158,10 +215,12 @@ async function check(o) {
   const results = [];
   for (const seat of (only ? [only] : SEATS)) {
     const st = seats[seat]; const r = { board: seat, action: 'none', reason: null };
-    if (!st.enabled) r.reason = 'watchdog_off';
+    reconcile(seat, now);
+    if (!canClaim(seat)) r.reason = st.settling ? 'watchdog_off_settling' : 'watchdog_off';
     else if (!(deps.pendingCount(seat) > 0)) { r.reason = 'no_pending_work'; st.last_progress_at = now; st.consecutive_restarts = 0; st.alert_active = false; }
     else if (now - Math.max(st.last_progress_at, st.last_restart_at || 0) < win) r.reason = 'making_progress';
     else {
+      if (!canClaim(seat)) { r.reason = 'watchdog_off'; results.push(r); continue; } // re-checked right before any claim
       const taskId = await deps.forceClaim(seat);
       st.consecutive_restarts++; st.restarts_total++; st.last_restart_at = now; st.last_restart_task = taskId || null;
       r.action = 'restart'; r.reason = 'no_task_finished_in_window'; r.claimed_task = taskId || null; r.consecutive_restarts = st.consecutive_restarts;
@@ -209,4 +268,4 @@ async function route({ req, res, p, send, readJson }) {
   }
   send(res, 404, { ok: false, error: 'not found' }, headers); return true;
 }
-module.exports = { SEATS, BOARD, WATCHDOG_MS, ESCALATE_AT, configure, resolve, getAll, view, isEnabled, set, clockIn, noteProgress, check, simulate, fireAlert, startWatchdog, stopWatchdog, route, windowMs, _init: init, _seats: seats, _alerts: alertLog };
+module.exports = { loadDb, canClaim, reconcile, SETTLING_TEXT, PARKED_TEXT, SEATS, BOARD, WATCHDOG_MS, ESCALATE_AT, configure, resolve, getAll, view, isEnabled, set, clockIn, noteProgress, check, simulate, fireAlert, startWatchdog, stopWatchdog, route, windowMs, _init: init, _seats: seats, _alerts: alertLog };

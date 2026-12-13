@@ -1,4 +1,5 @@
 'use strict';
+process.env.AUTOPILOT_REPO_FILE='/tmp/nps-test-autopilot-'+process.pid+'.json';process.env.AUTOPILOT_PATH='/tmp/nps-test-autopilot-box-'+process.pid+'.json';process.env.AUTOPILOT_NO_GITHUB='1'; // tests never touch the real watchdog file
 // NPS-209: a fresh request (created after the ranked order file) must outrank ranked tasks such as the Outlier request.
 const assert = require('node:assert/strict');
 const r = require('./rollingQueue');

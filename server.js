@@ -233,6 +233,6 @@ if (require.main === module) {
   require('./rollingQueue').startIdleLoop(); // universal 30s idle loop (CHIEF_IDLE_POLL_MS) for dot/grok/astra
   require('./autopilot').startWatchdog(); // 2-minute chief watchdog, checked every 30s
   require('./rollingQueue').startBackgroundSync(); // self-running chief board clock sync (60s), alongside the GitHub push webhook
-  hub.init(process.env.DATABASE_URL).then(d => console.log('hub v2 postgres: configured=' + d.configured + ' connected=' + d.connected + ' migrated=' + d.migrated + (d.error ? ' error=' + d.error : '')));
+  hub.init(process.env.DATABASE_URL).then(async d => { try { const w = await require('./autopilot').loadDb(() => hub._pool()); console.log('watchdog state from database: ' + JSON.stringify(w)); } catch (_) {} return d; }).then(d => console.log('hub v2 postgres: configured=' + d.configured + ' connected=' + d.connected + ' migrated=' + d.migrated + (d.error ? ' error=' + d.error : '')));
 }
 module.exports = { server, hub, WORKERS, githubReaderRuntime, GITHUB_COUNTS_PATH, ownerToken };

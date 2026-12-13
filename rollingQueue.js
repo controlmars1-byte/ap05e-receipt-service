@@ -365,8 +365,9 @@ async function idleTick(now){
     if(st.claim&&!items.some(it=>it.task_id===st.claim.task_id&&!isBroken(seat,it)))st.claim=null; // completed / removed / circuit-broken
     // Autopilot progress tracking: a newly completed task resets the watchdog.
     {const doneNow=new Set((o.completedItems||[]).map(x=>x.task_id));const prevDone=idle.doneSeen[seat];if(prevDone){for(const id of doneNow)if(!prevDone.has(id)){autopilot.noteProgress(seat,now||Date.now());break;}}idle.doneSeen[seat]=doneNow;}
+    autopilot.reconcile(seat,now||Date.now());
     let busy=false;try{busy=idle.probe?!!(await idle.probe(seat)):false;}catch{busy=false;}
-    const d=autopilot.isEnabled(seat)?clock.idleDecision({seat,items:items.filter(it=>!isBroken(seat,it)),laneBusy:busy,existingClaim:st.claim}):{action:'none',reason:'watchdog_off_chief_parked'};
+    const d=autopilot.canClaim(seat)?clock.idleDecision({seat,items:items.filter(it=>!isBroken(seat,it)),laneBusy:busy,existingClaim:st.claim}):{action:'none',reason:'watchdog_off_chief_parked'};
     st.last_decision=d.reason;
     if(d.action==='claim'){st.claim={task_id:d.task_id,claimed_by:d.claimed_by,claimed_at:new Date(now||Date.now()).toISOString(),claimed_at_aedt:clock.aedt(now||Date.now()),rule:'chief-only exclusive claim'};st.claims_total++;state.rev++;}
     out[seat]={decision:d.reason,task_id:d.task_id||null};
@@ -375,8 +376,10 @@ async function idleTick(now){
 }
 // Watchdog hooks: how many open (not finished, not circuit-broken) tasks a board has, and a forced restart that claims the next pending task.
 autopilot.configure({
+  // Tasks the board currently shows as in progress (undefined until the board has been read at least once from GitHub).
+  inProgressTask:(seat)=>{const o=state.orders[seat];if(!o||(state.source==='bundled'&&!state.commit&&!o.items.length))return undefined;return (o.items||[]).filter(it=>clock.IN_PROGRESS.has(String(it.status||'').toLowerCase())).map(it=>it.task_id);},
   pendingCount:(seat)=>((state.orders[seat]||emptyOrder()).items||[]).filter(it=>!isBroken(seat,it)).length,
-  forceClaim:(seat)=>{const st=idleSeat(seat);const items=((state.orders[seat]||emptyOrder()).items||[]).filter(it=>!isBroken(seat,it));if(!items.length)return null;
+  forceClaim:(seat)=>{if(!autopilot.canClaim(seat))return null;const st=idleSeat(seat);const items=((state.orders[seat]||emptyOrder()).items||[]).filter(it=>!isBroken(seat,it));if(!items.length)return null;
     const next=items.find(it=>!clock.IN_PROGRESS.has(String(it.status||'').toLowerCase())&&!(st.claim&&st.claim.task_id===it.task_id))||items[0];
     const nowMs=Date.now();st.claim={task_id:next.task_id,claimed_by:clock.CHIEF_OWNER[seat],claimed_at:new Date(nowMs).toISOString(),claimed_at_aedt:clock.aedt(nowMs),rule:'watchdog restart'};st.claims_total++;st.last_decision='watchdog_restart_claim';state.rev++;return next.task_id;}
 });

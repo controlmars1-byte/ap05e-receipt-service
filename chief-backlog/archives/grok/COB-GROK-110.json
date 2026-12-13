@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-110",
+  "title": "Send live automatic voice switching and handback instructions to Codex Terminal on Tiffany's laptop",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T00:18:45+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-110.json",
+  "folder_path": "/workspace/archives/grok/"
+}

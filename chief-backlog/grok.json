@@ -9,7 +9,7 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-22",
+      "task_id": "COB-GROK-24",
       "title": "Implement hard shift-start Chief of Staff Rules review gate in chief claim script and test it",
       "lane": "MASTER_GROK",
       "status": "open",

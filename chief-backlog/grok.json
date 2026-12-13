@@ -9,15 +9,6 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-166",
-      "title": "Check the laptop's disk space and memory and report the numbers.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 2,
       "task_id": "COB-GROK-165",
       "title": "Hand Dot's local AI and wake-phrase work and the Pinggy tunnel fix to Grok Terminal on the laptop, which takes over all desktop fixes from now on.",
       "lane": "MASTER_GROK",
@@ -26,7 +17,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 2,
       "task_id": "COB-GROK-164",
       "title": "Stop Dot from reacting to misheard speech by requiring a clear wake phrase before it answers, alongside finishing its free local AI replies.",
       "lane": "MASTER_GROK",
@@ -35,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-163",
       "title": "Connect Dot's replies to the free local AI program on the laptop and test it by asking why the sky is blue, with Dot answering out loud.",
       "lane": "MASTER_GROK",
@@ -44,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-162",
       "title": "Research current best practices for AI assistant memory and compare local, vector database, framework and cloud options for Dot, then post a comparison table and a recommendation.",
       "lane": "MASTER_GROK",
@@ -53,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-158",
       "title": "Open Grok Terminal on the laptop and send it a request to make the Pinggy remote desktop tunnel reachable from Master Bot's computer, then report Grok's reply.",
       "lane": "MASTER_GROK",
@@ -62,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-157",
       "title": "Build Dot's local memory database with conversations, lasting facts, a running summary, a remember-that command and daily backups, and clean up the damaged memory files, after Dot's AI reply service is connected.",
       "lane": "MASTER_GROK",
@@ -71,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-156",
       "title": "Delete the remaining DeepAI Code leftovers on the laptop: the system settings record and the chats and settings in Tiffany's home folder.",
       "lane": "MASTER_GROK",
@@ -80,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 8,
       "task_id": "COB-GROK-154",
       "title": "Fix the Pinggy remote desktop tunnel by briefly pausing the Tailscale remote desktop session, testing Pinggy, then restoring Tailscale.",
       "lane": "MASTER_GROK",
@@ -91,7 +82,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 10,
+      "slot": 9,
       "task_id": "COB-GROK-153",
       "title": "Investigate where Dot stores its conversation memory and recommend a free local way to give Dot lasting memory.",
       "lane": "MASTER_GROK",
@@ -100,7 +91,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 10,
       "task_id": "COB-GROK-152",
       "title": "Remove the DeepAI Code app from the laptop: its program files, desktop shortcut and dock pin.",
       "lane": "MASTER_GROK",
@@ -109,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-151",
       "title": "Set the laptop's built-in microphone volume to 100 percent as the default and report the final setting.",
       "lane": "MASTER_GROK",
@@ -118,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-150",
       "title": "Raise the laptop mic to about 75 percent, switch Dot to the faster voice, and connect Dot to an AI service for real replies, keeping Grok failover intact and Dot listening off.",
       "lane": "MASTER_GROK",
@@ -127,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 13,
       "task_id": "COB-GROK-148",
       "title": "Cancel the Fable 5.2 typing job and send the laptop and Hub V2 problem summary only to the DeepAI Code chat, then report DeepAI Code's reply.",
       "lane": "MASTER_GROK",
@@ -136,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 14,
       "task_id": "COB-GROK-147",
       "title": "Type and send the same laptop and Hub V2 problem summary into the DeepAI Code chat on Tiffany's laptop, then report whether it sent and what DeepAI Code replied.",
       "lane": "MASTER_GROK",
@@ -145,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 15,
       "task_id": "COB-GROK-146",
       "title": "Type and send Tiffany's laptop and Hub V2 problem summary into the Fable 5.2 chat on Infinall, then report whether it sent and what Fable replied.",
       "lane": "MASTER_GROK",
@@ -154,7 +145,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 16,
       "task_id": "COB-GROK-144",
       "title": "Open the Fable 5.2 app on Tiffany's laptop and report what is on screen without changing its settings.",
       "lane": "MASTER_GROK",
@@ -163,7 +154,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 17,
       "task_id": "COB-GROK-143",
       "title": "Build two-way voice for Dot on Tiffany's laptop so she can speak to Dot and Dot answers, only when Grok is down or listening is switched on.",
       "lane": "MASTER_GROK",
@@ -172,7 +163,7 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 18,
       "task_id": "COB-GROK-142",
       "title": "Review VoiceStudio settings on Tiffany's laptop, fix safe non-structural problems with voice output and integrations, and list structural ones for her review.",
       "lane": "MASTER_GROK",
@@ -181,7 +172,7 @@
       "completed": false
     },
     {
-      "slot": 20,
+      "slot": 19,
       "task_id": "COB-GROK-141",
       "title": "Connect to Tiffany's laptop over the private Tailscale link and confirm her remote desktop is under control.",
       "lane": "MASTER_GROK",
@@ -193,6 +184,17 @@
   "backlog": [],
   "updated": "2026-12-14 08:47 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-166",
+      "title": "Check the laptop's disk space and memory and report the numbers.",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T08:47:31+11:00",
+      "completed_at": "2026-12-14T08:47:31+11:00",
+      "clocked_out_at": "2026-12-14T08:47:31+11:00"
+    },
     {
       "task_id": "COB-GROK-161",
       "title": "Save Grok Terminal on the laptop as the go-to fixer for all desktop issues, so Master Bot messages it instead of fixing desktop problems directly.",
@@ -293,17 +295,6 @@
       "clocked_in_at": "2026-12-13T21:02:10+11:00",
       "completed_at": "2026-12-13T21:02:10+11:00",
       "clocked_out_at": "2026-12-13T21:02:10+11:00"
-    },
-    {
-      "task_id": "COB-GROK-91",
-      "title": "Prepare the full Chief of Staff handover prompt for Astra and display it in Tiffany's Codex terminal on her computer without sending it to Astra yet.",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-13T20:59:21+11:00",
-      "completed_at": "2026-12-13T20:59:21+11:00",
-      "clocked_out_at": "2026-12-13T20:59:21+11:00"
     }
   ],
   "archived_active": [

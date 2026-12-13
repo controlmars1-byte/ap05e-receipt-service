@@ -1,0 +1,15 @@
+{
+  "updated_at": "2026-12-13T09:15:00.000Z",
+  "note": "Chief watchdog on/off per board. Default is ON.",
+  "boards": {
+    "grok": {
+      "enabled": true
+    },
+    "dot": {
+      "enabled": true
+    },
+    "astra": {
+      "enabled": true
+    }
+  }
+}

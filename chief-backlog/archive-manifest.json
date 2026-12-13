@@ -1,7 +1,17 @@
 {
-  "updated_at": "2026-12-13T19:52:45+11:00",
-  "count": 32,
+  "updated_at": "2026-12-13T19:55:11+11:00",
+  "count": 33,
   "entries": [
+    {
+      "task_id": "COB-DOT-02",
+      "board": "dots",
+      "board_name": "Chief of Dots",
+      "folder_path": "/workspace/archives/dots/",
+      "file_path": "/workspace/archives/dots/COB-DOT-02.json",
+      "archive_reason": "Page 1 cap",
+      "timestamp": "2026-12-13T19:55:11+11:00",
+      "timestamp_aedt": "2026-12-13 19:55 AEDT"
+    },
     {
       "task_id": "COB-GROK-37",
       "board": "grok",

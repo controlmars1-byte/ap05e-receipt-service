@@ -1,0 +1,16 @@
+{
+  "task_id": "COB-DOT-02",
+  "title": "Bring Dot 1, Dot 2, and Dot 3 online. Assign jobs to complete the NBA LOL game.",
+  "lane": "DOT_CHIEF",
+  "status": "in_progress",
+  "dashboard_push": true,
+  "completed": false,
+  "clocked_in_at": "2026-12-13T19:24:22+11:00",
+  "auto_claimed": true,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T19:55:11+11:00",
+  "archived_from": "Chief of Dots",
+  "board": "dots",
+  "file_path": "/workspace/archives/dots/COB-DOT-02.json",
+  "folder_path": "/workspace/archives/dots/"
+}

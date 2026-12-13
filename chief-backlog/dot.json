@@ -5,10 +5,18 @@
   "lane_number": 1,
   "window": 20,
   "rule": "Rolling 1-20 queue (Owner Instruction #57, 13 Dec 2026 AEDT). 'active' = slots 1-20 shown on the Hub V2 Chief panel; 'backlog' = ordered overflow, position 1 promotes next. When a slot task is completed in the Hub V2 DB, or its status here is set to 'completed', it leaves the list and backlog #1 is promoted into the 1-20 list automatically. A push to main fires the GitHub webhook (/hub/chief-tasks/webhook), which re-reads this file. Reorder by moving entries; tasks not listed here follow Hub V2 priority order.",
-  "updated": "2026-12-13T17:15:00+11:00",
+  "updated": "2026-12-13 17:38 AEDT",
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-DOT-01",
+      "title": "Get Dots 1, 2, and 3 to start working on the LOL NBA game and assign due task queues for the agents to finish the game",
+      "lane": "DOT_CHIEF",
+      "status": "open",
+      "dashboard_push": true
+    },
+    {
+      "slot": 2,
       "task_id": "BL-20",
       "title": "Outlier 15-Filter NBA Market Screen (Coordinator)",
       "lane": "DOT_CHIEF",
@@ -16,7 +24,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "G-CD-CK01-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Runtime Slot 1 (Point Guard)",
       "lane": "DOT_CHIEF",
@@ -24,7 +32,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "G-CD-CK02-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Runtime Slot 2 (Shooting Guard)",
       "lane": "DOT_CHIEF",
@@ -32,7 +40,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "G-CD-CK03-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Runtime Slot 3 (Small Forward)",
       "lane": "DOT_CHIEF",
@@ -40,7 +48,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "G-CD-CK04-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Runtime Slot 4 (Power Forward)",
       "lane": "DOT_CHIEF",
@@ -48,7 +56,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "G-CD-CK09-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Chef Curry",
       "lane": "DOT_CHIEF",
@@ -56,7 +64,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "G-CD-CK05-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Runtime Slot 5 (Center)",
       "lane": "DOT_CHIEF",
@@ -64,7 +72,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "G-CD-CK06-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Runtime Slot 6 (Sixth Man)",
       "lane": "DOT_CHIEF",
@@ -72,7 +80,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "G-CD-CK07-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Runtime Slot 7 (Lockdown Wing)",
       "lane": "DOT_CHIEF",
@@ -80,7 +88,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "G-CD-CK08-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Runtime Slot 8 (Stretch Big)",
       "lane": "DOT_CHIEF",
@@ -88,7 +96,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "G-CD-CK10-ID",
       "title": "[LOL NBA + NBA Street] Lock shared character ID, face palette & team colorway spec for Alien 51",
       "lane": "DOT_CHIEF",
@@ -96,7 +104,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "G-D2-CK01-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Runtime Slot 1 (Point Guard)",
       "lane": "DOT_CHIEF",
@@ -104,7 +112,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "G-D2-CK02-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Runtime Slot 2 (Shooting Guard)",
       "lane": "DOT_CHIEF",
@@ -112,7 +120,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "G-D2-CK03-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Runtime Slot 3 (Small Forward)",
       "lane": "DOT_CHIEF",
@@ -120,7 +128,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "G-D2-CK04-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Runtime Slot 4 (Power Forward)",
       "lane": "DOT_CHIEF",
@@ -128,7 +136,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "G-D2-CK09-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Chef Curry",
       "lane": "DOT_CHIEF",
@@ -136,7 +144,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 17,
+      "slot": 18,
       "task_id": "G-D23-CK05-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Runtime Slot 5 (Center)",
       "lane": "DOT_CHIEF",
@@ -144,7 +152,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 18,
+      "slot": 19,
       "task_id": "G-D23-CK06-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Runtime Slot 6 (Sixth Man)",
       "lane": "DOT_CHIEF",
@@ -152,7 +160,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "G-D23-CK07-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Runtime Slot 7 (Lockdown Wing)",
       "lane": "DOT_CHIEF",
@@ -160,7 +168,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 20,
+      "slot": 21,
       "task_id": "G-D23-CK08-LOD1",
       "title": "[LOL NBA] Export local head-only LOD1 GLB (<150 KB, <2K tris, 0 extra Meshy credits) for Runtime Slot 8 (Stretch Big)",
       "lane": "DOT_CHIEF",

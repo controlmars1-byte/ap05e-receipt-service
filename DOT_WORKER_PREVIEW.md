@@ -1,0 +1,6 @@
+# Chief of Dots: worker-host preview
+This branch is not a deployment. The new claim entry point is disabled unless HUB_DOT_RUNNER_ENABLED=true. Each configured worker uses only its own existing credential and an explicitly assigned task. A successful claim does not set presence. The local runner starts the preconfigured program with shell expansion disabled and does not pass the Hub credential to it. Only while the process is running does it check in. On exit or stop, it clocks its own lane off. An unavailable stop report is surfaced as an error; existing heartbeat expiry clears stale status.
+
+Enable only on an isolated test or approved deployment. Configure the exact Hub origin, worker credential, and vetted local executable on the actual worker machine. The runner does not fetch or execute shell commands from task text, mark tasks complete, start additional jobs, or set up a remote launcher. Connect each lane to its intended host before claiming a live task.
+
+Preview verification: use a disposable Postgres database on loopback named dot_runner_test*, set TEST_DATABASE_URL only, then run node --test test-dot-worker-runner.js. The test checks default-off, rejects another worker, rejects duplicate claim, starts a real local child, and observes verified presence clearing on stop. Browser fixture tests for Panel 3 remain separate.

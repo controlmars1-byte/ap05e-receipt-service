@@ -2,6 +2,7 @@ const hooks = require('./hooks');
 const { presence: chiefPresence } = require('./chiefPresence');
 const chiefTasks = require('./chiefTasks');
 const agentTraces = require('./agentTraces'); // step-level run tracing (detail layer beside heartbeats)
+const claimPresence = require('./claimPresence');
 const stateVisibility = require('./stateVisibility');
 const {dashboardPolicy} = require('./dashboardSecurity');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
@@ -123,7 +124,7 @@ const COOLDOWN_SQL = `EXISTS (SELECT 1 FROM hub_cooldowns cd WHERE cd.agent_id =
     AND (cd.task_id = t.task_id OR (cd.task_family <> '' AND cd.task_family = t.task_family))
     AND now() - cd.completed_at < interval '${RULES.COOLDOWN_MINUTES} minutes')`;
 
-async function claim(agent, taskId) {
+async function claim(agent, taskId, assignedOnly = false) {
   return tx(async c => {
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['hub_claim:' + agent]); // serialize this agent's claims (cap race-free)
     if (CONTROL_AGENTS.includes(agent)) { // Run/Pause control: a paused agent may not take new tasks (heartbeats and finishing own claims stay allowed)
@@ -132,6 +133,7 @@ async function claim(agent, taskId) {
     }
     const swept = await sweep(c);
     const { rows: [{ n }] } = await c.query(`SELECT COUNT(*)::int AS n FROM hub_tasks WHERE claimed_by = $1 AND status = 'claimed'`, [agent]);
+    if (assignedOnly && n >= 1) throw new HubError(409, 'CLAIM_CAP', 'worker already has a live claim');
     if (n >= RULES.MAX_CLAIMS_PER_AGENT) throw new HubError(409, 'CLAIM_CAP', `agent already holds ${n} claims (max ${RULES.MAX_CLAIMS_PER_AGENT})`);
     let row;
     if (taskId) {
@@ -142,7 +144,7 @@ async function claim(agent, taskId) {
         throw ex.rowCount ? new HubError(409, 'LOCKED', 'task is being claimed by another agent') : new HubError(404, 'NOT_FOUND', 'unknown task');
       }
       if (row.status !== 'open') throw new HubError(409, 'NOT_OPEN', 'task status is ' + row.status);
-      if (row.assigned_to && row.assigned_to !== agent) throw new HubError(403, row.protected ? 'PROTECTED' : 'ASSIGNED', 'task is assigned to ' + row.assigned_to);
+      if ((assignedOnly || row.assigned_to) && row.assigned_to !== agent) throw new HubError(403, row.protected ? 'PROTECTED' : 'ASSIGNED', 'task is assigned to ' + row.assigned_to);
       if (row.cooling) throw new HubError(409, 'COOLDOWN', `same agent cannot reclaim same/similar task within ${RULES.COOLDOWN_MINUTES} minutes of completing it`);
     } else {
       const r = await c.query(`SELECT t.* FROM hub_tasks t WHERE t.status = 'open'
@@ -156,10 +158,8 @@ async function claim(agent, taskId) {
         lease_expires_at = now() + interval '${RULES.LEASE_SECONDS} seconds', attempt_count = attempt_count + 1, updated_at = now()
         WHERE task_id = $1 RETURNING *`, [row.task_id, agent]);
     await ev(c, 'TASK_CLAIMED', agent, t.task_id, { attempt_count: t.attempt_count, lease_expires_at: t.lease_expires_at });
-    // Auto Blue -> Green on new task claim: reset progress to 0% and update active heartbeat task
-    await upsertProgress(c, agent, 0, 'Working on ' + t.task_id);
-    await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
-      'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = $2, pings_in_window = 1', [agent, t.task_id]);
+    // A lease reserves the task; it is not a worker check-in.
+    await upsertProgress(c, agent, 0, 'Task claimed');
     return { task: t, swept };
   });
 }
@@ -295,7 +295,7 @@ async function deadLetter() {
 }
 async function state(workers) {
   const swept = await sweepNow();
-  const [tasks, hb, counts, tp, bp, rb, roles, rh, ctl, clk, clkEvents, bq] = await Promise.all([
+  const [tasks, hb, counts, tp, bp, rb, roles, rh, ctl, clk, clkEvents, bq, workClaims] = await Promise.all([
     pool.query(`SELECT task_id, title, task_family, kind, priority, difficulty, status, assigned_to, protected, triage_owner, claimed_by,
         lease_expires_at, attempt_count, completed_by, reviewed_by, points_awarded, updated_at FROM hub_tasks
         WHERE status IN ('open','claimed','completed','dead_letter') ORDER BY priority DESC, created_at LIMIT 200`),
@@ -306,7 +306,8 @@ async function state(workers) {
     pool.query("SELECT * FROM hub_role_controls WHERE role_key <> 'overnight_mode' AND role_key NOT LIKE 'agent\\_run:%' ORDER BY role_key"),
     pool.query('SELECT COUNT(*)::int AS n FROM hub_report_history'),
     readControls(pool), latestClockBy(), recentClockEvents(25),
-    pool.query("SELECT COUNT(*)::int AS n FROM hub_tasks WHERE status = 'blocked' OR (task_id LIKE 'BLK-%' AND status IN ('open','claimed'))")]);
+    pool.query("SELECT COUNT(*)::int AS n FROM hub_tasks WHERE status = 'blocked' OR (task_id LIKE 'BLK-%' AND status IN ('open','claimed'))"),
+    claimPresence.readClaims(pool, RULES.GREEN_WITHIN_SECONDS)]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r])); const prg = await latestProgressBy();
   const stBlocked = await pool.query("SELECT assigned_to, claimed_by FROM hub_tasks WHERE status = 'blocked'");
   const blockedAgents = new Set();
@@ -319,7 +320,7 @@ async function state(workers) {
     // 4-color state machine on /hub/state too: progress >= 100 (not sleeping/paused/blocked) -> blue / complete
     return applyColorState({ agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
-      controllable: cv.controllable, paused: cv.paused, sleeping: cv.sleeping, sleep_snapshot: cv.sleep_snapshot, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.clock_state, can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...progressFields(w, prg), ...taskFields(w, h, cv.paused, tasks.rows.filter(t => t.status === 'open' && t.assigned_to)) }, blockedAgents);
+      controllable: cv.controllable, paused: cv.paused, sleeping: cv.sleeping, sleep_snapshot: cv.sleep_snapshot, run_state: cv.run_state, status: cv.status, color: cv.color, clock_state: cv.clock_state, can_claim_tasks: cv.can_claim_tasks, last_heartbeat_age_s: cv.last_heartbeat_age_s, ...clockFields(w, clk), ...progressFields(w, prg), ...taskFields(w, h, cv.paused || cv.sleeping, tasks.rows.filter(t => t.status === 'open' && t.assigned_to), workClaims) }, blockedAgents);
   });
   const blockQueueCount = bq.rows[0].n;
   return { chief_presence: chiefPresence.snapshot(), counts: Object.fromEntries(counts.rows.map(r => [r.status, r.n])), agents, tasks: tasks.rows,
@@ -464,9 +465,9 @@ async function latestClockBy() {
   return Object.fromEntries(rows.map(r => [r.agent, { last_clock_at: new Date(r.created_at).toISOString(), last_clock_action: r.action, last_session_usage_pct: r.usage_pct }]));
 }
 const CARD_DISPLAY_MODE = 'custom';
-// active_task = task id reported on the agent's last clock-on/heartbeat (only while clocked on); pending_tasks = open tasks assigned to it
-const taskFields = (agent, hbRow, paused, openRows) => ({ card_display_mode: CARD_DISPLAY_MODE,
-  active_task: !paused && hbRow && hbRow.last_task_id ? hbRow.last_task_id : null,
+// Expose current work only for a live claim with the claiming worker's matching check-in.
+const taskFields = (agent, hbRow, paused, openRows, workClaims) => ({ card_display_mode: CARD_DISPLAY_MODE,
+  ...claimPresence.describe(agent, hbRow, paused, workClaims, RULES.GREEN_WITHIN_SECONDS),
   last_task_id: hbRow && hbRow.last_task_id ? hbRow.last_task_id : null,
   ...(() => { const pending = openRows.filter(t => t.assigned_to === agent).map(t => ({ task_id: t.task_id, title: t.title })); return Object.assign({ pending_tasks: pending }, laneTasksFor(agent, pending)); })() });
 const clockFields = (agent, by) => Object.assign({ lane: laneFor(agent), last_clock_at: null, last_clock_action: null, last_session_usage_pct: null }, by[agent] || {});
@@ -524,14 +525,14 @@ function applyColorState(view, blockedAgents) {
   return view;
 }
 async function getControls() {
-  const [ctl, hb, clk, open, blkRows] = await Promise.all([readControls(pool),
+  const [ctl, hb, clk, open, blkRows, workClaims] = await Promise.all([readControls(pool),
     pool.query('SELECT agent, last_task_id, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats'), latestClockBy(),
     pool.query("SELECT task_id, title, assigned_to FROM hub_tasks WHERE status = 'open' AND assigned_to IS NOT NULL ORDER BY priority DESC, created_at LIMIT 200"),
-    pool.query("SELECT assigned_to, claimed_by FROM hub_tasks WHERE status = 'blocked'")]);
+    pool.query("SELECT assigned_to, claimed_by FROM hub_tasks WHERE status = 'blocked'"), claimPresence.readClaims(pool, RULES.GREEN_WITHIN_SECONDS)]);
   const hbBy = Object.fromEntries(hb.rows.map(r => [r.agent, r])); const prg = await latestProgressBy();
   const blockedAgents = new Set();
   for (const r of blkRows.rows) { if (r.assigned_to) blockedAgents.add(r.assigned_to); if (r.claimed_by) blockedAgents.add(r.claimed_by); }
-  const views = CONTROL_AGENTS.map(a => applyColorState(Object.assign(controlView(ctl, a, hbBy[a]), clockFields(a, clk), progressFields(a, prg), taskFields(a, hbBy[a], controlView(ctl, a, hbBy[a]).paused, open.rows)), blockedAgents));
+  const views = CONTROL_AGENTS.map(a => applyColorState(Object.assign(controlView(ctl, a, hbBy[a]), clockFields(a, clk), progressFields(a, prg), taskFields(a, hbBy[a], controlView(ctl, a, hbBy[a]).paused || controlView(ctl, a, hbBy[a]).sleeping, open.rows, workClaims)), blockedAgents));
   return { display_language: 'en',
     efficiency: { batched_heartbeat_writes: true, batch_flush_count: hbBatchFlushCount, sharded_card_refresh: true },
     standing_guards: { manual_clock_on_always_wins: true, two_agent_approval_for_hard_locks: true, applies_to: ['GROK_BUILD','GROK_AGENT_3','DOT_CHIEF','GEMINI','CLAUDE','MASTER_GROK','ALL_FUTURE_AGENTS'] },
@@ -1146,6 +1147,15 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       let out;
       switch (p) {
         case '/hub/claim': out = await claim(agent, tid || null); break;
+        case '/hub/dot-worker-claim': {
+          if (process.env.HUB_DOT_RUNNER_ENABLED !== 'true')
+            return send(res, 404, {ok:false,error:'not found'}, CORS), true;
+          if (!['GROK_AGENT_3','DOT_TWO','DOT_THREE'].includes(agent) || b.agent !== agent)
+            throw new HubError(403, 'FORBIDDEN', 'worker must use its own lane identity');
+          if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required');
+          out = await claim(agent, tid, true);
+          break;
+        }
         case '/hub/complete': if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await complete(agent, tid, b.note); break;
         case '/hub/fail': if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await fail(agent, tid, b.reason); break;
         case '/hub/review':

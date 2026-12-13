@@ -265,6 +265,9 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #page-tabs [data-chief-seat][aria-pressed=true]{outline:1px solid #94a3b8;}
 #page-tabs [data-chief-seat][data-cos-active=true]{background:#14532d!important;color:#dcfce7!important;border-color:#4ade80!important;outline:1px solid #4ade80;box-shadow:0 0 12px rgba(74,222,128,.55)!important;}
 #page-tabs #dot-tab-cg{display:none!important;}
+/* No heartbeat-driven glow/border on the three Chief of Staff tabs: only the active chief's tab is green. */
+#page-tabs [data-chief-seat]:not([data-cos-active=true]){border-color:#475569!important;animation:none!important;}
+#page-tabs [data-chief-seat][data-cos-active=true]{animation:none!important;}
 /* Chief headers show ONLY the chief name: no lane label, subtitle, status text or percentage on any of the three Chief boxes. */
 #grok-chief-handoff,#mc-tab-activity,#cg-tab-activity,#dot-tab-mc,#dot-tab-cg{display:none!important;}
 .card[data-chief-panel] .active-task,.card[data-chief-panel] .prog-wrap,.card[data-chief-panel] .spark-wrap,.card[data-chief-panel] .pill,.card[data-chief-panel] .meta,.card[data-chief-panel] .pending-tasks{display:none!important;}

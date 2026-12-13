@@ -253,7 +253,9 @@ function contentsUrl(seat,ref){
 function rawUrl(seat,ref){
   if(!SEATS.includes(seat)&&seat!=='archive-manifest')throw Error('bad seat');
   const r=ref&&/^[0-9a-f]{40}$/.test(ref)?ref:BRANCH;
-  return 'https://raw.githubusercontent.com/'+REPO+'/'+r+'/'+DIR+'/'+seat+'.json';
+  // A branch ref is CDN-cached by raw.githubusercontent.com for ~5 min, so a boot/60s refresh could re-read a stale board; a unique query string bypasses that cache (commit-sha refs are immutable).
+  const bust=r===BRANCH?'?cb='+Date.now():'';
+  return 'https://raw.githubusercontent.com/'+REPO+'/'+r+'/'+DIR+'/'+seat+'.json'+bust;
 }
 // Reads the three order files from GitHub (public repo, no credential). Keeps the old order on any failure.
 async function refresh(opts){

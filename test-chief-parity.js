@@ -1,4 +1,4 @@
-'use strict';process.env.CHIEF_PAGE1_MAX='20';
+'use strict';process.env.CHIEF_PAGE1_MAX='20';process.env.COMPLETED_HOLD_MS='0';
 process.env.HUB_LANE_RULES = '0'; // legacy suite: pre-lane-rules hub behaviour (lane rules are covered by test-lane-rules.js)
 // NPS-212 — three-chief parity (Chief of Dots / Chief of ChatGPT / Chief of Grok). Disposable Postgres only: TEST_DATABASE_URL.
 // Same scenario is run for seats dot (DOT_CHIEF, lane 1), astra (ASTRA, lane 1) and grok (MASTER_GROK, lane 6) and the results must be IDENTICAL:

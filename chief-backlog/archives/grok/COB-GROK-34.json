@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-34",
+  "title": "Implement universal 30-second idle loop across all three Chief boards auto-claiming newest pending task under Chief-Only Exclusive Claim and 30s lease rules",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T19:48:31+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-34.json",
+  "folder_path": "/workspace/archives/grok/"
+}

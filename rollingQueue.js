@@ -12,7 +12,7 @@ const clock=require('./boardClock');
 const path=require('path');
 const crypto=require('crypto');
 
-const WINDOW=Number(process.env.CHIEF_PAGE1_MAX)||10; // Page 1 hard cap: 10 visible active tasks per Chief board; the oldest beyond that is hidden in the retrievable archive (never deleted)
+const WINDOW=Number(process.env.CHIEF_PAGE1_MAX)||20; // Page 1 hard cap: 10 visible active tasks per Chief board; the oldest beyond that is hidden in the retrievable archive (never deleted)
 const LANES=Object.freeze({dot:'DOT_CHIEF',astra:'ASTRA',grok:'MASTER_GROK'});
 const LANE_NUMBERS=Object.freeze({dot:1,astra:1,grok:6});
 const SEATS=Object.freeze(Object.keys(LANES));

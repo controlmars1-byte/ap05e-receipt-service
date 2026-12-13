@@ -11,7 +11,7 @@ const TZ='Australia/Melbourne';
 function holdMs(env){const raw=(env||process.env).COMPLETED_HOLD_MS;if(raw===undefined||String(raw).trim()==='')return 5000;const n=Number(raw);return Number.isInteger(n)&&n>=0&&n<=600000?n:5000;}
 const COMPLETED_HOLD_MS=holdMs();
 const BOARD_MAX=100; // hard maximum tasks per Chief board: Slots 1-10 visible on Page 1 + up to 90 in the per-board hidden archive
-const ACTIVE_MAX=10; // Page 1 hard cap per Chief board; the oldest active task beyond it moves to the hidden, retrievable archived_active list (never deleted)
+const ACTIVE_MAX=20; // Page 1 hard cap per Chief board; the oldest active task beyond it moves to the hidden, retrievable archived_active list (never deleted)
 const BOARD_NAMES={dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'};
 const COMPLETED_MAX=10; // hard cap on the central completed list (all three boards together); oldest permanently removed
 const PRIMARY_DIRECTIVE="PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.";

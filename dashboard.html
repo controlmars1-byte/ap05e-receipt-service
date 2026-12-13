@@ -326,15 +326,22 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-chief .mc-ask-box[data-direct-status=active],#astra-direct-tasks .astra-ask-box[data-direct-status=active]{animation:slot1-pulse 1.4s ease-in-out infinite;}
 #grok-chief .owner-tag,#astra-direct-tasks .owner-tag{display:block;font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:.02em;margin-top:2px;}
 #grok-chief .owner-tag.delegated,#astra-direct-tasks .owner-tag.delegated{color:#38bdf8;}
+/* 4-page pagination: 20 active tasks, 5 per page; the Chief box is only as tall as its 5 visible rows (no empty space below row 5). */
+#chief-page-tabs{display:flex;gap:6px;margin:6px 0 4px;}
+#chief-page-tabs button{min-width:34px;padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font-weight:800;cursor:pointer;}
+#chief-page-tabs button[aria-selected=true]{background:#0f172a;color:#fff;border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8;}
+#grok-chief{padding-bottom:6px!important;}
+#grok-chief #mc-ask-boxes{margin-bottom:0!important;}
+#grok-chief #mc-ask-preview{display:none!important;}
 /* FULL-WIDTH TITLES (all three Chief boards). Root cause: (1) the Chief board lived in ONE of the two columns of #grok-tv-left (repeat(2,1fr)) so it only got half the box width, and
    (2) every slot used -webkit-line-clamp:2 + overflow:hidden (and a fixed 24px height from .mc-ask-box) which clipped long titles. Fix: board spans both columns, slots are auto-height, unclamped, wrap fully. */
 /* Approved layout (Tiffany, 13 Dec 2026): Chief of Staff fills all remaining space up to the Agent Lanes edge; Block Queue sits directly above Problems & Solutions at the SAME width with the minimum compact height that fits its content (scrolls only if many items arrive). No gaps. */
 @media(min-width:761px){
-#grok-tv-left{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;align-items:stretch;}
+#grok-tv-left{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);align-items:start;}
 #grok-tv-left > #grok-tv-side{grid-column:1/-1;grid-row:1;min-width:0;min-height:0;box-sizing:border-box;}
-#grok-tv-left > #grok-tv-side > #grok-chief{height:100%;box-sizing:border-box;}
+#grok-tv-left > #grok-tv-side > #grok-chief{height:auto;box-sizing:border-box;}
 #grok-tv-left > #grok-triage{grid-column:1/-1;grid-row:2;align-self:start;min-width:0;min-height:0;height:auto;max-height:none;overflow:visible;box-sizing:border-box;} /* compact: height = content; the list inside (#block-queue) keeps its own 17rem cap + scroll for many items */
-#grok-tv-left > #grok-problems{grid-column:1/-1;grid-row:3;align-self:start;min-width:0;box-sizing:border-box;}
+#grok-tv-left > #grok-problems{grid-column:1/-1;grid-row:3;align-self:stretch;min-width:0;box-sizing:border-box;}
 #grok-triage #block-queue-wrap{min-height:0;height:auto;}
 #grok-tv-left > #grok-tv-side,#grok-tv-left > #grok-triage,#grok-tv-left > #grok-problems{margin:0;}
 }
@@ -467,6 +474,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 <div id="msg"></div>
 
 <div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="chief-primary-directive" role="note" data-primary-directive="1" style="margin:4px 0 8px;padding:8px 10px;border:2px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.14);color:#fde68a;font-size:13px;font-weight:800;line-height:1.35">PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.</div><div id="grok-selected-chief" aria-live="polite">Chief of Dots</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Chief of Grok</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
+  <div id="chief-page-tabs" role="tablist" aria-label="Chief task pages"><button type="button" role="tab" data-chief-page="1" aria-selected="true">1</button><button type="button" role="tab" data-chief-page="2" aria-selected="false">2</button><button type="button" role="tab" data-chief-page="3" aria-selected="false">3</button><button type="button" role="tab" data-chief-page="4" aria-selected="false">4</button></div>
   <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><div id="chief-current-work" hidden aria-live="polite"><div id="chief-current-line" hidden></div><div id="chief-next-line" hidden></div></div><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span><details id="chief-overflow" hidden><summary id="chief-overflow-sum">Older tasks</summary><ol id="chief-overflow-list"></ol><button id="chief-overflow-more" type="button" hidden>Load more</button></details></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
   <div id="bq-overflow" class="bq-overflow" role="alert"></div>
   <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
@@ -586,7 +594,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
       <div>
         <h2 id="completed-archive-title" style="margin:0 0 4px;font-size:20px;color:#bbf7d0;text-transform:none">Completed Request</h2>
-        <div style="font-size:12px;color:#86efac;font-weight:600">Finished tasks from all three chiefs leave slots 1-10 automatically and land here (live) <span id="astra-ask-count" class="meta" style="font-weight:700;color:#86efac">(0 completed)</span></div>
+        <div style="font-size:12px;color:#86efac;font-weight:600">Finished tasks from all three chiefs leave slots 1-20 automatically and land here (live) <span id="astra-ask-count" class="meta" style="font-weight:700;color:#86efac">(0 completed)</span></div>
       </div>
       <button id="astra-jump-lane1" type="button" onclick="focusLane('ASTRA')" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:700;font-size:12px">Jump to Lane 1 Live Card</button>
     </div>
@@ -1117,7 +1125,7 @@ load();setInterval(load,2000);
   // Fresh start: legacy asks are archived. Each Chief owns a separate empty queue.
   var chiefQueues={dot:{},astra:{},grok:{}};
   window.applyChiefIntake=function(seat,s){chiefQueues[seat]={};for(var c of (s.slots||[])){chiefQueues[seat][c.slot]={slot:c.slot,id:c.request_key,task_id:c.request_key,ask:c.title,title:c.title,status:c.status,display_status:c.slot===1?'next':c.status};}loadAsks();};
-  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){if(window.__chiefIntakeLive&&window.__chiefIntakeLive[seat])continue;chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=10)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
+  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){if(window.__chiefIntakeLive&&window.__chiefIntakeLive[seat])continue;chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=20)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
   var asks=chiefQueues.dot;
   function preview(slot){
     var pv=document.getElementById('mc-ask-preview');if(!pv)return;
@@ -1131,7 +1139,7 @@ load();setInterval(load,2000);
   function build(){
     var L=document.getElementById('mc-ask-left'),R=document.getElementById('mc-ask-right');if(!L||!R)return;
     if(!L.childNodes.length){
-      for(var i=1;i<=10;i++){
+      for(var i=1;i<=20;i++){
         var b=document.createElement('span');b.className='mc-ask-box';b.setAttribute('data-slot',String(i));b.setAttribute('role','button');b.textContent=String(i);
         (function(slot,el){
           el.addEventListener('mouseenter',function(){if(asks[slot])preview(slot);});
@@ -1140,7 +1148,7 @@ load();setInterval(load,2000);
         L.appendChild(b);
       }
     }
-    for(var k=1;k<=10;k++){
+    for(var k=1;k<=20;k++){
       var el=document.querySelector('.mc-ask-box[data-slot="'+k+'"]');if(!el)continue;
       var a=asks[k];
       el.classList.toggle('filled',!!a);
@@ -1544,6 +1552,27 @@ window.updateOverallBar=function(steps,agMap){
   fetch('/hub/chief-of-staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seat:seat})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)apply(j);else load();}).catch(load);
  },true);
  load();setInterval(load,5000);
+})();
+</script><script id="chief-page-tabs-script">
+(function(){
+ // 4 pages x 5 tasks (slots 1-5, 6-10, 11-15, 16-20). Only the selected page's 5 slots are shown; applies to all three Chief boards (the same panel is re-pointed per chief).
+ var page=1;
+ function apply(){
+  var lo=(page-1)*5+1,hi=page*5;
+  document.querySelectorAll('#mc-ask-boxes .mc-ask-box[data-slot]').forEach(function(b){var s=Number(b.dataset.slot);b.style.setProperty('display',(s>=lo&&s<=hi)?'':'none',(s>=lo&&s<=hi)?'':'important');});
+  document.querySelectorAll('#chief-page-tabs [data-chief-page]').forEach(function(t){t.setAttribute('aria-selected',String(Number(t.dataset.chiefPage)===page));});
+  var p=document.getElementById('grok-chief');if(p)p.dataset.chiefPage=String(page);
+ }
+ window.applyChiefPage=apply;window.setChiefPage=function(n){page=Math.max(1,Math.min(4,Number(n)||1));apply();};
+ document.addEventListener('click',function(ev){
+  var t=ev.target&&ev.target.closest?ev.target.closest('#chief-page-tabs [data-chief-page]'):null;
+  if(t){window.setChiefPage(t.dataset.chiefPage);return;}
+  var s=ev.target&&ev.target.closest?ev.target.closest('#page-tabs [data-chief-seat]'):null;
+  if(s)window.setChiefPage(1); // switching chief board starts at page 1
+ },true);
+ var box=document.getElementById('mc-ask-boxes');
+ if(box&&window.MutationObserver)new MutationObserver(function(){apply();}).observe(box,{childList:true,subtree:true,characterData:true});
+ apply();setInterval(apply,1000);
 })();
 </script><script id="completed-hold-ticker">
 (function(){

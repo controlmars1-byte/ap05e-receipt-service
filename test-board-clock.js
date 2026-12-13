@@ -46,15 +46,15 @@ for(const seat of Object.keys(LANE)){
 const per={};for(const seat of Object.keys(LANE))per[seat]=r.compute(seat,[],r.parseOrderFile(JSON.stringify({chief:seat,exclusive:true,active:[{task_id:seat+'-9',title:'x',status:'completed',completed_at:'2026-12-13T19:00:00+11:00'}],backlog:[]}),seat),undefined,[]).completed;
 const routed=r.routeCompleted(per);assert.equal(routed.total,3);assert.deepEqual(new Set(routed.dot.map(x=>x.source_seat)),new Set(['dot','grok','astra']));
 assert.equal(r.COMPLETED_PER_SIDE,5);assert.equal(r.COMPLETED_VISIBLE,10);
-{const big=Array.from({length:130},(_,k)=>({task_id:'BIG-'+String(k+1).padStart(3,'0'),title:'b',status:'open'}));const nb=clock.normalizeDoc({chief:'grok',exclusive:true,active:big},T0).doc;assert.equal(nb.active.length,10);assert.equal(nb.archived_active.length,90);assert.ok(nb.active.length+nb.archived_active.length<=clock.BOARD_MAX);}
+{const big=Array.from({length:130},(_,k)=>({task_id:'BIG-'+String(k+1).padStart(3,'0'),title:'b',status:'open'}));const nb=clock.normalizeDoc({chief:'grok',exclusive:true,active:big},T0).doc;assert.equal(nb.active.length,20);assert.equal(nb.archived_active.length,80);assert.ok(nb.active.length+nb.archived_active.length<=clock.BOARD_MAX);}
 // Page 1 hard cap (10): the 11th+ active task moves the oldest into the hidden, retrievable archive (never deleted); Page 2 cap pruned centrally.
 {
-  const act=Array.from({length:14},(_,k)=>({task_id:'CAP-'+String(k+1).padStart(2,'0'),title:'t'+k,status:'open'}));
+  const act=Array.from({length:24},(_,k)=>({task_id:'CAP-'+String(k+1).padStart(2,'0'),title:'t'+k,status:'open'}));
   for(const seat of ['grok','astra','dot']){
     const nd=clock.normalizeDoc({chief:seat,exclusive:true,active:act.map(x=>Object.assign({},x))},T0).doc;
-    assert.equal(nd.active.length,10,seat+' Page 1 cap');assert.equal(nd.archived_active.length,4,seat+' archived not deleted');
+    assert.equal(nd.active.length,20,seat+' Page 1 cap');assert.equal(nd.archived_active.length,4,seat+' archived not deleted');
     assert.ok(nd.archived_active.every(a=>a.archive_reason==='Page 1 cap'&&a.archived_at));
-    assert.equal(nd.active.length+nd.archived_active.length,14);
+    assert.equal(nd.active.length+nd.archived_active.length,24);
   }
   const mk=(seat,n)=>({chief:seat,completed:Array.from({length:n},(_,k)=>({task_id:seat+k,title:'x',completed_at:new Date(T0-k*1000+(seat==='dot'?0:500)).toISOString()}))});
   const pr=clock.pruneCentral({grok:mk('grok',6),dot:mk('dot',6),astra:mk('astra',4)});

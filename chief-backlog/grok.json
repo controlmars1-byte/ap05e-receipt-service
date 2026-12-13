@@ -9,26 +9,17 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-133",
-      "title": "Check why Grok and Dot voices were silent after Tiffany rebooted her laptop, diagnose only and report findings without changing anything",
+      "task_id": "COB-GROK-132",
+      "title": "Keep the full website and dashboard review strictly non-structural for any fixes applied tonight, and document all structural fixes as recommendations for tomorrow.",
       "lane": "MASTER_GROK",
       "status": "in_progress",
       "dashboard_push": true,
       "completed": false,
-      "clocked_in_at": "2026-12-14T07:50:56+11:00",
+      "clocked_in_at": "2026-12-14T07:53:07+11:00",
       "auto_claimed": true
     },
     {
       "slot": 2,
-      "task_id": "COB-GROK-132",
-      "title": "Keep the full website and dashboard review strictly non-structural for any fixes applied tonight, and document all structural fixes as recommendations for tomorrow.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 3,
       "task_id": "COB-GROK-131",
       "title": "Expand website and dashboard review to include safe low-risk fixes and efficiency feedback, and place Dot 1.2.3 into Panel 3 on the Chief of Dots board on Hub V2",
       "lane": "MASTER_GROK",
@@ -37,7 +28,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-130",
       "title": "Run a read-only review of Tiffany's website and dashboard UI and code and post findings plus a prioritized task list for tomorrow",
       "lane": "MASTER_GROK",
@@ -46,7 +37,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-129",
       "title": "Apply the minimal fix to restore Grok and Dot voice call ingress and playback on Tiffany's laptop and verify both voices",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-128",
       "title": "Expand read-only voice diagnosis to the call ingress layer and pinpoint where the call path breaks",
       "lane": "MASTER_GROK",
@@ -64,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-127",
       "title": "Diagnose end-to-end why neither Grok nor Dot produced audio during the post-reboot voice call test (read-only)",
       "lane": "MASTER_GROK",
@@ -73,7 +64,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-126",
       "title": "Free safe caches and temp files on Tiffany's laptop to resolve out-of-disk-space error and get VoiceStudio running cleanly",
       "lane": "MASTER_GROK",
@@ -82,7 +73,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 8,
       "task_id": "COB-GROK-125",
       "title": "Fix 'the local engine could not start' error live immediately on Tiffany's laptop and verify VoiceStudio health",
       "lane": "MASTER_GROK",
@@ -91,7 +82,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 9,
       "task_id": "COB-GROK-124",
       "title": "Investigate 'the local engine could not start' error on Tiffany's laptop and resolve it safely",
       "lane": "MASTER_GROK",
@@ -100,7 +91,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 10,
       "task_id": "COB-GROK-123",
       "title": "After the three VoiceStudio fixes land, restart Tiffany's laptop and run Test Round 2 for Grok and Dot voices and shared memory",
       "lane": "MASTER_GROK",
@@ -109,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-122",
       "title": "Enable VoiceStudio at login, turn on Dot cover service logging, and pre-cache Dot's failover greeting audio on Tiffany's laptop",
       "lane": "MASTER_GROK",
@@ -118,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-121",
       "title": "Investigate why Grok and Dot voice services did not come up automatically after the laptop reboot and bring both voice lines up safely",
       "lane": "MASTER_GROK",
@@ -127,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 13,
       "task_id": "COB-GROK-120",
       "title": "Add Moose Wonder and Claude Opus 5.5 to the model comparison and switch DeepAI Code on Tiffany's laptop to Claude Fable 5.2",
       "lane": "MASTER_GROK",
@@ -136,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 14,
       "task_id": "COB-GROK-119",
       "title": "Research and compare Qwen 3.8 Max Prime, Claude Fable 5.2, and GPT-6.2-Astra for Tiffany's laptop coding, voice, and automation workload",
       "lane": "MASTER_GROK",
@@ -145,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 15,
       "task_id": "COB-GROK-118",
       "title": "Implement and test the shared JSON and JSONL memory store with file locking for Grok and Dot on Tiffany's laptop",
       "lane": "MASTER_GROK",
@@ -154,7 +145,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 16,
       "task_id": "COB-GROK-117",
       "title": "Grant Dot automatic Tailscale port 3389 remote desktop boot access and Always Allow access on Tiffany's laptop alongside Grok",
       "lane": "MASTER_GROK",
@@ -163,7 +154,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 17,
       "task_id": "COB-GROK-116",
       "title": "Grant Dot voice service Tailscale SSH, PipeWire audio state, Grok heartbeat read access, and VoiceStudio Always Allow access on Tiffany's laptop",
       "lane": "MASTER_GROK",
@@ -172,7 +163,7 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 18,
       "task_id": "COB-GROK-115",
       "title": "Tell Codex Terminal on Tiffany's laptop to add a Grok-priority turn-taking lock between Grok and Dot voice services",
       "lane": "MASTER_GROK",
@@ -181,7 +172,7 @@
       "completed": false
     },
     {
-      "slot": 20,
+      "slot": 19,
       "task_id": "COB-GROK-114",
       "title": "Tell Codex Terminal on Tiffany's laptop to let Grok and Dot coexist on PipeWire with a shared voice status channel and remove the unknown-status block",
       "lane": "MASTER_GROK",
@@ -191,8 +182,20 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 07:50 AEDT",
+  "updated": "2026-12-14 07:53 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-133",
+      "title": "Check why Grok and Dot voices were silent after Tiffany rebooted her laptop, diagnose only and report findings without changing anything",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T07:50:56+11:00",
+      "auto_claimed": true,
+      "completed_at": "2026-12-14T07:53:07+11:00",
+      "clocked_out_at": "2026-12-14T07:53:07+11:00"
+    },
     {
       "task_id": "COB-GROK-94",
       "title": "Keep Chief of ChatGPT unchanged and add Chief of Claude as the fourth chief tab and panel on Hub V2 with four-chief handover notes, then verify live.",
@@ -291,17 +294,6 @@
       "clocked_in_at": "2026-12-13T20:52:07+11:00",
       "completed_at": "2026-12-13T20:52:07+11:00",
       "clocked_out_at": "2026-12-13T20:52:07+11:00"
-    },
-    {
-      "task_id": "COB-GROK-81",
-      "title": "Center the small glowing Watchdog button horizontally and raise it higher near the top of the Chief of Staff panel header, then test clicking ON, OFF, and back ON live with timestamps for Tiffany.",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-13T20:47:18+11:00",
-      "completed_at": "2026-12-13T20:47:18+11:00",
-      "clocked_out_at": "2026-12-13T20:47:18+11:00"
     }
   ],
   "archived_active": [

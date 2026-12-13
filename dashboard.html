@@ -363,7 +363,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 #grid .card .pending-tasks{margin:2px 0;padding:2px 4px;}
 #grid .card > button{padding:3px 6px;}
 </style></head><body>
-<svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="DOT_CHIEF"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="GROK_AGENT_3"></circle></svg><header id="grok-brand-row"><h1 id="grok-desk-status" data-hub-status="unknown" title="Hub status unavailable">Black Label AI Agent’s Desk</h1>
+<svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="DOT_CHIEF"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="CLAUDE_V2"></circle></svg><header id="grok-brand-row"><h1 id="grok-desk-status" data-hub-status="unknown" title="Hub status unavailable">Black Label AI Agent’s Desk</h1>
 <div id="overall-progression-bar" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#041a14;border:2px solid #22e5c4;box-shadow:0 0 18px rgba(34,229,196,.45)">
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px" id="grok-overall-label">
     <span style="font-size:16px;font-weight:800;color:#e8fff9;letter-spacing:.02em">Overall Progress<span class="meta" style="font-weight:600;color:#86efac" hidden="hidden">(all 4 milestones + 8 lanes · live)</span></span>
@@ -662,28 +662,72 @@ window.focusLane=function(ag){
 
 <script>
 (function(){
-var NAMES={DOT_CHIEF:'Astra 6.3',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Dot 1'};
-var ORDER=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
+var NAMES={DOT_CHIEF:'Astra 6.3',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Dot 1',CLAUDE_V2:'Claude'};
+var ORDER=['DOT_CHIEF','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','CLAUDE_V2'];
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
 var S=null, busy=false, cardHash={}, cardEls={};
 var CHIEF_PANELS={DOT_CHIEF:'ASTRA',DOT_TWO_THREE:'DOT_CHIEF',MASTER_GROK:'MASTER_GROK'};
 var DOT_ROSTER=[['GROK_AGENT_3','Dot 1'],['DOT_TWO','Dot 2'],['DOT_THREE','Dot 3']];
-function dotRosterRows(agents,tasks){
-  return DOT_ROSTER.map(function(entry){
+var GROK_ROSTER=[['GROK_BUILD','Grok 4.7 Build'],['GROK_AGENT_6','Grok Agent 6'],[null,'Grok worker 3']];
+function teamWorkers(controls,observed){
+  var by={};
+  (observed||[]).forEach(function(v){if(v&&typeof v.agent==='string')by[v.agent]=v;});
+  Object.keys(controls||{}).forEach(function(id){
+    var v=controls[id];
+    if(v&&(!v.agent||v.agent===id))by[id]=Object.assign({},by[id],v);
+  });
+  return by;
+}
+function teamRosterRows(roster,agents,tasks,staleAt){
+  return roster.map(function(entry){
     var id=entry[0],v=agents[id]||{};
+    if(!id)return {id:null,name:entry[1],state:'Unassigned',verified:false,task:'No worker identity assigned'};
     var claimed=tasks.find(function(t){return t.status==='claimed'&&t.claimed_by===id&&Number.isFinite(Date.parse(t.lease_expires_at))&&Date.parse(t.lease_expires_at)>Date.now();});
     var queued=tasks.find(function(t){return t.status==='open'&&t.assigned_to===id;});
-    var fresh=!!v.last_heartbeat_at&&v.last_heartbeat_age_s!=null&&Number.isFinite(Number(v.last_heartbeat_age_s))&&Number(v.last_heartbeat_age_s)>=0&&Number(v.last_heartbeat_age_s)<=60;
-    var verified=fresh&&v.clock_state==='CLOCKED ON'&&!!claimed&&v.work_checkin_verified===true&&v.last_task_id===claimed.task_id;
-    var state=v.sleeping?'Sleeping':v.paused?'Paused':verified?'Working':!fresh?'Offline':claimed?'Claimed':'Heartbeat seen';
+    var stamp=Date.parse(v.last_heartbeat_at);
+    var reported=v.last_heartbeat_age_s==null?NaN:Number(v.last_heartbeat_age_s);
+    var ageS=Number.isFinite(stamp)?Math.max((Date.now()-stamp)/1000,reported):NaN;
+    var fresh=Number.isFinite(ageS)&&ageS>=0&&ageS<staleAt;
+    var verified=fresh&&v.clock_state==='CLOCKED ON'&&!!claimed&&v.work_checkin_verified===true&&v.last_task_id===claimed.task_id&&!v.paused&&!v.sleeping;
+    var taskProgress=verified&&v.progress_task_id===claimed.task_id&&v.progress_pct!=null?Number(v.progress_pct):NaN;
+    var state=v.sleeping?'Sleeping':v.paused?'Paused':verified?'Working'+(Number.isFinite(taskProgress)?' · '+Math.max(0,Math.min(100,Math.round(taskProgress)))+'%':''):!fresh?(Number.isFinite(ageS)&&ageS>=staleAt?'Stale':'Offline'):claimed?'Claimed':'Heartbeat seen';
     var task=(!v.sleeping&&!v.paused&&claimed)||queued;
     return {id:id,name:entry[1],state:state,verified:verified,task:task?((task===queued?'Queued: ':'')+(task.title||task.task_id)):'No assigned task'};
   });
 }
-function makeDotRoster(rows){
-  var roster=document.createElement('ul');roster.className='chief-dots-roster';roster.setAttribute('aria-label','Dot worker status');
+function claudePreviewState(agents,tasks){
+  var id='CLAUDE_V2',v=agents[id]||{};
+  // Require a dedicated source verified by Hub. Never use the legacy Claude alias.
+  var connected=v.agent===id&&v.worker_auth_verified===true;
+  if(!connected)return {id:id,connected:false,name:'Claude',state:'Disconnected',verified:false,task:'Dedicated worker not connected'};
+  var row=teamRosterRows([[id,'Claude']],agents,tasks,120)[0];
+  row.connected=true;
+  return row;
+}
+function clearTeamVerification(){
+  ['DOT_TWO_THREE','MASTER_GROK','CLAUDE_V2'].forEach(function(id){
+    delete cardHash[id];
+    var card=cardEls[id];
+    if(!card)return;
+    card.querySelectorAll('[data-team-worker][data-working="true"]').forEach(function(line){
+      line.dataset.working='false';
+      var state=line.querySelector('.dot-worker-state');
+      if(state)state.textContent='Status unavailable';
+    });
+    if(id==='CLAUDE_V2'&&card.dataset.claudeVerified==='true'){
+      card.dataset.claudeVerified='false';
+      card.classList.remove('green','custom-glow');
+      card.classList.add('grey');
+      var pill=card.querySelector('.pill');
+      if(pill){pill.classList.remove('green');pill.classList.add('grey');pill.textContent='Status unavailable';}
+    }
+  });
+  var grid=document.getElementById('grid');if(grid)grid.dataset.hubReadAt='';
+}
+function makeDotRoster(rows,team){
+  var roster=document.createElement('ul');roster.className='chief-dots-roster';roster.setAttribute('aria-label',team+' worker status');
   rows.forEach(function(r){
-    var line=document.createElement('li');line.dataset.dotWorker=r.id;line.dataset.working=String(r.verified);
+    var line=document.createElement('li');line.dataset.teamWorker=r.id||'unassigned';if(team==='Dot')line.dataset.dotWorker=r.id;line.dataset.working=String(r.verified);
     var name=document.createElement('strong');name.textContent=r.name;
     var state=document.createElement('span');state.className='dot-worker-state';state.textContent=r.state;
     var task=document.createElement('span');task.className='dot-worker-task';task.textContent=r.task;task.title=r.task;
@@ -713,10 +757,10 @@ async function load(){
     S=j.hub;
     var agents=S?.controls?.agents;
     var tracked=[...document.querySelectorAll('#grok-signal-backdrop [data-lane]')];
-    var complete=tracked.length===8&&tracked.every(function(x){return typeof agents?.[x.dataset.lane]?.clock_state==='string';});
+    var complete=tracked.length===8&&tracked.every(function(x){return x.dataset.lane==='CLAUDE_V2'||typeof agents?.[x.dataset.lane]?.clock_state==='string';});
     $('grid').dataset.hubReadAt=complete?String(Date.now()):'';
     render();
-  }catch(e){say('Cannot read /hub/state: '+e.message,'err')}
+  }catch(e){clearTeamVerification();say('Cannot read /hub/state: '+e.message,'err')}
 }
 function render(){
   if(!S||!S.controls){$('grid').textContent='Hub not connected.';return}
@@ -727,10 +771,15 @@ function render(){
   var li=$('lockinfo');if(li){li.innerHTML='';li.textContent=locked?'Per-agent toggles are locked until Overnight Mode is turned off or Resume All is pressed.':'Per-agent toggles active.';}
   var g=$('grid');
   var allTasks=S.tasks||[];
-  var dotRows=dotRosterRows(c.agents,allTasks);
+  var teamAgents=teamWorkers(c.agents,S.agents);
+  var dotRows=teamRosterRows(DOT_ROSTER,teamAgents,allTasks,60);
+  var grokRows=teamRosterRows(GROK_ROSTER,teamAgents,allTasks,120);
+  var claude=claudePreviewState(teamAgents,allTasks);
   var blks=allTasks.filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0);});
   ORDER.forEach(function(a){
-    var v=c.agents[a]; if(!v)return;
+    var isClaude=a==='CLAUDE_V2';
+    var v=isClaude?{clock_state:claude.verified?'CLOCKED ON':'OFFLINE',color:claude.verified?'green':'grey'}:c.agents[a];
+    if(!v)return;
     var activeBlkClaim=blks.some(function(t){return t.claimed_by===a && t.status==='claimed';});
     var freshBlkReport=blks.some(function(t){return t.status==='blocked' && t.assigned_to===a;});
     var isChief=Object.prototype.hasOwnProperty.call(CHIEF_PANELS,a);
@@ -739,25 +788,30 @@ function render(){
     var chiefOnline=!!(isChief&&cp&&cp.fresh===true&&hbSec!==null&&hbSec<=60);
     var displayColor=isChief?(chiefOnline?'green':'grey'):v.color;
     var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));
-    var hKey=JSON.stringify([NAMES[a]||a,displayColor,chiefOnline,v.paused,cs,v.last_clock_at,v.last_clock_action,v.active_task,v.progress_pct,v.progress_label,v.pending_tasks,v.lane_tasks,hbSec,v.can_claim_tasks,v.last_session_usage_pct,activeBlkClaim,freshBlkReport,have,locked,busy,a==='DOT_TWO_THREE'?dotRows:null]);
+    var hKey=JSON.stringify([NAMES[a]||a,displayColor,chiefOnline,v.paused,cs,v.last_clock_at,v.last_clock_action,v.active_task,v.progress_pct,v.progress_label,v.pending_tasks,v.lane_tasks,hbSec,v.can_claim_tasks,v.last_session_usage_pct,activeBlkClaim,freshBlkReport,have,locked,busy,a==='DOT_TWO_THREE'?dotRows:a==='MASTER_GROK'?grokRows:isClaude?claude:null]);
     if(cardEls[a] && cardHash[a]===hKey&&cardEls[a].parentNode===g){if(isChief){var sameHb=cardEls[a].querySelector('.hb-age');if(sameHb){sameHb.dataset.base=hbSec==null?'':String(hbSec);sameHb.dataset.at=String(Date.now());}}return;}
     cardHash[a]=hKey;
     var d=document.createElement('div');d.setAttribute('lang','en');d.setAttribute('data-agent',a);var working=(cs==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+displayColor+(activeBlkClaim?' bq-working':'')+(!isChief&&(v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');if(isChief){d.dataset.chiefPanel=CHIEF_PANELS[a];d.dataset.chiefOnline=String(chiefOnline);}
     var n=document.createElement('div');n.className='name';var pIdx=ORDER.indexOf(a)+1;var isLaneOff=!!(v.sleeping||v.paused);var ic=document.createElement('button');ic.type='button';ic.className='agent-icon-btn'+(isLaneOff?' off':'');ic.textContent=String(pIdx);ic.title='Click icon to toggle Panel '+pIdx+' ('+(NAMES[a]||a)+') '+(isLaneOff?'ON (green)':'OFF (red)');ic.onclick=function(ev){ev.stopPropagation();if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isLaneOff?'/hub/wake':'/hub/sleep',{agent:a});};n.appendChild(ic);n.appendChild(document.createTextNode('Panel '+pIdx+' · '+(a==='DOT_TWO_THREE'?'Chief of Dots':(NAMES[a]||a))));
+    if(isClaude){ic.disabled=true;ic.onclick=null;ic.title='Panel 8 · Claude (read-only preview)';d.dataset.claudeVerified=String(claude.verified);}
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
-    var p=document.createElement('div');p.className='pill '+displayColor;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=isChief?(chiefOnline?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED'):cs+stamp;d.appendChild(p);
+    var p=document.createElement('div');p.className='pill '+displayColor;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=isClaude?claude.state:isChief?(chiefOnline?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED'):cs+stamp;d.appendChild(p);
     var roleNote=a==='DOT_CHIEF'?'Lane 1 — Astra 6.3 (Meshy Lead · Master Bot covers when offline)':(a==='GROK_AGENT_3'||a==='DOT_TWO'||a==='DOT_TWO_THREE'||a==='DOT_THREE'?'Reports to Astra 6.3 (Lane 1)':'');
     if(roleNote){var rn=document.createElement('div');rn.className='meta';rn.style.cssText='margin:2px 0 4px;font-weight:700;color:#38bdf8';rn.textContent=roleNote;d.appendChild(rn);}
-    if(a==='DOT_TWO_THREE'){d.appendChild(makeDotRoster(dotRows));}else{
+    if(isClaude){var ct=document.createElement('div');ct.className='active-task';ct.textContent=claude.task;d.appendChild(ct);}
+    else if(a==='DOT_TWO_THREE'){d.appendChild(makeDotRoster(dotRows,'Dot'));}else{
     var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>' +escapeHubText(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
+    if(a==='MASTER_GROK'){d.appendChild(makeDotRoster(grokRows,'Grok'));}else{
     var spPts=(function(){var base=cs==='CLOCKED ON'?[2,3,4,5,6,Math.max(3,Math.round(pct/14))]:(pct>=100?[3,5,7,8,9,10]:[1,1,1,0,0,0]);var pts=base.map(function(val,i){return (i*21)+','+(18-Math.min(16,val*1.6));}).join(' ');var scol=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#64748b'));return '<div class="spark-wrap"><span class="spark-lbl">1h throughput</span><svg class="spark-svg" viewBox="0 0 110 20" preserveAspectRatio="none"><polyline fill="none" stroke="'+scol+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg></div>';})();var spEl=document.createElement('div');spEl.innerHTML=spPts;d.appendChild(spEl.firstChild);
     var pt=Array.isArray(v.lane_tasks)?v.lane_tasks.filter(function(t){return !t.lane_agent||t.lane_agent===a}):(v.pending_tasks||[]);if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}
-    }
+    }}
+    if(!isClaude){
     var m=document.createElement('div');m.className='meta';m.innerHTML=(isChief||cs==='CLOCKED ON'?'<span class="hb-live"><span class="hb-pulse"></span>Heartbeat: <span class="hb-age" data-base="'+(hbSec==null||!Number.isFinite(Number(hbSec))?'':Number(hbSec))+'" data-at="'+Date.now()+'">'+escapeHubText(age(hbSec))+'</span></span>':'Heartbeat: '+age(hbSec))+' · claims '+(v.can_claim_tasks?'enabled':'disabled')+(v.last_session_usage_pct!=null?' · last session usage '+fmtPct(v.last_session_usage_pct):'');d.appendChild(m);
     if(a==='GROK_AGENT_3'){var lk=document.createElement('a');lk.className='lane-link-chip';lk.href='https://ap05e-receipt-service.onrender.com/hub/dashboard';lk.target='_blank';lk.rel='noopener';lk.textContent='Assigned Dashboard: Hub V2 Live ↗';d.appendChild(lk);}
     var b=document.createElement('button');b.className=v.paused?'resume':'pause';b.textContent=v.paused?'Clock On':'Clock Off';b.disabled=!have||busy;
-    b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};d.appendChild(b);
+    b.onclick=function(){act(v.paused?'/hub/clock-on':'/hub/clock-off',{agent:a})};d.appendChild(b);}
+
     if(cardEls[a] && cardEls[a].parentNode===g){g.replaceChild(d, cardEls[a]);}else{g.appendChild(d);}
     cardEls[a]=d;
   });
@@ -766,14 +820,14 @@ function render(){
     tst.textContent='';
     var sl=document.createElement('span');sl.className='top-ctl-label';sl.textContent='Sleep/Wake:';tst.appendChild(sl);
     ORDER.forEach(function(a,idx){
-      var v=c.agents[a]; if(!v)return;
+      var v=a==='CLAUDE_V2'?{paused:true}:c.agents[a]; if(!v)return;
       var num=idx+1, isOff=!!(v.sleeping||v.paused);
       var tb=document.createElement('button');tb.type='button';
       tb.className='top-num'+(num<=5?' big':'')+(isOff?' off':' on');
       tb.innerHTML='<span class="tn-num">'+num+'</span><span class="tn-lbl">'+(isOff?'OFF':'ON')+'</span>';
       tb.title=num+' = '+(NAMES[a]||a)+' ('+(isOff?'OFF / SLEEPING — click to turn ON':'ON / AWAKE — click to turn OFF')+')';
-      tb.disabled=busy;
-      tb.onclick=function(){if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isOff?'/hub/wake':'/hub/sleep',{agent:a});};
+      tb.disabled=busy||a==='CLAUDE_V2';
+      if(a!=='CLAUDE_V2')tb.onclick=function(){if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isOff?'/hub/wake':'/hub/sleep',{agent:a});};
       tst.appendChild(tb);
     });
   }
@@ -785,8 +839,8 @@ function render(){
       var num=idx+1;
       var rb=document.createElement('button');rb.type='button';rb.className='top-rst';
       rb.textContent='R'+num;rb.title='Reset Lane '+num+' ('+(NAMES[a]||a)+') to clean default';
-      rb.disabled=!have||busy;
-      rb.onclick=function(){act('/hub/reset-card',{agent:a,clock_on:true})};
+      rb.disabled=!have||busy||a==='CLAUDE_V2';
+      if(a!=='CLAUDE_V2')rb.onclick=function(){act('/hub/reset-card',{agent:a,clock_on:true})};
       trb.appendChild(rb);
     });
   }
@@ -794,18 +848,19 @@ function render(){
   if(sg){
     sg.textContent='';
     ORDER.forEach(function(a,idx){
-      var v=c.agents[a]; if(!v)return;
+      var v=a==='CLAUDE_V2'?{paused:true}:c.agents[a]; if(!v)return;
       var num=idx+1, asleep=!!v.sleeping;
       var btn=document.createElement('button');
       btn.type='button';
       btn.className='sleep-tile '+(asleep?'asleep':'awake');
-      btn.disabled=!have||busy;
+      btn.disabled=!have||busy||a==='CLAUDE_V2';
       var sn=v.sleep_snapshot||{};
       var snapLine=asleep
         ? ('Snapshot: '+(sn.task_id||'Idle')+' ('+(sn.progress_pct!=null?sn.progress_pct:0)+'%)'+(sn.last_commit?' · '+sn.last_commit:''))
         : ('Active: '+(v.active_task||'Idle')+' ('+(v.progress_pct||0)+'%)');
       btn.innerHTML='<div class="sleep-num">'+num+'</div><div style="font-weight:800;font-size:14px">'+(NAMES[a]||a)+'</div><div style="font-size:12px;font-weight:700;margin-top:3px;color:'+(asleep?'#a5b4fc':'#4ade80')+'">'+(asleep?'SLEEPING (0% usage)':'AWAKE — ON')+'</div><div class="sleep-snap">'+escapeHubText(snapLine)+'</div>';
-      btn.onclick=function(){act(asleep?'/hub/wake':'/hub/sleep',{agent:a})};
+      if(a==='CLAUDE_V2')btn.textContent='8 · Claude (read-only preview)';
+      if(a!=='CLAUDE_V2')btn.onclick=function(){act(asleep?'/hub/wake':'/hub/sleep',{agent:a})};
       sg.appendChild(btn);
     });
   }
@@ -1215,7 +1270,7 @@ window.updateOverallBar=function(steps,agMap){
       const fresh=reported!=null&&reported!==''&&Number.isFinite(age)&&age>=0&&age<=60;
       const readAt=Number(grid.dataset.hubReadAt); const readFresh=readAt>0&&Date.now()-readAt>=0&&Date.now()-readAt<=8000;
       const chief=!!card?.dataset.chiefPanel;
-      const on=readFresh&&fresh&&(chief?true:card.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON'));
+      const on=readFresh&&(arc.dataset.lane==='CLAUDE_V2'?card?.dataset.claudeVerified==='true':fresh&&(chief?true:card?.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON')));
       if(chief){card.dataset.chiefOnline=String(!!on);card.classList.toggle('green',!!on);card.classList.toggle('grey',!on);const pill=card.querySelector('.pill');if(pill){pill.classList.toggle('green',!!on);pill.classList.toggle('grey',!on);pill.textContent=on?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED';}const seat={ASTRA:'astra',DOT_CHIEF:'dot',MASTER_GROK:'grok'}[card.dataset.chiefPanel];const btn=document.querySelector('#page-tabs [data-chief-seat="'+seat+'"]');if(btn)btn.dataset.chiefOnline=String(!!on);if(seat==='grok'){const mb=document.getElementById('tab-master-chief');if(mb)mb.dataset.chiefOnline=String(!!on);}}
       const hasTask=!!card?.querySelector('.active-task')?.textContent.trim();
       arc.classList.toggle('signal-live',!!on);

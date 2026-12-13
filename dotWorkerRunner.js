@@ -28,7 +28,7 @@ async function run({origin,agent,id,token,command,args=[],signal, interval=15000
   };
   try {
     if(signal?.aborted)throw Error('Stopped after claim');
-    job=spawn(command,args,{shell:false,env:{...childEnv,COURT_KINGZ_TASK_ID:id},stdio:'inherit'});
+    job=spawn(command,args,{shell:false,env:{...childEnv,COURT_KINGZ_TASK_ID:id},stdio:['ignore','inherit','inherit']});
     ended=new Promise(resolve=>{job.once('error',()=>resolve());job.once('exit',(code)=>{exitCode=code;resolve();});});
     await once(job,'spawn');
     started=true;
@@ -42,7 +42,7 @@ async function run({origin,agent,id,token,command,args=[],signal, interval=15000
       tick.abort();
     }
     await ended;
-    if(!stopping&&exitCode!==0)throw Error('Configured worker ended without success');
+    if(!stopping&&exitCode!==0)throw Error('Configured worker exited with code '+exitCode);
     return {agent,task_id:id,exitCode};
   } finally {
     signal?.removeEventListener('abort',stop);

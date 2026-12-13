@@ -14,7 +14,6 @@ const BOARD_MAX=100; // hard maximum tasks per Chief board: Slots 1-10 visible o
 const ACTIVE_MAX=20; // Page 1 hard cap per Chief board; the oldest active task beyond it moves to the hidden, retrievable archived_active list (never deleted)
 const BOARD_NAMES={dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'};
 const COMPLETED_MAX=10; // hard cap on the central completed list (all three boards together); oldest permanently removed
-const PRIMARY_DIRECTIVE="PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.";
 const SEATS=['grok','dot','astra'];
 const DONE=new Set(['completed','complete','done']);
 const IN_PROGRESS=new Set(['in_progress','claimed','active']);
@@ -66,7 +65,7 @@ function normalizeDoc(input,now){
   // Auto-start / auto-advance (standing rule): when no task is in_progress, the first queued task (queue order = slot 1, newest-first for grok/astra) is claimed and clocked in.
   const autoStarted=[];
   if(keep.length&&!keep.some(t=>t.status==='in_progress')){const first=keep[0];first.status='in_progress';first.completed=false;first.clocked_in_at=first.clocked_in_at||stamp;first.auto_claimed=true;autoStarted.push(first.task_id);}
-  doc.primary_directive=PRIMARY_DIRECTIVE;
+  delete doc.primary_directive; // the directive lives only in the chief-only hidden file, never in board files or the dashboard
   // Page 1 hard cap: when more than ACTIVE_MAX active tasks exist, the OLDEST goes to the hidden archive. Chief of Dots appends (oldest = first slot);
   // Chief of Grok / ChatGPT are newest-first (oldest = last slot).
   const pageOneArchived=[];
@@ -126,4 +125,4 @@ function idleDecision({seat,items,laneBusy,existingClaim}){
   const t=open[0];
   return {action:'claim',reason:'idle_board_auto_claim',task_id:t.task_id,claimed_by:CHIEF_OWNER[seat]};
 }
-module.exports={BOARD_MAX,CHIEF_IDLE_POLL_MS,idlePollMs,CHIEF_OWNER,idleDecision,ACTIVE_MAX,BOARD_NAMES,COMPLETED_MAX,pruneCentral,holdMs,COMPLETED_HOLD_MS,PRIMARY_DIRECTIVE,TZ,SEATS,DONE,IN_PROGRESS,aedt,label,normalizeDoc,setTaskStatus};
+module.exports={BOARD_MAX,CHIEF_IDLE_POLL_MS,idlePollMs,CHIEF_OWNER,idleDecision,ACTIVE_MAX,BOARD_NAMES,COMPLETED_MAX,pruneCentral,holdMs,COMPLETED_HOLD_MS,TZ,SEATS,DONE,IN_PROGRESS,aedt,label,normalizeDoc,setTaskStatus};

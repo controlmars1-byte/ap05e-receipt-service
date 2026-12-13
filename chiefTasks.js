@@ -64,7 +64,7 @@ async function snapshot(tx){
    const completedRouted={dot:routed.dot,grok:routed.grok,astra:routed.astra};
    const parked=await rolling.parkedQueues(c);
    const version=rolling.combine(cursor,await rolling.signature((q,p)=>c.query(q,p)));
-   return {ok:true,version,server_time_ms:Date.now(),completed_hold_ms:rolling.status().completed_hold_ms,primary_directive:rolling.PRIMARY_DIRECTIVE,queues,completed:completedRouted,completed_view:{routed_to:'dot',visible:rolling.COMPLETED_VISIBLE,per_side:rolling.COMPLETED_PER_SIDE,total:routed.total,overflow:0,by_source:routed.bySource},backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
+   return {ok:true,version,server_time_ms:Date.now(),completed_hold_ms:rolling.status().completed_hold_ms,queues,completed:completedRouted,completed_view:{routed_to:'dot',visible:rolling.COMPLETED_VISIBLE,per_side:rolling.COMPLETED_PER_SIDE,total:routed.total,overflow:0,by_source:routed.bySource},backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
  });
  rolling.maybeBackgroundRefresh();
  return out;

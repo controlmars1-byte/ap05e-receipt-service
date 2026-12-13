@@ -404,4 +404,4 @@ function archiveView(){
 }
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={idleTick,startIdleLoop,stopIdleLoop,idleStatus,recordFailure,setLaneProbe,isBroken,_idle:idle,archiveView,mirrorManifest,loadManifest,COMPLETED_MAX,applyHold,PRIMARY_DIRECTIVE:clock.PRIMARY_DIRECTIVE,startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};
+module.exports={idleTick,startIdleLoop,stopIdleLoop,idleStatus,recordFailure,setLaneProbe,isBroken,_idle:idle,archiveView,mirrorManifest,loadManifest,COMPLETED_MAX,applyHold,startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

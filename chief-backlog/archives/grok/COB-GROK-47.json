@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-47",
+  "title": "Implement Tiffany's approved Hub V2 layout: Chief of Staff full width to Agent Lanes edge, Block Queue directly above Problems & Solutions at matching width and half height",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T20:54:09+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-47.json",
+  "folder_path": "/workspace/archives/grok/"
+}

@@ -321,6 +321,12 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 /* Slot 1 pin rule (all three Chief boards): ONLY slot 1 may show the active-work green + pulse; slots 2-10 are neutral. */
 @keyframes slot1-pulse{0%,100%{box-shadow:inset 3px 0 0 #22c55e,0 0 6px rgba(34,197,94,.45);}50%{box-shadow:inset 3px 0 0 #4ade80,0 0 18px rgba(74,222,128,.95);}}
 #grok-chief .mc-ask-box[data-direct-status=active],#astra-direct-tasks .astra-ask-box[data-direct-status=active]{animation:slot1-pulse 1.4s ease-in-out infinite;}
+/* FULL-WIDTH TITLES (all three Chief boards). Root cause: (1) the Chief board lived in ONE of the two columns of #grok-tv-left (repeat(2,1fr)) so it only got half the box width, and
+   (2) every slot used -webkit-line-clamp:2 + overflow:hidden (and a fixed 24px height from .mc-ask-box) which clipped long titles. Fix: board spans both columns, slots are auto-height, unclamped, wrap fully. */
+#grok-tv-left > #grok-tv-side{grid-column:1/-1;}
+#grok-chief,#grok-chief-asks,#grok-chief #mc-ask-boxes{width:100%;max-width:none;}
+#grok-chief .mc-ask-box,#grok-chief .mc-ask-box.filled,#astra-direct-tasks .astra-ask-text{display:block!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;overflow:visible!important;white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere;width:100%;max-width:none!important;height:auto!important;min-height:24px;}
+#grok-chief #mc-ask-boxes,#astra-direct-tasks #astra-ask-grid{grid-template-rows:none!important;grid-auto-flow:row!important;}
 /* 5-second completed hold: finished task stays green on Page 1 with a live countdown, then auto-ejects to Page 2 Completed Request */
 #grok-chief .mc-ask-box[data-direct-status=completed_hold],#astra-direct-tasks .astra-ask-box[data-direct-status=completed_hold]{color:#bbf7d0!important;background:rgba(34,197,94,.30)!important;border-color:#22c55e!important;box-shadow:inset 3px 0 0 #22c55e,0 0 12px rgba(34,197,94,.7)!important;font-weight:800;}
 #grok-chief .meta{margin:9px 0 0;}

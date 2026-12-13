@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-120",
+  "title": "Add Moose Wonder and Claude Opus 5.5 to the model comparison and switch DeepAI Code on Tiffany's laptop to Claude Fable 5.2",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:14:17+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-120.json",
+  "folder_path": "/workspace/archives/grok/"
+}

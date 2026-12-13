@@ -6,10 +6,16 @@
   "window": 20,
   "exclusive": true,
   "rule": "Exclusive Chief of Grok list (Tiffany Chief of Bots handover, 13 Dec 2026 AEDT, preview branch preview/chief-grok-five-tasks). When 'exclusive' is true, the Chief of Grok panel shows ONLY the entries in this file, in file order; open MASTER_GROK rows in hub_tasks that are not listed here are not shown and are not modified. An entry whose status here is 'completed', or whose hub_tasks row exists and is no longer open/claimed, leaves the list. Titles come from this file.",
-  "updated": "2026-12-13 17:24 AEDT",
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-07",
+      "title": "undefined (Tiffany, voice) — undefined",
+      "lane": "MASTER_GROK",
+      "dashboard_push": true
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-06",
       "title": "5:24 PM AEDT, 13 Dec 2026 (Tiffany, voice) — Fix the Chief of Staff panel issue per the Claude build brief prompt and deploy live",
       "lane": "MASTER_GROK",
@@ -17,7 +23,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-01",
       "title": "Astra/Panel 1 — verify TOKEN_ASTRA via runtime secret manager, test one real Astra task in existing and new chat, report blocker if unavailable, never fake a heartbeat",
       "lane": "MASTER_GROK",
@@ -25,7 +31,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-02",
       "title": "Chief of Dot Tasks — check existing Fable 5.2 reply in Infinall before duplicating, fix intake loop (save once, #1 without refresh, confirm to Mars only after dashboard readback), show newest 20, fix #1 ordering (Panel 3 over Outlier), test duplicates/overflow/signed-out",
       "lane": "MASTER_GROK",
@@ -33,7 +39,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-03",
       "title": "Panel 3/Chief of Dots — continue existing preview not redesign, Dot 1/2/3 under heading with progress bars above rows; UPDATE 13 Dec 2026 5:18 PM AEDT (Tiffany, voice): change Panel 3 label from \"Chief of Dot\" to \"Chief of Dots\" (with an S)",
       "lane": "MASTER_GROK",
@@ -41,7 +47,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-04",
       "title": "Grok sleep verification",
       "lane": "MASTER_GROK",
@@ -49,7 +55,7 @@
       "dashboard_push": true
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-05",
       "title": "Dabble slate date",
       "lane": "MASTER_GROK",

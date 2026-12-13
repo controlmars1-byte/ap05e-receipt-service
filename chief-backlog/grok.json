@@ -12,9 +12,11 @@
       "task_id": "COB-GROK-33",
       "title": "Restructure hidden archive into per-board folders /workspace/archives/dots, grok, chatgpt and add board + folder_path to .archive-manifest.json",
       "lane": "MASTER_GROK",
-      "status": "open",
+      "status": "in_progress",
       "dashboard_push": true,
-      "completed": false
+      "completed": false,
+      "clocked_in_at": "2026-12-13T19:36:01+11:00",
+      "auto_claimed": true
     },
     {
       "slot": 2,
@@ -99,7 +101,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-13 19:35 AEDT",
+  "updated": "2026-12-13 19:36 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-10",

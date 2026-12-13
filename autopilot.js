@@ -41,7 +41,7 @@ function init(now) {
   } catch (_) { /* default: everything ON */ }
 }
 init();
-const alertLog = [];
+const alertLog = []; const armedPings = [];
 
 function resolve(v) {
   if (v == null) return null;
@@ -135,7 +135,7 @@ function set(board, enabled, now) {
   const seat = resolve(board);
   if (!seat) return { ok: false, error: 'unknown board' };
   if (typeof enabled !== 'boolean') return { ok: false, error: 'enabled must be true or false' };
-  const t = now == null ? Date.now() : now; const st = seats[seat];
+  const t = now == null ? Date.now() : now; const st = seats[seat]; const opts_wasOn = st.enabled === true && st.paused_by_owner !== true;
   st.enabled = enabled; st.paused_by_owner = !enabled; st.consecutive_restarts = 0; st.alert_active = false;
   if (enabled) { st.last_progress_at = t; st.settling = false; st.draining_task_id = null; } // a fresh window starts when it is switched back on
   else {
@@ -146,7 +146,10 @@ function set(board, enabled, now) {
     st.settling = !!keep; st.draining_task_id = keep;
   }
   st.updated_at = new Date(t).toISOString();
-  return Object.assign({ ok: true, persisted: persist() }, view(seat, t));
+  const wasOn = !!opts_wasOn; 
+  const out = Object.assign({ ok: true, persisted: persist() }, view(seat, t));
+  if (enabled && !wasOn) { const p = fireAlert(seat, { kind: 'armed', now: t }).catch(() => null); out.armed_alert = 'fired'; armedPings.push(p); if (armedPings.length > 20) armedPings.shift(); }
+  return out;
 }
 // A chief clocked in. This NEVER arms the watchdog: only set(board, true) (Tiffany's click / an explicit enabled:true call) can turn a board ON.
 // While OFF it changes nothing at all (manual_instruction is accepted for compatibility but ignored).
@@ -163,6 +166,7 @@ function noteProgress(seat, now) {
   st.last_progress_at = now == null ? Date.now() : now; st.consecutive_restarts = 0; st.alert_active = false;
 }
 
+function armedText(seat) { return BOARD[seat] + ' Watchdog is now ON and actively working through tasks.'; }
 function spoken(seat, test) {
   return (test ? 'This is only a test. ' : '') + BOARD[seat] + ' has stopped making progress. Its watchdog restarted it ' + ESCALATE_AT + ' times in a row and no task has finished. Please take a look.';
 }
@@ -180,8 +184,9 @@ function localNotify(title, message) {
 // Fires the three alert channels and records the event. Never throws.
 async function fireAlert(seat, o) {
   const opts = o || {}; const test = opts.test === true; const now = opts.now == null ? Date.now() : opts.now;
-  const message = spoken(seat, test);
-  const title = test ? 'Test: ' + BOARD[seat] + ' needs attention' : BOARD[seat] + ' needs attention';
+  const armed = opts.kind === 'armed'; // Tiffany, 13 Dec 2026 8:28 PM AEDT: ping all three channels the instant a Watchdog is switched ON
+  const message = armed ? armedText(seat) : spoken(seat, test);
+  const title = armed ? BOARD[seat] + ' Watchdog is now ON' : (test ? 'Test: ' + BOARD[seat] + ' needs attention' : BOARD[seat] + ' needs attention');
   const restarts = opts.restarts == null ? seats[seat].consecutive_restarts : opts.restarts;
   const channels = [
     { channel: 'ubuntu_desktop', urgency: 'critical', title, message },
@@ -195,16 +200,17 @@ async function fireAlert(seat, o) {
   else ub = await localNotify(title, message);
   channels[0].host_reachable = !!(ub && ub.ok); channels[0].status = ub && ub.ok ? 'delivered' : 'queued'; if (ub && !ub.ok) channels[0].note = 'Ubuntu desktop could not be reached from the server, so the alert was queued in the push message for Grok Bot to show on the desktop.';
   // (b)+(c) via the existing Hub V2 Live Push webhook (one message carrying all three channel entries).
-  const payload = { headline: title, message, board: seat, board_name: BOARD[seat], consecutive_restarts: restarts, escalate_after_restarts: ESCALATE_AT, window_ms: opts.window_ms || windowMs(), test, channels, speak_if_call_active: true, spoken_text: message, urgency: 'critical' };
+  const evName = armed ? 'watchdog.armed' : 'autopilot.stalled';
+  const payload = { headline: title, message, board: seat, board_name: BOARD[seat], consecutive_restarts: restarts, escalate_after_restarts: ESCALATE_AT, window_ms: opts.window_ms || windowMs(), test, channels, speak_if_call_active: true, spoken_text: message, urgency: armed ? 'high' : 'critical', event: evName, at_aedt: clock.aedt(now) };
   let push;
-  try { push = deps.emit ? await deps.emit('autopilot.stalled', payload, { force: true, dedupeKey: 'autopilot.stalled:' + seat + ':' + now }) : await require('./hooks').emitHubEvent('autopilot.stalled', payload, { force: true, dedupeKey: 'autopilot.stalled:' + seat + ':' + now }); }
+  try { push = deps.emit ? await deps.emit(evName, payload, { force: true, dedupeKey: evName + ':' + seat + ':' + now }) : await require('./hooks').emitHubEvent(evName, payload, { force: true, dedupeKey: evName + ':' + seat + ':' + now }); }
   catch (e) { push = { ok: false, error: e.message }; }
   const pushStatus = push && push.ok ? 'delivered' : (push && push.skipped === 'unconfigured' ? 'unconfigured' : 'failed');
   channels[1].status = pushStatus; channels[1].http_status = push && push.http_status || null;
   channels[2].status = pushStatus; channels[2].http_status = push && push.http_status || null;
-  const ev = { type: 'watchdog.alert', board: seat, board_name: BOARD[seat], test, at: new Date(now).toISOString(), at_aedt: clock.aedt(now), consecutive_restarts: restarts, channels: channels.map((c) => ({ channel: c.channel, status: c.status, urgency: c.urgency, speak_if_call_active: c.speak_if_call_active, host_reachable: c.host_reachable })), message };
+  const ev = { type: armed ? 'watchdog.armed' : 'watchdog.alert', board: seat, board_name: BOARD[seat], test, at: new Date(now).toISOString(), at_aedt: clock.aedt(now), consecutive_restarts: restarts, channels: channels.map((c) => ({ channel: c.channel, status: c.status, urgency: c.urgency, speak_if_call_active: c.speak_if_call_active, host_reachable: c.host_reachable })), message };
   alertLog.unshift(ev); if (alertLog.length > 30) alertLog.length = 30;
-  if (!test) seats[seat].last_alert = { at: ev.at, at_aedt: ev.at_aedt };
+  if (!test && !armed) seats[seat].last_alert = { at: ev.at, at_aedt: ev.at_aedt };
   return ev;
 }
 
@@ -260,7 +266,14 @@ async function route({ req, res, p, send, readJson }) {
   if (req.method !== 'POST') { send(res, 405, { ok: false, error: 'method not allowed' }, headers); return true; }
   if (!sameOrigin(req)) { send(res, 403, { ok: false, error: 'cross-origin change refused' }, headers); return true; }
   let b = {}; try { b = (await readJson(req)) || {}; } catch (_) {}
-  if (p === '/hub/autopilot') { const r = set(b.board, b.enabled); send(res, r.ok ? 200 : 400, r, headers); return true; }
+  if (p === '/hub/autopilot') {
+    const r = set(b.board, b.enabled);
+    if (r.ok && r.armed_alert === 'fired') { // Watchdog just turned ON: wait (max 6s) for the three-channel ping so the reply carries it
+      const ev = await Promise.race([armedPings[armedPings.length - 1], new Promise((rs) => setTimeout(() => rs(null), 6000))]);
+      r.armed_alert = ev ? { type: ev.type, at_aedt: ev.at_aedt, message: ev.message, channels: ev.channels } : 'sent_in_background';
+    }
+    send(res, r.ok ? 200 : 400, r, headers); return true;
+  }
   if (p === '/hub/autopilot/clock-in') { const r = clockIn(b.board, { manual_instruction: b.manual_instruction === true }); send(res, r.ok ? 200 : 400, r, headers); return true; }
   if (p === '/hub/autopilot/watchdog-check') {
     if (b.test === true) { send(res, 200, await simulate(b.board || 'grok', { window_ms: b.window_ms }), headers); return true; }
@@ -268,4 +281,4 @@ async function route({ req, res, p, send, readJson }) {
   }
   send(res, 404, { ok: false, error: 'not found' }, headers); return true;
 }
-module.exports = { loadDb, canClaim, reconcile, SETTLING_TEXT, PARKED_TEXT, SEATS, BOARD, WATCHDOG_MS, ESCALATE_AT, configure, resolve, getAll, view, isEnabled, set, clockIn, noteProgress, check, simulate, fireAlert, startWatchdog, stopWatchdog, route, windowMs, _init: init, _seats: seats, _alerts: alertLog };
+module.exports = { _armedPings: armedPings, loadDb, canClaim, reconcile, SETTLING_TEXT, PARKED_TEXT, SEATS, BOARD, WATCHDOG_MS, ESCALATE_AT, configure, resolve, getAll, view, isEnabled, set, clockIn, noteProgress, check, simulate, fireAlert, startWatchdog, stopWatchdog, route, windowMs, _init: init, _seats: seats, _alerts: alertLog };

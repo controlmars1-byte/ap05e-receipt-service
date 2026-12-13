@@ -30,8 +30,8 @@ const ap = require('./autopilot'); const rq = require('./rollingQueue');
   let o = await rq.idleTick(); assert.equal(o.grok.task_id, 'grok-1'); assert.equal(o.dot.task_id, 'dot-1'); assert.equal(o.astra.decision, 'watchdog_off_chief_parked'); assert.equal(o.astra.task_id, null);
   ap.set('astra', true); o = await rq.idleTick(); assert.equal(o.astra.task_id, 'astra-1');
   // 5. 2-minute watchdog: no restart inside the window, restart after it
-  const sent = []; const notified = [];
-  ap.configure({ emit: async (ev, payload) => { sent.push({ ev, payload }); return { ok: true, http_status: 200 }; }, notify: async (n) => { notified.push(n); return { ok: true }; } });
+  const sent = []; const notified = []; const armedEv = []; const armedNotes = [];
+  ap.configure({ emit: async (ev, payload) => { if (ev === 'watchdog.armed') { armedEv.push({ ev, payload }); return { ok: true, http_status: 200 }; } sent.push({ ev, payload }); return { ok: true, http_status: 200 }; }, notify: async (n) => { if (/Watchdog is now ON/.test(n.title)) { armedNotes.push(n); return { ok: true }; } notified.push(n); return { ok: true }; } });
   const T0 = Date.now(); ap._seats.grok.last_progress_at = T0; ap._seats.grok.consecutive_restarts = 0; ap._seats.grok.last_restart_at = null;
   let c = await ap.check({ now: T0 + 119000, board: 'grok' }); assert.equal(c.results[0].action, 'none'); assert.equal(c.results[0].reason, 'making_progress');
   c = await ap.check({ now: T0 + 120000, board: 'grok' }); assert.equal(c.results[0].action, 'restart'); assert.equal(c.results[0].consecutive_restarts, 1); assert.ok(c.results[0].claimed_task);
@@ -103,6 +103,19 @@ const ap = require('./autopilot'); const rq = require('./rollingQueue');
     ap.set('grok', true); await new Promise((r) => setTimeout(r, 20)); const last = queries.filter((q) => /INSERT/.test(q[0]) && q[1][0] === 'grok').pop(); assert.equal(last[1][1], true); assert.equal(last[1][2], false);
     ap.set('grok', false); await new Promise((r) => setTimeout(r, 20)); const l2 = queries.filter((q) => /INSERT/.test(q[0]) && q[1][0] === 'grok').pop(); assert.equal(l2[1][1], false); assert.equal(l2[1][2], true);
     await ap.loadDb(() => null);
+  }
+  // 15. Watchdog turned ON -> immediate three-channel watchdog.armed ping (COB-GROK-76); OFF and no-op ON do not ping
+  {
+    ap._init(); armedEv.length = 0; armedNotes.length = 0;
+    ap.configure({ forceClaim: () => null, inProgressTask: () => [], notify: async (n) => { if (/Watchdog is now ON/.test(n.title)) armedNotes.push(n); return { ok: true }; } });
+    ap.set('grok', false); await new Promise((r) => setTimeout(r, 20)); assert.equal(armedEv.length, 0);
+    const v = ap.set('grok', true); assert.equal(v.armed_alert, 'fired'); await Promise.all(ap._armedPings);
+    assert.equal(armedEv.length, 1); assert.equal(armedEv[0].ev, 'watchdog.armed'); const pl = armedEv[0].payload;
+    assert.equal(pl.message, 'Chief of Grok Watchdog is now ON and actively working through tasks.'); assert.deepEqual(pl.channels.map((c) => c.channel), ['ubuntu_desktop', 'chat', 'voice']);
+    assert.equal(pl.channels[2].speak_if_call_active, true); assert.equal(pl.speak_if_call_active, true); assert.equal(armedNotes.length, 1);
+    const ra = ap.getAll().recent_alerts[0]; assert.equal(ra.type, 'watchdog.armed'); assert.equal(ra.board, 'grok'); assert.ok(ra.at_aedt);
+    ap.set('grok', true); await Promise.all(ap._armedPings); assert.equal(armedEv.length, 1); // already ON: no second ping
+    assert.equal(ap.view('grok').alert_active, false); // the armed ping never counts as a stall alert
   }
   console.log('autopilot / watchdog tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });

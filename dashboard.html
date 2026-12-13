@@ -366,6 +366,10 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-chief #mc-ask-boxes,#astra-direct-tasks #astra-ask-grid{grid-template-rows:none!important;grid-auto-flow:row!important;}
 /* 5-second completed hold: finished task stays green on Page 1 with a live countdown, then auto-ejects to Page 2 Completed Request */
 #grok-chief .mc-ask-box[data-direct-status=completed_hold],#astra-direct-tasks .astra-ask-box[data-direct-status=completed_hold]{color:#bbf7d0!important;background:rgba(34,197,94,.30)!important;border-color:#22c55e!important;box-shadow:inset 3px 0 0 #22c55e,0 0 12px rgba(34,197,94,.7)!important;font-weight:800;}
+/* COB-GROK-77: unnumbered top working position (blue while active) / unnumbered green 5-second countdown hold; countdown pill ticks 5s -> 1s */
+#grok-chief .mc-ask-box[data-top-working]{font-weight:800!important;}
+#grok-chief .mc-ask-box[data-top-working][data-direct-status=completed_hold] .hold-label{color:#bbf7d0;}
+#grok-chief .mc-ask-box .hold-pill{display:inline-block;min-width:26px;text-align:center;margin-left:2px;padding:1px 8px;border-radius:999px;background:#22c55e;color:#052e16;font-weight:900;font-size:11px;line-height:1.3;}
 #grok-chief .meta{margin:9px 0 0;}
 #grok-tv-ops{display:block;min-width:0;}
 #grok-tv-ops .grok-layout-module{min-width:0;}
@@ -1181,15 +1185,30 @@ load();setInterval(load,2000);
         L.appendChild(b);
       }
     }
+    // COB-GROK-77: position 1 is the UNNUMBERED top working position (blue while active, green + live countdown while completed_hold); rows below it are numbered 1,2,3,4 on Page 1 and keep counting on Pages 2-4.
+    var topOcc=!!(asks[1]&&asks[1].top_working),firstActive=0;
+    for(var q=1;q<=20;q++){if(asks[q]&&asks[q].display_status==='active'){firstActive=q;break;}}
     for(var k=1;k<=20;k++){
       var el=document.querySelector('.mc-ask-box[data-slot="'+k+'"]');if(!el)continue;
       var a=asks[k];
+      var isTop=!!(a&&a.top_working&&k===1);
+      var isHold=!!(a&&a.display_status==='completed_hold');
+      var num=a&&a.queue_number?a.queue_number:(topOcc?k-1:k);
+      var label=isTop?'':(num+'. ');
       el.classList.toggle('filled',!!a);
-      el.dataset.directStatus=a?((a.display_status==='active'||a.display_status==='next')&&k!==1?'queued':a.display_status):'';
-      el.textContent=k+'. '+(a?a.ask:'—')+(a&&a.display_status==='completed_hold'?' \u2713 Completed \u00b7 moves to Page 2 in '+holdLeft(a):'');if(a&&a.display_status==='completed_hold'){el.dataset.ejectAt=String(a.eject_at_ms);el.dataset.baseText=k+'. '+a.ask;}else{delete el.dataset.ejectAt;delete el.dataset.baseText;}
-        if(a&&a.owner_tag){var ot=document.createElement('span');ot.className='owner-tag'+(a.delegated?' delegated':'');ot.textContent=a.owner_tag;el.appendChild(ot);}
-      el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+k));
-      el.title=a?('#'+k+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):('#'+k+' · waiting for Tiffany\'s next direct ask');
+      el.dataset.directStatus=a?(a.display_status==='active'?(k===firstActive?'active':'queued'):(a.display_status==='next'&&k!==1?'queued':a.display_status)):'';
+      if(isTop)el.dataset.topWorking='1';else delete el.dataset.topWorking;
+      el.dataset.slotNumber=isTop?'':String(num);
+      el.textContent=label+(a?a.ask:'\u2014');
+      delete el.dataset.ejectAt;delete el.dataset.baseText;
+      if(isHold){
+        el.dataset.ejectAt=String(a.eject_at_ms);
+        var hl=document.createElement('span');hl.className='hold-label';hl.textContent=' \u2713 Completed \u00b7 moves to Page 2 in ';el.appendChild(hl);
+        var hp=document.createElement('span');hp.className='hold-pill';hp.setAttribute('data-eject-at',String(a.eject_at_ms));hp.textContent=holdLeft(a);el.appendChild(hp);
+      }
+      if(a&&a.owner_tag){var ot=document.createElement('span');ot.className='owner-tag'+(a.delegated?' delegated':'');ot.textContent=a.owner_tag;el.appendChild(ot);}
+      el.setAttribute('aria-label',a?((isTop?'Working now - ':'Queue '+num+' - ')+a.status+': '+a.ask):('Empty slot '+k));
+      el.title=a?((isTop?'Top working task':'#'+num)+' \u00b7 '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):('#'+num+' \u00b7 waiting for Tiffany\'s next direct ask');
     }
   }
   function loadAsks(){
@@ -1637,7 +1656,7 @@ window.updateOverallBar=function(steps,agMap){
  var refreshing=false;
  function tick(){
   var now=Date.now()+window.__serverOffsetMs,expired=false;
-  document.querySelectorAll('.mc-ask-box[data-eject-at]').forEach(function(el){var t=Number(el.dataset.ejectAt),ms=Math.max(0,t-now);if(ms<=0)expired=true;el.textContent=(el.dataset.baseText||'')+' \u2713 Completed \u00b7 moves to Page 2 in '+Math.ceil(ms/1000)+'s';});
+  document.querySelectorAll('.hold-pill[data-eject-at]').forEach(function(el){var t=Number(el.dataset.ejectAt),ms=Math.max(0,t-now);if(ms<=0)expired=true;var txt=Math.ceil(ms/1000)+'s';if(el.textContent!==txt)el.textContent=txt;});
   document.querySelectorAll('.hold-cd[data-eject-at]').forEach(function(el){var t=Number(el.dataset.ejectAt),ms=Math.max(0,t-now);if(ms<=0)expired=true;el.textContent='\u2713 Completed \u00b7 moves to Page 2 in '+Math.ceil(ms/1000)+'s';});
   if(expired&&!refreshing){refreshing=true;setTimeout(async function(){try{var r=await fetch('/hub/chief-tasks',{cache:'no-store'});var d=await r.json();if(d&&d.queues){if(d.server_time_ms)window.__serverOffsetMs=d.server_time_ms-Date.now();window.applyChiefTaskSnapshot(d.queues);if(window.applyChiefCompleted)window.applyChiefCompleted(d.completed);}}catch(e){}refreshing=false;},350);}
  }

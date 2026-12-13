@@ -105,7 +105,32 @@ const state={manifest:loadManifest(),orders:loadBundled(),rev:0,source:'bundled'
 // Pure: DB rows (already in Hub V2 priority order) + order file -> active window + backlog.
 function compute(seat,rows,order,known,doneRows){
   const out=compute0(seat,rows,order,known,doneRows);
-  return applyHold(out,Date.now());
+  return layoutTop(seat,applyHold(out,Date.now()));
+}
+// COB-GROK-77 (Tiffany, 13 Dec 2026): Page 1 position 0 is the UNNUMBERED top working position. It holds the 5-second completed_hold while that
+// countdown runs (highest priority), otherwise the most recently claimed active (in-progress) task. Claiming any task snaps it to position 0 and
+// the previous top cascades down to queue number 1, old 1 -> 2, and so on. Everything below the top is newest-first; numbering below an occupied
+// top is 1,2,3,4 on Page 1 and keeps counting on Pages 2-4 (queue_number). 'slot' stays the raw 1-based row position used for paging.
+function layoutTop(seat,out){
+  const act=Array.isArray(out.active)?out.active:[];
+  if(!act.length)return Object.assign(out,{top_occupied:false});
+  const isHold=x=>x.display_status==='completed_hold';
+  const isWork=x=>x.display_status==='active'&&x.in_progress;
+  const holds=act.map((x,i)=>({x,i})).filter(o=>isHold(o.x)).sort((a,b)=>((b.x.eject_at_ms||0)-(a.x.eject_at_ms||0))||a.i-b.i).map(o=>o.x);
+  const works=act.map((x,i)=>({x,i})).filter(o=>isWork(o.x)).sort((a,b)=>(tsOf(b.x.clocked_in_at)-tsOf(a.x.clocked_in_at))||a.i-b.i).map(o=>o.x);
+  let rest=act.filter(x=>!isHold(x)&&!isWork(x));
+  // Order below the top is the board's own order: Chief of Grok / ChatGPT files are newest-first; Chief of Dots keeps its Owner Instruction #74 append order.
+  let marked=false;
+  rest=rest.map(x=>{if(x.display_status==='next'||x.display_status==='queued'){const ds=!marked?'next':'queued';if(ds==='next')marked=true;return x.display_status===ds?x:Object.assign({},x,{display_status:ds});}return x;});
+  const ordered=[...holds,...works,...rest];
+  const topOcc=isHold(ordered[0])||isWork(ordered[0]);
+  const placed=ordered.map((x,i)=>{
+    const o=Object.assign({},x,{slot:i+1});
+    delete o.top_working;delete o.unnumbered;delete o.queue_number;
+    if(i===0&&topOcc){o.top_working=true;o.unnumbered=true;}else o.queue_number=topOcc?i:i+1;
+    return o;
+  });
+  return Object.assign(out,{active:placed,top_occupied:topOcc});
 }
 // Completed hold: entries completed < COMPLETED_HOLD_MS ago stay on Page 1 (green, live countdown) and only then eject to Page 2.
 // Hold clock = the later of the file's completed_at and the moment THIS server first observed the completion (webhook / 60s sync can land after the push), so the 5s green hold is always visible.
@@ -417,4 +442,4 @@ function archiveView(){
 }
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={idleTick,startIdleLoop,stopIdleLoop,idleStatus,recordFailure,setLaneProbe,isBroken,_idle:idle,archiveView,mirrorManifest,loadManifest,COMPLETED_MAX,applyHold,startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};
+module.exports={layoutTop,idleTick,startIdleLoop,stopIdleLoop,idleStatus,recordFailure,setLaneProbe,isBroken,_idle:idle,archiveView,mirrorManifest,loadManifest,COMPLETED_MAX,applyHold,startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

@@ -8,6 +8,7 @@
 // Queue order comes from chief-backlog/<seat>.json in this repo (bundled copy at
 // boot, refreshed from GitHub main on the push webhook and at most every 5 min).
 const fs=require('fs');
+const clock=require('./boardClock');
 const path=require('path');
 const crypto=require('crypto');
 
@@ -31,7 +32,7 @@ function emptyOrder(){return {ids:[],done:new Set(),items:[],completedItems:[],l
 function parseOrderFile(text,seat){
   let doc;try{doc=JSON.parse(text);}catch{return null;}
   if(!doc||typeof doc!=='object'||(doc.chief&&doc.chief!==seat))return null;
-  const rows=[...(Array.isArray(doc.active)?doc.active:[]),...(Array.isArray(doc.backlog)?doc.backlog:[])];
+  const rows=[...(Array.isArray(doc.active)?doc.active:[]),...(Array.isArray(doc.backlog)?doc.backlog:[]),...(Array.isArray(doc.completed)?doc.completed:[]).map(c=>Object.assign({},c,{status:'completed'}))];
   const ids=[];const done=new Set();const seen=new Set();
   for(const r of rows){
     const id=r&&typeof r.task_id==='string'?r.task_id.trim():'';
@@ -46,7 +47,7 @@ function parseOrderFile(text,seat){
     const id=r&&typeof r.task_id==='string'?r.task_id.trim():'';
     if(!id||id.length>120||seen2.has(id))continue;
     seen2.add(id);
-    if(!DONE.has(String(r.status||'').toLowerCase()))items.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',status:String(r.status||'open').toLowerCase()});
+    if(!DONE.has(String(r.status||'').toLowerCase()))items.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',status:String(r.status||'open').toLowerCase(),clocked_in_at:typeof r.clocked_in_at==='string'?r.clocked_in_at:null});
   }
   // Completed archive source (Owner Instruction #76): file entries whose status is completed/complete/done.
   const completedItems=[];const listed=new Set();const seen3=new Set();
@@ -56,11 +57,14 @@ function parseOrderFile(text,seat){
     listed.add(id);
     if(seen3.has(id)||!COMPLETED.has(String(r.status||'').toLowerCase()))continue;
     seen3.add(id);
-    const ca=r.completed_at||r.completedAt||r.ts||null;
+    const ca=r.completed_at||r.clocked_out_at||r.completedAt||r.ts||null;
     completedItems.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',completed_at:typeof ca==='string'||typeof ca==='number'?ca:null});
   }
   return {ids,done,items,completedItems,listed,exclusive:doc.exclusive===true,updatedMs:Number.isFinite(u)?u:0};
 }
+// Clock-out stamp: a completed entry that has no completed_at yet is stamped (AEDT) the first time the service sees it, then kept stable.
+const stamped=new Map();
+function stampFor(seat,id){const k=seat+':'+id;if(!stamped.has(k))stamped.set(k,clock.aedt());return stamped.get(k);}
 function tsOf(v){if(v==null)return 0;const t=v instanceof Date?v.getTime():Date.parse(String(v));return Number.isFinite(t)?t:0;}
 // Pure: completed archive for one seat = completed file entries + completed hub_tasks rows (rows are already lane-filtered).
 // Exclusive seats only archive ids their file lists; other seats also archive their lane's recent completed hub rows.
@@ -80,7 +84,7 @@ function completedFor(seat,order,doneRows){
     if(o.exclusive===true&&!(o.listed&&o.listed.has(r.task_id)))continue;
     add(r.task_id,typeof r.title==='string'?r.title.trim():'',r.completed_at,'hub_tasks');
   }
-  return [...byId.values()].map((e,i)=>({e,i})).sort((a,b)=>{const d=tsOf(b.e.completed_at)-tsOf(a.e.completed_at);return d!==0?d:a.i-b.i;}).slice(0,COMPLETED_MAX).map(({e},i)=>({id:e.task_id,task_id:e.task_id,ask:e.title||e.task_id,title:e.title||'',seat,lane,lane_number:LANE_NUMBERS[seat],status:'completed',display_status:'completed',completed_at:e.completed_at,ts:e.completed_at,source:e.source,position:i+1}));
+  return [...byId.values()].map((e,i)=>({e,i})).sort((a,b)=>{const d=tsOf(b.e.completed_at)-tsOf(a.e.completed_at);return d!==0?d:a.i-b.i;}).slice(0,COMPLETED_MAX).map(({e},i)=>({id:e.task_id,task_id:e.task_id,ask:e.title||e.task_id,title:e.title||'',seat,lane,lane_number:LANE_NUMBERS[seat],status:'completed',display_status:'completed',completed:true,completed_at:e.completed_at,clocked_out_at:e.completed_at,ts:e.completed_at,source:e.source,position:i+1}));
 }
 function loadBundled(dir){
   const out={};
@@ -106,8 +110,8 @@ function compute(seat,rows,order,known,doneRows){
     const keep=(o.items||[]).filter(it=>{const d=dbById.get(it.task_id);return !doneIds.has(it.task_id)&&(!d||OPEN.has(d.status));});
     const laneX=LANES[seat];
     let nextX=false;
-    const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||(seat==='dot'&&it.status==='in_progress');const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true},seat==='dot'&&claimed?{in_progress:true}:{},extra);};
-    const activeX=keep.slice(0,WINDOW).map((it,i)=>{const d=dbById.get(it.task_id);let ds=(d&&d.status==='claimed')||(seat==='dot'&&it.status==='in_progress')?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
+    const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||it.status==='in_progress';const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},claimed?{in_progress:true,clocked_in_at:it.clocked_in_at||(d&&d.claimed_at?clock.aedt(d.claimed_at):null)||stampFor(seat,'in:'+it.task_id)}:{},extra);};
+    const activeX=keep.slice(0,WINDOW).map((it,i)=>{const d=dbById.get(it.task_id);let ds=(d&&d.status==='claimed')||it.status==='in_progress'?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
     const backlogX=keep.slice(WINDOW).map((it,i)=>itemX(it,{position:i+1,display_status:'backlog'}));
     return {seat,lane:laneX,window:WINDOW,activeCount:activeX.length,backlogCount:backlogX.length,active:activeX,backlog:backlogX,completed,completedCount:completed.length,exclusive:true};
   }
@@ -115,7 +119,7 @@ function compute(seat,rows,order,known,doneRows){
   // NPS-212 (3-chief parity): voice-to-task writes a new entry straight into chief-backlog/<seat>.json. For Chief of Dots / Chief of
   // ChatGPT (non-exclusive seats) that entry has no hub_tasks row yet, so it used to be invisible. File entries that are still open and
   // have NO hub_tasks row at all (any status, any lane, so finished/other-lane tasks are never resurrected) now show on the board.
-  const virt=known instanceof Set?(o.items||[]).filter(it=>!known.has(it.task_id)&&!o.done.has(it.task_id)).map(it=>({task_id:it.task_id,title:it.title,status:'open',assigned_to:LANES[seat],created_at:null,file_only:true})):[];
+  const virt=known instanceof Set?(o.items||[]).filter(it=>!known.has(it.task_id)&&!o.done.has(it.task_id)).map(it=>({task_id:it.task_id,title:it.title,status:it.status==='in_progress'?'claimed':'open',clocked_in_at:it.clocked_in_at,assigned_to:LANES[seat],created_at:null,file_only:true})):[];
   const open=[...(rows||[]).filter(r=>r&&OPEN.has(r.status)&&!o.done.has(r.task_id)&&!doneIds.has(r.task_id)),...virt.filter(v=>!doneIds.has(v.task_id))];
   // A task NOT in the ranked order file that was created AFTER the file was last authored is a fresh request:
   // it goes above the ranked list, newest first (so the newest request is #1). Before, every unranked task sorted
@@ -131,7 +135,7 @@ function compute(seat,rows,order,known,doneRows){
   }).map(x=>x.r);
   const lane=LANES[seat];
   let nextMarked=false;
-  const item=(r,extra)=>Object.assign({id:r.task_id,task_id:r.task_id,ask:r.title||r.task_id,title:r.title||'',status:r.status==='claimed'?'active':'queued',lane,lane_number:LANE_NUMBERS[seat],dashboard_push:true},r.file_only?{source:'backlog_file'}:{},extra);
+  const item=(r,extra)=>Object.assign({id:r.task_id,task_id:r.task_id,ask:r.title||r.task_id,title:r.title||'',status:r.status==='claimed'?'active':'queued',lane,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},r.status==='claimed'?{in_progress:true,clocked_in_at:r.clocked_in_at||(r.claimed_at?clock.aedt(r.claimed_at):null)||stampFor(seat,'in:'+r.task_id)}:{},r.file_only?{source:'backlog_file'}:{},extra);
   const active=sorted.slice(0,WINDOW).map((r,i)=>{
     let ds=r.status==='claimed'?'active':'queued';
     if(ds==='queued'&&!nextMarked){ds='next';nextMarked=true;}
@@ -282,6 +286,15 @@ async function handleWebhook({req,env,fetch,now}){
   return {status:200,body:{ok:true,refreshed:true,rev:r.rev}};
 }
 function status(){return {source:state.source,commit:state.commit,rev:state.rev,order_counts:Object.fromEntries(SEATS.map(s=>[s,state.orders[s].ids.length]))};}
+// Self-running background sync: re-reads the three board files from GitHub main on a timer (in addition to the push webhook), so clock-in/out edits land even if a webhook is missed.
+let bgTimer=null;
+function startBackgroundSync(ms){
+  if(bgTimer)return bgTimer;
+  const every=Math.max(30000,Number(ms)||60000);
+  bgTimer=setInterval(()=>{if(!state.inflight){state.inflight=refresh().catch(()=>{}).finally(()=>{state.inflight=null;});}},every);
+  if(bgTimer.unref)bgTimer.unref();
+  return bgTimer;
+}
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};
+module.exports={startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

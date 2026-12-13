@@ -1,0 +1,27 @@
+name: chief-board-clock
+# Event-driven clock-out: any push to main that touches a chief board file auto-archives completed tasks
+# (moves them out of active slots 1-20 into "completed", stamps AEDT times, renumbers slots 1..N) and commits the result.
+# The GitHub push webhook to /hub/chief-tasks/webhook then refreshes the live Hub V2 boards (Page 2 green Completed Request archive).
+on:
+  push:
+    branches: [main]
+    paths: ['chief-backlog/*.json']
+permissions:
+  contents: write
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: node scripts/normalize-chief-boards.js
+      - name: Commit normalized boards
+        run: |
+          if git diff --quiet -- chief-backlog; then echo "boards already normalized"; exit 0; fi
+          git config user.name "chief-board-clock"
+          git config user.email "chief-board-clock@users.noreply.github.com"
+          git add chief-backlog
+          git commit -m "Chief boards: auto clock-out / archive / slot shift [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

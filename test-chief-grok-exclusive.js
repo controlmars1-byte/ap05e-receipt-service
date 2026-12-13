@@ -36,9 +36,11 @@ qd=r.compute('dot',[],r.parseOrderFile(ipDoc('in_progress'),'dot'));
 assert.equal(qd.active[0].display_status,'active');assert.equal(qd.active[0].in_progress,true);assert.equal(qd.active[0].slot,1);
 const gDoc=JSON.stringify({chief:'grok',exclusive:true,active:[{task_id:'G1',title:'t',status:'in_progress'}]});
 const qg=r.compute('grok',[],r.parseOrderFile(gDoc,'grok'));
-assert.equal(qg.active[0].display_status,'next');assert.equal(qg.active[0].in_progress,undefined);
+// Clock-in cycle (13 Dec 2026): the green in_progress light now applies to all three chiefs.
+assert.equal(qg.active[0].display_status,'active');assert.equal(qg.active[0].in_progress,true);assert.equal(qg.active[0].completed,false);
 const css=require('fs').readFileSync(require('path').join(__dirname,'dashboard.html'),'utf8');
 assert.match(css,/#grok-chief\[data-chief-seat=dot\] \.mc-ask-box\[data-direct-status=active\]\{[^}]*#22c55e/);
+assert.match(css,/#grok-chief\[data-chief-seat=grok\] \.mc-ask-box\[data-direct-status=active\][^{]*\{[^}]*#22c55e/);
 // Chief of ChatGPT (astra) stays non-exclusive: unlisted open rows still follow.
 assert.equal(bundled.astra.exclusive,false);
 const astraRows=Array.from({length:3},(_,i)=>({task_id:'UNLISTED-'+i,title:'u',status:'open',assigned_to:'ASTRA'}));

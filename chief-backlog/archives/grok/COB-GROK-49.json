@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-49",
+  "title": "Size Chief of Grok, Chief of Dots, and Chief of ChatGPT boxes to fit exactly 5 task rows with 4 page tabs (1-4, 5 tasks per page for 20 active tasks, tasks 21-100 archived) and verify live on Render",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T22:32:30+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-49.json",
+  "folder_path": "/workspace/archives/grok/"
+}

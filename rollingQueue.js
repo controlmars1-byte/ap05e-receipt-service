@@ -308,7 +308,7 @@ async function refresh(opts){
     let mr=await f(rawUrl('archive-manifest',o.ref).replace('/archive-manifest.json','/archive-manifest.json'),{headers:{'User-Agent':'ap05e-receipt-service'},redirect:'manual'}).catch(()=>null);
     if(mr&&mr.ok){const mj=JSON.parse(await mr.text());if(mj&&Array.isArray(mj.entries)){state.manifest=mj;mirrorManifest(mj);}}
   }catch{}
-  if(state.refreshedAt>0&&state.source==='github'){for(const sd of SEATS){const prev=new Set(((state.orders[sd]&&state.orders[sd].completedItems)||[]).map(x=>x.task_id));for(const c of ((next[sd]&&next[sd].completedItems)||[]))if(!prev.has(c.task_id))observed[c.task_id]=Date.now();}}
+  if(state.refreshedAt>0&&state.source==='github'){for(const sd of SEATS){const prev=new Set(((state.orders[sd]&&state.orders[sd].completedItems)||[]).map(x=>x.task_id));for(const c of ((next[sd]&&next[sd].completedItems)||[]))if(!prev.has(c.task_id)&&!observed[c.task_id])observed[c.task_id]=Date.now();}}
   state.orders=next;state.rev++;state.source='github';state.commit=o.ref&&/^[0-9a-f]{40}$/.test(o.ref)?o.ref:null;state.refreshedAt=Date.now();
   return {ok:true,rev:state.rev};
 }

@@ -37,14 +37,22 @@ function post(path, bearer, body) {
   });
 }
 
-async function waitFor(fn, ms) {
+function capture(pending) {
+  const box = { error: null };
+  pending.catch(err => { box.error = err; });
+  return box;
+}
+
+async function waitFor(fn, ms, runBox) {
   const start = Date.now();
   let last;
   while (Date.now() - start < ms) {
+    if (runBox && runBox.error) throw runBox.error;
     last = await fn();
     if (last) return last;
     await new Promise(r => setTimeout(r, 100));
   }
+  if (runBox && runBox.error) throw runBox.error;
   throw new Error('timed out waiting: ' + JSON.stringify(last));
 }
 
@@ -186,11 +194,11 @@ test('heartbeat without Codex turn.started stays Starting and clears when the ch
     origin, agent: 'DOT_TWO', id, token: token.DOT_TWO, interval: 200,
     ...child("console.log('turn.started'); setTimeout(()=>process.exit(124), 12000);")
   });
-  pending.catch(() => {});
+  const runBox = capture(pending);
   const live = await waitFor(async () => {
     const state = await dot2();
     return state.work_checkin_verified && state.work_started === false ? state : null;
-  }, 5000);
+  }, 5000, runBox);
   assert.equal(live.work_started, false);
   assert.equal(live.last_task_id, id);
   let panel = await roster();
@@ -229,11 +237,11 @@ test("another worker's heartbeat cannot light Dot 2", { skip: !process.env.TEST_
     origin, agent: 'DOT_TWO', id, token: token.DOT_TWO, interval: 200, signal: ctl.signal,
     ...child('setInterval(()=>{}, 1000);')
   });
-  pending.catch(() => {});
+  const runBox = capture(pending);
   await waitFor(async () => {
     const state = await dot2();
     return state.work_checkin_verified && state.last_task_id === id && state.work_started === false ? state : null;
-  }, 5000);
+  }, 5000, runBox);
   const beat = await post('/hub/heartbeat', token.DOT_THREE, { task_id: id });
   assert.ok(beat.status === 200 || beat.status === 202, 'dot 3 heartbeat ' + beat.status);
   const wrong = await post('/hub/dot-worker-started', token.DOT_THREE, { agent: 'DOT_THREE', task_id: id, thread_id: THREAD, event_type: 'turn.started' });
@@ -268,11 +276,11 @@ test('matched Codex turn.started turns only Dot 2 green; stop and expiry clear i
     origin, agent: 'DOT_TWO', id, token: token.DOT_TWO, interval: 200, signal: ctl.signal,
     ...child(source)
   });
-  pending.catch(() => {});
+  const runBox = capture(pending);
   const live = await waitFor(async () => {
     const state = await dot2();
     return state.work_started && state.start_thread_id === THREAD ? state : null;
-  }, 5000);
+  }, 5000, runBox);
   assert.equal(live.last_task_id, id);
   assert.equal((await taskRow(id)).status, 'claimed');
   let panel = await roster();
@@ -304,11 +312,11 @@ test('matched Codex turn.started turns only Dot 2 green; stop and expiry clear i
     origin, agent: 'DOT_TWO', id: expiredId, token: token.DOT_TWO, interval: 15000, signal: ctl2.signal,
     ...child(again)
   });
-  pending2.catch(() => {});
+  const runBox2 = capture(pending2);
   await waitFor(async () => {
     const state = await dot2();
     return state.work_started && state.start_thread_id === THREAD_B && state.last_task_id === expiredId ? state : null;
-  }, 5000);
+  }, 5000, runBox2);
   await hub._pool().query("UPDATE hub_tasks SET lease_expires_at = now() - interval '1 second' WHERE task_id=$1", [expiredId]);
   await hub.sweepNow();
   const released = await taskRow(expiredId);
@@ -323,7 +331,7 @@ test('matched Codex turn.started turns only Dot 2 green; stop and expiry clear i
   assert.equal(row(panel, 'DOT_TWO').working, 'false');
   assert.notEqual(row(panel, 'DOT_TWO').state, 'Working');
   ctl2.abort();
-  await pending2.catch(() => {});
+  await pending2;
   assert.equal((await taskRow(expiredId)).status, 'open');
   assert.equal(await claimCount(expiredId), 1);
 });

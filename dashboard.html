@@ -265,6 +265,11 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #page-tabs [data-chief-seat][aria-pressed=true]{outline:1px solid #94a3b8;}
 #page-tabs [data-chief-seat][data-cos-active=true]{background:#14532d!important;color:#dcfce7!important;border-color:#4ade80!important;outline:1px solid #4ade80;box-shadow:0 0 12px rgba(74,222,128,.55)!important;}
 #page-tabs #dot-tab-cg{display:none!important;}
+/* Chief headers show ONLY the chief name: no lane label, subtitle, status text or percentage on any of the three Chief boxes. */
+#grok-chief-handoff,#mc-tab-activity,#cg-tab-activity,#dot-tab-mc,#dot-tab-cg{display:none!important;}
+.card[data-chief-panel] .active-task,.card[data-chief-panel] .prog-wrap,.card[data-chief-panel] .spark-wrap,.card[data-chief-panel] .pill,.card[data-chief-panel] .meta,.card[data-chief-panel] .pending-tasks{display:none!important;}
+/* Page 1: single full-width column, Slots 1-10 only (no 11-20 column) on all three Chief boards. */
+#grok-chief #mc-ask-boxes,#astra-direct-tasks #astra-ask-grid{grid-template-columns:minmax(0,1fr)!important;}
 #page-tabs #cg-tab-activity{color:#94a3b8!important;}
 #grok-selected-chief{padding:7px 9px;border:1px solid #22e5c4;border-radius:8px;color:var(--tx);font-size:15px;font-weight:800;box-shadow:0 0 12px rgba(34,229,196,.24);}
 #grok-chief[data-chief-seat=grok] #grok-selected-chief,#grok-chief:not([data-chief-seat=grok]) #tab-master-chief{display:none!important;}

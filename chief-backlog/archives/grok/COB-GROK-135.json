@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-135",
+  "title": "Send Grok and Dot voices to the laptop built-in speakers instead of the missing screen-casting output, then confirm both voices play and the connection is back",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:42:06+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-135.json",
+  "folder_path": "/workspace/archives/grok/"
+}

@@ -22,16 +22,22 @@ q=r.compute('grok',legacy,many);assert.equal(q.active.length,20);assert.equal(q.
 // A listed task completed in hub_tasks leaves the list; the rest keep order.
 q=r.compute('grok',[{task_id:'COB-GROK-02',status:'completed'}],bundled.grok);
 assert.deepEqual(q.active.map(x=>x.task_id),want.filter(x=>x!=='COB-GROK-02'));
-// Non-exclusive seats (Chief of Dot) are unchanged: unlisted open rows still follow.
-assert.equal(bundled.dot.exclusive,false);
+// Chief of Dot is exclusive too (Owner Instruction #74): only the one plain-text file entry shows; unlisted open DOT_CHIEF rows are hidden.
+assert.equal(bundled.dot.exclusive,true);
+assert.deepEqual(bundled.dot.ids,['COB-DOT-02']);
+assert.equal(bundled.dot.items[0].title,'Bring Dot 1, Dot 2, and Dot 3 online. Assign jobs to complete the NBA LOL game.');
 const dotRows=Array.from({length:3},(_,i)=>({task_id:'UNLISTED-'+i,title:'u',status:'open',assigned_to:'DOT_CHIEF'}));
-assert.equal(r.compute('dot',dotRows,bundled.dot).active.length,3);
+q=r.compute('dot',dotRows,bundled.dot);assert.equal(q.active.length,1);assert.equal(q.backlogCount,0);assert.equal(q.active[0].slot,1);
+// Chief of ChatGPT (astra) stays non-exclusive: unlisted open rows still follow.
+assert.equal(bundled.astra.exclusive,false);
+const astraRows=Array.from({length:3},(_,i)=>({task_id:'UNLISTED-'+i,title:'u',status:'open',assigned_to:'ASTRA'}));
+assert.equal(r.compute('astra',astraRows,bundled.astra).active.length,3);
 // A non-exclusive GitHub main copy cannot replace the exclusive bundled Grok list.
 (async()=>{
  const files={dot:JSON.stringify({chief:'dot',active:[],backlog:[]}),grok:JSON.stringify({chief:'grok',active:legacy.map(x=>({task_id:x.task_id})),backlog:[]}),astra:JSON.stringify({chief:'astra',active:[],backlog:[]})};
  const f=async u=>{const seat=/chief-backlog\/(\w+)\.json/.exec(String(u))[1];return {status:200,ok:true,text:async()=>files[seat]};};
  const res=await r.refresh({fetch:f});assert.equal(res.ok,true);
  assert.equal(r._state.orders.grok.exclusive,true);assert.deepEqual(r._state.orders.grok.ids,want);
- assert.deepEqual(r._state.orders.dot.ids,[]);
+ assert.equal(r._state.orders.dot.exclusive,true);assert.deepEqual(r._state.orders.dot.ids,['COB-DOT-02']);
  console.log('Chief of Grok exclusive list tests passed');
 })().catch(e=>{console.error(e);process.exit(1);});

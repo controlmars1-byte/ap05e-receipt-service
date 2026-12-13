@@ -2,7 +2,7 @@
 // NPS-209: a fresh request (created after the ranked order file) must outrank ranked tasks such as the Outlier request.
 const assert = require('node:assert/strict');
 const r = require('./rollingQueue');
-const order = r.loadBundled().dot;                    // real chief-backlog/dot.json: BL-20 Outlier is ranked #1
+const order = r.parseOrderFile(JSON.stringify(require('./test-fixtures/dot-legacy-non-exclusive.json')), 'dot'); // legacy non-exclusive dot list fixture: BL-20 Outlier is ranked #1 (live dot.json is now exclusive, Owner Instruction #74)
 assert.equal(order.ids[0], 'BL-20');
 const row = (id, title, at) => ({ task_id: id, title, status: 'open', assigned_to: 'DOT_CHIEF', created_at: at });
 const ranked = order.ids.slice(0, 22).map((id, i) => row(id, 'ranked ' + id, '2026-12-13T01:00:00+11:00'));

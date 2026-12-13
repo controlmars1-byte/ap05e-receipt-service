@@ -1445,8 +1445,21 @@ window.updateOverallBar=function(steps,agMap){
     event.preventDefault();
     history.back();
   });
-  let savedSeat='dot';try{const v=localStorage.getItem(SEAT_KEY);if(v&&names[v])savedSeat=v;}catch{}
-  choose(savedSeat);
+  // Selected chief label + panel seat follow /hub/chief-of-staff (same source as the Watchdog tooltip), not the last locally viewed seat.
+  function activeChiefSeat(){const c=window.__chiefOfStaff;return c&&names[c.seat]?c.seat:null;}
+  function syncActiveChief(){
+    const s=activeChiefSeat();
+    if(s&&(panel.dataset.chiefSeat!==s||selected.textContent!==names[s]))choose(s);
+  }
+  document.addEventListener('cos-changed',syncActiveChief);
+  let savedSeat=null;try{const v=localStorage.getItem(SEAT_KEY);if(v&&names[v])savedSeat=v;}catch{}
+  const bootSeat=activeChiefSeat()||(names[panel.dataset.chiefSeat]?panel.dataset.chiefSeat:null);
+  choose(bootSeat||savedSeat||'dot');
+  if(!activeChiefSeat()){
+    fetch('/hub/chief-of-staff',{cache:'no-store'}).then(r=>r.json()).then(st=>{
+      if(st&&names[st.seat]){if(!window.__chiefOfStaff)window.__chiefOfStaff=st;syncActiveChief();}
+    }).catch(()=>{});
+  }
   window.showAstraTasks=function(){showPage(2);document.getElementById('astra-direct-tasks').scrollIntoView({block:'start'});};
   if(location.hash==='#astra')window.showAstraTasks();
   // Private task colors come only from explicit saved request statuses, never lane text matching.

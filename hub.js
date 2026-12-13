@@ -1004,6 +1004,17 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       if (req.method === 'GET' && (p === '/hub/dashboard' || p === '/hub/ui' || p === '/hub/overnight')) {
         // Static Overnight Control Panel. Contains NO secrets: the bearer token is typed by the operator and kept in sessionStorage only.
         let html = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
+        // Seed the Chief of Staff panel with the active chief so the very first render matches /hub/chief-of-staff (COB-GROK-87).
+        try {
+          const cos = require('./chiefOfStaff').get();
+          const seatNames = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT' };
+          if (cos && seatNames[cos.seat]) {
+            html = html.replace('aria-labelledby="grok-chief-heading" data-chief-seat="dot">', 'aria-labelledby="grok-chief-heading" data-chief-seat="' + cos.seat + '">');
+            html = html.replace('<div id="grok-selected-chief" aria-live="polite">Chief of Dots</div>', '<div id="grok-selected-chief" aria-live="polite">' + seatNames[cos.seat] + '</div>');
+            const boot = JSON.stringify({ ok: true, active_chief: cos.active_chief, seat: cos.seat, board: cos.board, lane: cos.lane }).replace(/</g, '\u003c');
+            html = html.replace('</head>', '<script>window.__chiefOfStaff=' + boot + ';</script></head>');
+          }
+        } catch {}
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
           'Content-Security-Policy': dashboardPolicy(html) });
         return res.end(html), true;

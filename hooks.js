@@ -30,7 +30,7 @@ const HOUR_MS = 3600000;
 const HOURLY_SOFT_CAP = 120;      // routine/medium events stop here
 const HOURLY_HARD_CAP = 170;      // only critical events may use the last slice (account limit is 200, shared with other automations)
 const LOW_HOURLY_CAP = 30;        // heartbeat/drive classes together
-const CRITICAL = new Set(['deploy.failed', 'token.expiry_warning', 'auth.signin', 'block_queue.pushed', 'block_queue.routed', 'heartbeat.overdue', 'agent.clocked_on', 'agent.clocked_off', 'clock.changed', 'lane.task_changed', 'task.parked', 'chief.claim_rejected', 'lane.cross_lane_rejected', 'lane.task_reassigned', 'agent.idle']);
+const CRITICAL = new Set(['deploy.failed', 'token.expiry_warning', 'auth.signin', 'block_queue.pushed', 'block_queue.routed', 'heartbeat.overdue', 'agent.clocked_on', 'agent.clocked_off', 'clock.changed', 'lane.task_changed', 'task.parked', 'chief.claim_rejected', 'lane.cross_lane_rejected', 'lane.task_reassigned', 'agent.idle', 'autopilot.stalled']);
 const attempts = []; // [ms, isLow]
 function hourStats(now) {
   while (attempts.length && now - attempts[0][0] > HOUR_MS) attempts.shift();

@@ -337,6 +337,15 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-chief #mc-ask-preview{display:none!important;}
 /* FULL-WIDTH TITLES (all three Chief boards). Root cause: (1) the Chief board lived in ONE of the two columns of #grok-tv-left (repeat(2,1fr)) so it only got half the box width, and
    (2) every slot used -webkit-line-clamp:2 + overflow:hidden (and a fixed 24px height from .mc-ask-box) which clipped long titles. Fix: board spans both columns, slots are auto-height, unclamped, wrap fully. */
+/* Chief of Staff control row (Tiffany, 13 Dec 2026): Start Agents, heart and Watchdog sit together, small and centred, where the big Chief of Grok button used to be. Watchdog: glowing green = ON, glowing red = OFF (no gray). */
+#chief-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 4px;}
+#chief-controls .fs-btn{margin:0;}
+#grok-chief #grok-heart-result{display:block;text-align:center;font-size:11px;min-height:0;}
+#grok-chief #grok-heart-result:empty{display:none;}
+.wd-btn{width:auto;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.02em;cursor:pointer;white-space:nowrap;border:1px solid;transition:box-shadow .2s ease,background .2s ease;}
+.wd-btn[data-wd=on]{background:#052e16;color:#bbf7d0;border-color:#22c55e;box-shadow:0 0 8px #22c55e,0 0 18px rgba(34,197,94,.6);}
+.wd-btn[data-wd=off]{background:#450a0a;color:#fecaca;border-color:#ef4444;box-shadow:0 0 8px #ef4444,0 0 18px rgba(239,68,68,.6);}
+.wd-btn:focus-visible{outline:2px solid #fff;outline-offset:2px;}
 /* Approved layout (Tiffany, 13 Dec 2026): Chief of Staff fills all remaining space up to the Agent Lanes edge; Block Queue sits directly above Problems & Solutions at the SAME width with the minimum compact height that fits its content (scrolls only if many items arrive). No gaps. */
 @media(min-width:761px){
 #grok-tv-left{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);align-items:start;}
@@ -461,7 +470,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
 <button id="all" class="all" title="Lift the Hub pause; does not start worker processes">Unpause All</button>
-  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Check Status" aria-pressed="false" title="Check Status: refresh only"><span aria-hidden="true">♥</span></button><span id="grok-heart-result" role="status" class="grok-heart-result"></span><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button></div>
+  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button></div>
   </div>
 <div id="page-1-wrap">
 <div class="bar" style="display:none">
@@ -475,7 +484,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
   </div>
 <div id="msg"></div>
 
-<div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="grok-selected-chief" aria-live="polite">Chief of Dots</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Chief of Grok</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
+<div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="grok-selected-chief" aria-live="polite">Chief of Dots</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><div id="chief-controls" role="group" aria-label="Chief controls"><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Check Status" aria-pressed="false" title="Check Status: refresh only"><span aria-hidden="true">♥</span></button><button type="button" id="watchdog-toggle" class="wd-btn" data-wd="on" aria-pressed="true" title="Watchdog is on. Click to turn it off.">Watchdog ON</button></div><span id="grok-heart-result" role="status" class="grok-heart-result"></span>
     <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><div id="chief-current-work" hidden aria-live="polite"><div id="chief-current-line" hidden></div><div id="chief-next-line" hidden></div></div><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span><details id="chief-overflow" hidden><summary id="chief-overflow-sum">Older tasks</summary><ol id="chief-overflow-list"></ol><button id="chief-overflow-more" type="button" hidden>Load more</button></details></section>
   <div id="chief-page-tabs" role="tablist" aria-label="Chief task pages"><button type="button" role="tab" data-chief-page="1" aria-selected="true">1</button><button type="button" role="tab" data-chief-page="2" aria-selected="false">2</button><button type="button" role="tab" data-chief-page="3" aria-selected="false">3</button><button type="button" role="tab" data-chief-page="4" aria-selected="false">4</button></div>
   </aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
@@ -1297,9 +1306,9 @@ window.updateOverallBar=function(steps,agMap){
   new MutationObserver(()=>{if(grokTab.title!==shortGrokTitle)grokTab.title=shortGrokTitle;}).observe(grokTab,{attributes:true,attributeFilter:['title']});
   const chief=document.getElementById('tab-master-chief');
   function labelChief() {
-    if(chief.title.startsWith('Master Chief')) chief.title=chief.title.replace('Master Chief','Chief of Grok');
+    if(chief&&chief.title.startsWith('Master Chief')) chief.title=chief.title.replace('Master Chief','Chief of Grok');
   }
-  new MutationObserver(labelChief).observe(chief,{attributes:true,attributeFilter:['title']});
+  if(chief)new MutationObserver(labelChief).observe(chief,{attributes:true,attributeFilter:['title']});
   labelChief();
   const panel=document.getElementById('grok-chief');
   const selected=document.getElementById('grok-selected-chief');
@@ -1544,7 +1553,7 @@ window.updateOverallBar=function(steps,agMap){
  var seatsOf=function(){return [].slice.call(document.querySelectorAll('#page-tabs [data-chief-seat]'));};
  function apply(st){
   if(!st||!st.seat)return;
-  window.__chiefOfStaff=st;
+  window.__chiefOfStaff=st;try{document.dispatchEvent(new CustomEvent('cos-changed'));}catch(e){}
   seatsOf().forEach(function(b){var on=b.dataset.chiefSeat===st.seat;b.setAttribute('data-cos-active',on?'true':'false');b.title=(on?'Active Chief of Staff: ':'Click to make active Chief of Staff: ')+(b.textContent||'').trim().split('\n')[0];});
  }
  function load(){fetch('/hub/chief-of-staff',{cache:'no-store'}).then(function(r){return r.json();}).then(apply).catch(function(){});}
@@ -1554,6 +1563,24 @@ window.updateOverallBar=function(steps,agMap){
   var seat=b.dataset.chiefSeat;apply({seat:seat}); // optimistic: clicked tab green, the other two gray
   fetch('/hub/chief-of-staff',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({seat:seat})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok)apply(j);else load();}).catch(load);
  },true);
+ load();setInterval(load,5000);
+})();
+</script><script id="watchdog-toggle-script">
+(function(){
+ var btn=document.getElementById("watchdog-toggle");if(!btn)return;
+ var NAMES={grok:"Chief of Grok",dot:"Chief of Dots",astra:"Chief of ChatGPT"};
+ var boards={};
+ function seat(){var c=window.__chiefOfStaff;var s=c&&c.seat;if(!s){var p=document.getElementById("grok-chief");s=p&&p.dataset.chiefSeat;}return NAMES[s]?s:"grok";}
+ function paint(on){btn.dataset.wd=on?"on":"off";btn.textContent=on?"Watchdog ON":"Watchdog OFF";btn.setAttribute("aria-pressed",String(on));btn.title=NAMES[seat()]+": watchdog is "+(on?"on and the chief keeps working. Click to turn it off.":"off and the chief is waiting for instructions. Click to turn it on.");}
+ function render(){var b=boards[seat()];paint(b?b.enabled!==false:true);}
+ function load(){fetch("/hub/autopilot",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){if(j&&j.boards){boards=j.boards;render();}}).catch(function(){});}
+ btn.addEventListener("click",function(){
+  var s=seat();var next=!(boards[s]?boards[s].enabled!==false:true);
+  boards[s]=Object.assign({},boards[s],{enabled:next});paint(next); // shows the new colour straight away
+  fetch("/hub/autopilot",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({board:s,enabled:next})}).then(function(r){return r.json();}).then(function(j){if(j&&j.ok){boards[s]=j;render();}else load();}).catch(load);
+ });
+ document.addEventListener("cos-changed",render);
+ document.addEventListener("click",function(ev){if(ev.target&&ev.target.closest&&ev.target.closest("#page-tabs [data-chief-seat]"))setTimeout(render,0);},true);
  load();setInterval(load,5000);
 })();
 </script><script id="chief-page-tabs-script">

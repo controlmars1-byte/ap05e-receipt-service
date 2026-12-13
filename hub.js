@@ -961,6 +961,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
     if (!p.startsWith('/hub')) return false;
     try {
       if (await require('./chiefOfStaff').route({req,res,p,send,readJson})) return true;
+      if (await require('./autopilot').route({req,res,p,send,readJson})) return true;
       if (await chiefTasks.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
       if (await chiefIntake.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
       // Legacy direct-ask tables remain intact as an archive. Never serve their

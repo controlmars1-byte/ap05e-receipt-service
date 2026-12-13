@@ -9,6 +9,7 @@
 // boot, refreshed from GitHub main on the push webhook and at most every 5 min).
 const fs=require('fs');
 const clock=require('./boardClock');
+const autopilot=require('./autopilot');
 const path=require('path');
 const crypto=require('crypto');
 
@@ -331,7 +332,7 @@ function personName(v,seat){const k=String(v||'').trim();if(!k)return CHIEF_LABE
 function ownerFields(seat,it){const asg=personName(it.assignee,seat);const del=String(it.delegated_by||'').trim()?personName(it.delegated_by,seat):'';const delegated=!!del&&del!==asg;
   return {assignee:asg,delegated_by:delegated?del:null,delegated,owner_tag:delegated?'From: '+del+' \u2192 To: '+asg:'Self'+(String(it.assignee||'').trim()&&asg!==CHIEF_LABELS[seat]?' ('+asg+')':'')};}
 // ---- Universal idle loop + circuit breaker (13 Dec 2026) ----
-const idle={seats:{},alerts:[],alerted:new Set(),failures:{},probe:null,timer:null,startedAt:null,startedAedt:null};
+const idle={doneSeen:{},seats:{},alerts:[],alerted:new Set(),failures:{},probe:null,timer:null,startedAt:null,startedAedt:null};
 function setLaneProbe(fn){idle.probe=typeof fn==='function'?fn:null;}
 function failCount(seat,it){const m=(idle.failures[seat]||{})[it.task_id];return Math.max(Number(it.failures)||0,m?m.count:0);}
 function isBroken(seat,it){return !!it&&(it.circuit_broken===true||failCount(seat,it)>=2);}
@@ -362,14 +363,23 @@ async function idleTick(now){
     st.skipped_circuit_broken=broken.map(it=>it.task_id);
     for(const it of broken)alert('task.circuit_broken',seat,it.task_id,{failures:failCount(seat,it),message:'Task failed twice and was skipped by the idle loop - flagged to Tiffany'});
     if(st.claim&&!items.some(it=>it.task_id===st.claim.task_id&&!isBroken(seat,it)))st.claim=null; // completed / removed / circuit-broken
+    // Autopilot progress tracking: a newly completed task resets the watchdog.
+    {const doneNow=new Set((o.completedItems||[]).map(x=>x.task_id));const prevDone=idle.doneSeen[seat];if(prevDone){for(const id of doneNow)if(!prevDone.has(id)){autopilot.noteProgress(seat,now||Date.now());break;}}idle.doneSeen[seat]=doneNow;}
     let busy=false;try{busy=idle.probe?!!(await idle.probe(seat)):false;}catch{busy=false;}
-    const d=clock.idleDecision({seat,items:items.filter(it=>!isBroken(seat,it)),laneBusy:busy,existingClaim:st.claim});
+    const d=autopilot.isEnabled(seat)?clock.idleDecision({seat,items:items.filter(it=>!isBroken(seat,it)),laneBusy:busy,existingClaim:st.claim}):{action:'none',reason:'watchdog_off_chief_parked'};
     st.last_decision=d.reason;
     if(d.action==='claim'){st.claim={task_id:d.task_id,claimed_by:d.claimed_by,claimed_at:new Date(now||Date.now()).toISOString(),claimed_at_aedt:clock.aedt(now||Date.now()),rule:'chief-only exclusive claim'};st.claims_total++;state.rev++;}
     out[seat]={decision:d.reason,task_id:d.task_id||null};
   }
   return out;
 }
+// Watchdog hooks: how many open (not finished, not circuit-broken) tasks a board has, and a forced restart that claims the next pending task.
+autopilot.configure({
+  pendingCount:(seat)=>((state.orders[seat]||emptyOrder()).items||[]).filter(it=>!isBroken(seat,it)).length,
+  forceClaim:(seat)=>{const st=idleSeat(seat);const items=((state.orders[seat]||emptyOrder()).items||[]).filter(it=>!isBroken(seat,it));if(!items.length)return null;
+    const next=items.find(it=>!clock.IN_PROGRESS.has(String(it.status||'').toLowerCase())&&!(st.claim&&st.claim.task_id===it.task_id))||items[0];
+    const nowMs=Date.now();st.claim={task_id:next.task_id,claimed_by:clock.CHIEF_OWNER[seat],claimed_at:new Date(nowMs).toISOString(),claimed_at_aedt:clock.aedt(nowMs),rule:'watchdog restart'};st.claims_total++;st.last_decision='watchdog_restart_claim';state.rev++;return next.task_id;}
+});
 function startIdleLoop(ms){
   if(idle.timer)return idle.timer;
   const every=Number(ms)>=50?Number(ms):clock.idlePollMs();

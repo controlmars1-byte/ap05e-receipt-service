@@ -121,6 +121,14 @@ async function openStream(chief, tok) {
     assert.equal((await wr('grok', 'req-ovf-0046', 'Overflow request 46')).s, 201);
     const s4 = await snap('grok'); assert.equal(s4.slots[0].title, 'Overflow request 46'); assert.equal(s4.current.request_key, 'req-ovf-0003'); assert.equal(s4.next.request_key, 'req-ovf-0002');
     ok('display rule: new #1 (request 46) arrives; current and next are unchanged');
+    // overflow area: everything older than the 20 newest, minus current/next, is pageable and complete
+    assert.equal(s4.overflow_count, 24);
+    const seenO = []; let bf = s4.slots[19].seq;
+    for (;;) { const h = await call('GET', '/hub/chief-intake/history?chief=grok&limit=7&before=' + bf, O); seenO.push(...h.j.items.filter(i => i.request_key !== s4.current.request_key && i.request_key !== s4.next.request_key)); if (!h.j.next_before) break; bf = h.j.next_before; }
+    assert.equal(seenO.length, 24); assert.equal(new Set(seenO.map(i => i.seq)).size, 24);
+    assert.ok(seenO.every(i => !s4.slots.some(x => x.request_key === i.request_key)));
+    assert.equal(s4.slots.length + 1 + 1 + seenO.length, s4.total); // board + current + next + overflow = every row, nothing lost
+    ok('overflow area: 46 rows = 20 board + current + next + 24 overflow (paged 7 at a time, no duplicates, none missing, none on the board)');
   } finally {
     srv.kill(); await pool.end().catch(() => {});
   }

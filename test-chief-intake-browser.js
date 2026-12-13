@@ -62,6 +62,28 @@ module.exports = async function ({ B, W, O, DB, ok, call, wr, snap }) {
     await page.screenshot({ path: process.env.SHOT || '/workspace/nps209-intake/after-grok.png', clip: { x: 0, y: 0, width: 1600, height: 900 } });
     const keys = ['req-ovf-0003', 'req-ovf-0002']; await until(async () => { const x = await snap('grok'); return x.current.rendered && x.next.rendered; });
     ok('browser layout: 20 boxes, slots 1-10 share the left x (stacked top-to-bottom), 11-20 share a right x at the same top; #1 = newest (46); current-work section shows current (#3) and next (#2), both older than the 20 newest and absent from the board; both read back as rendered');
+    // 4b. overflow area (owner): collapsed list of everything older than the 20 newest, paged, excluding current/next
+    const sumTxt = await page.evaluate(() => document.getElementById('chief-overflow-sum').textContent);
+    assert.equal(sumTxt, 'Older tasks (24)');
+    await page.click('#chief-overflow-sum');
+    await until(async () => (await page.evaluate(() => document.querySelectorAll('#chief-overflow-list li').length)) === 20);
+    await page.click('#chief-overflow-more');
+    await until(async () => (await page.evaluate(() => document.querySelectorAll('#chief-overflow-list li').length)) === 24);
+    const ovl = await page.evaluate(() => [...document.querySelectorAll('#chief-overflow-list li')].map(l => l.textContent));
+    assert.ok(!ovl.some(x => /Overflow request (3|2)$/.test(x.replace(/ \[.*\]$/, '')))); assert.ok(ovl.some(x => /Overflow request 1 \[done\]/.test(x)));
+    assert.ok(!ovl.some(x => /Overflow request (4[0-6]|2[7-9]|3\d)$/.test(x)), 'board items must not repeat in overflow');
+    assert.equal(await page.evaluate(() => document.getElementById('chief-overflow-more').hidden), true);
+    ok('browser overflow area: "Older tasks (24)" opens to 20, "Load more" reaches all 24; current (#3) and next (#2) not repeated; none of the 20 board cards repeated; finished #1 kept with [done]');
+    // 4c. public (signed-out) overflow from the public backlog, deterministic via route fixture
+    const pctx = await browser.newContext({ viewport: { width: 1600, height: 1200 } }); const pp = await pctx.newPage();
+    const mk = (n, p) => Array.from({ length: n }, (_, i) => ({ id: p + (i + 1), ask: p + ' task ' + (i + 1), status: 'queued', slot: i + 1, display_status: 'queued' }));
+    await pp.route('**/hub/chief-tasks', r => r.request().url().endsWith('/hub/chief-tasks') ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, version: '1', queues: { dot: mk(20, 'Q'), astra: [], grok: [] }, backlog: { dot: { items: mk(7, 'B') }, astra: { items: [] }, grok: { items: [] } }, direct_asks: {}, rolling: {} }) }) : r.continue());
+    await pp.route('**/hub/chief-tasks/changes**', r => new Promise(() => {}));
+    await pp.goto(B + '/hub/dashboard', { waitUntil: 'load' });
+    await until(async () => (await pp.evaluate(() => document.getElementById('chief-overflow-sum').textContent)) === 'Older tasks (7)');
+    await pp.click('#chief-overflow-sum');
+    assert.equal(await pp.evaluate(() => document.querySelectorAll('#chief-overflow-list li').length), 7);
+    ok('browser overflow area (signed out / public feed): 20 queued on the board, 7 backlog items listed under "Older tasks (7)"');
     // 5. signed-out browser
     const anon = await (await browser.newContext({ viewport: { width: 1600, height: 1200 } })).newPage(); const areqs = []; anon.on('request', r => areqs.push(r.url()));
     await anon.goto(B + '/hub/dashboard', { waitUntil: 'load' }); await sleep(2500);

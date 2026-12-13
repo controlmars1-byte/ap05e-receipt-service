@@ -72,6 +72,7 @@ async function snapshot(q, seat) {
   return { ok: true, chief: seat, version, window: WINDOW,
     current: cur ? card(cur, 0, { kind: 'current' }) : null,
     next: nx ? card(nx, 0, { kind: 'next', board_slot: slotOf || null, on_board: slotOf > 0 }) : null,
+    overflow_count: Math.max(0, total - rows.length - (cur ? 1 : 0) - (nx && !slotOf ? 1 : 0)),
     slots: rows.map((r, i) => card(r, i + 1)), columns: { left: rows.slice(0, HALF).map(r => String(r.seq)), right: rows.slice(HALF).map(r => String(r.seq)) }, older_count: older, total };
 }
 async function history(q, seat, beforeSeq, limit) {

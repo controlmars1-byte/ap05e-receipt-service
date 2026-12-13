@@ -9,15 +9,6 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-182",
-      "title": "Check Dot's SQLite memory build on the laptop, report only.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 2,
       "task_id": "COB-GROK-181",
       "title": "Send Grok Terminal a combined two-fix request: reopen the log cleanup password prompt in a fresh terminal, and generate this morning's boot report from logs and send it to Hub V2 chat.",
       "lane": "MASTER_GROK",
@@ -26,7 +17,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 2,
       "task_id": "COB-GROK-180",
       "title": "Ask Grok Terminal to reopen the system log cleanup password prompt on Tiffany's screen so she can type it herself.",
       "lane": "MASTER_GROK",
@@ -35,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-179",
       "title": "Ask Grok Terminal to resend this morning's boot report to Hub V2 chat and paste it in its own chat, and fix the Hub V2 chat hook if that blocked it.",
       "lane": "MASTER_GROK",
@@ -44,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-167",
       "title": "Send Grok Terminal a request to finish Dot's remaining fixes: the Hey Dot wake phrase, the mic back to 100 percent, a speaker test of the faster voice, and safely freeing disk space.",
       "lane": "MASTER_GROK",
@@ -53,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-165",
       "title": "Hand Dot's local AI and wake-phrase work and the Pinggy tunnel fix to Grok Terminal on the laptop, which takes over all desktop fixes from now on.",
       "lane": "MASTER_GROK",
@@ -62,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-164",
       "title": "Stop Dot from reacting to misheard speech by requiring a clear wake phrase before it answers, alongside finishing its free local AI replies.",
       "lane": "MASTER_GROK",
@@ -71,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-163",
       "title": "Connect Dot's replies to the free local AI program on the laptop and test it by asking why the sky is blue, with Dot answering out loud.",
       "lane": "MASTER_GROK",
@@ -80,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 8,
       "task_id": "COB-GROK-162",
       "title": "Research current best practices for AI assistant memory and compare local, vector database, framework and cloud options for Dot, then post a comparison table and a recommendation.",
       "lane": "MASTER_GROK",
@@ -89,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 9,
       "task_id": "COB-GROK-158",
       "title": "Open Grok Terminal on the laptop and send it a request to make the Pinggy remote desktop tunnel reachable from Master Bot's computer, then report Grok's reply.",
       "lane": "MASTER_GROK",
@@ -98,7 +89,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 10,
       "task_id": "COB-GROK-157",
       "title": "Build Dot's local memory database with conversations, lasting facts, a running summary, a remember-that command and daily backups, and clean up the damaged memory files, after Dot's AI reply service is connected.",
       "lane": "MASTER_GROK",
@@ -107,7 +98,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-156",
       "title": "Delete the remaining DeepAI Code leftovers on the laptop: the system settings record and the chats and settings in Tiffany's home folder.",
       "lane": "MASTER_GROK",
@@ -116,7 +107,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-154",
       "title": "Fix the Pinggy remote desktop tunnel by briefly pausing the Tailscale remote desktop session, testing Pinggy, then restoring Tailscale.",
       "lane": "MASTER_GROK",
@@ -127,7 +118,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 14,
+      "slot": 13,
       "task_id": "COB-GROK-153",
       "title": "Investigate where Dot stores its conversation memory and recommend a free local way to give Dot lasting memory.",
       "lane": "MASTER_GROK",
@@ -136,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 14,
       "task_id": "COB-GROK-152",
       "title": "Remove the DeepAI Code app from the laptop: its program files, desktop shortcut and dock pin.",
       "lane": "MASTER_GROK",
@@ -145,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 15,
       "task_id": "COB-GROK-151",
       "title": "Set the laptop's built-in microphone volume to 100 percent as the default and report the final setting.",
       "lane": "MASTER_GROK",
@@ -157,6 +148,17 @@
   "backlog": [],
   "updated": "2026-12-14 09:21 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-182",
+      "title": "Check Dot's SQLite memory build on the laptop, report only.",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T09:21:43+11:00",
+      "completed_at": "2026-12-14T09:21:43+11:00",
+      "clocked_out_at": "2026-12-14T09:21:43+11:00"
+    },
     {
       "task_id": "COB-GROK-178",
       "title": "Check whether the old system log cleanup finished after Tiffany typed her password, and report space freed and current disk use.",
@@ -255,17 +257,6 @@
       "clocked_in_at": "2026-12-14T09:15:05+11:00",
       "completed_at": "2026-12-14T09:15:05+11:00",
       "clocked_out_at": "2026-12-14T09:15:05+11:00"
-    },
-    {
-      "task_id": "COB-GROK-176",
-      "title": "Check the laptop's built-in mic volume and mute state, report only.",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T08:57:52+11:00",
-      "completed_at": "2026-12-14T08:57:52+11:00",
-      "clocked_out_at": "2026-12-14T08:57:52+11:00"
     }
   ],
   "archived_active": [

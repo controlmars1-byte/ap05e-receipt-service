@@ -1,0 +1,11 @@
+# Worker Progress Receipts — preview only
+
+This preview adds private, per-task progress receipts without changing dashboard layout, public state, legacy progress, or rendering. Nothing is enabled by default. Run on an isolated Postgres preview only. Set `HUB_WORKER_PROGRESS_ENABLED=true` before startup so the normal migration creates the additive table. Keep credentials out of chat, logs, URLs, and source.
+
+- `POST /hub/worker-progress/read` with JSON `{"task_id":"TASK-123"}`: bearer worker can read only its own claim; the owner can use a new dedicated `HUB_WORKER_PROGRESS_OWNER_TOKEN` (32+ characters, must not equal any other token/secret/API key). Response includes `claim_id` from the immutable claim event. It reports `progress: null` until the worker first reports, and for an inactive claim it reports `state: "no_active_claim"`. There is no cross-worker public projection.
+- `POST /hub/worker-progress` with `{"task_id":"TASK-123","claim_id":"44","seq":1,"pct":0}`: worker bearer only, current unexpired owned claim only. A trustworthy report of zero remains zero. Exact retry is idempotent, but older sequences, conflicting retries, percentage regression, and earlier claims are rejected. A new claim starts unreported. A progress receipt does not extend the lease, start work, turn the lane green, or mark a task complete/reviewed.
+- Keep an owner token on a server-side authenticated adapter, not in the browser. A future bar integration should render “Not reported” rather than 0 when `progress` is null, and should not point public browser views to this endpoint or grant them a worker token.
+
+The task row lock serializes writes against reclaims/completion, including the expiration check before persistence. This stores one latest value per task so a replay cannot create new receipts. It stores no task text, arbitrary progress labels, or secrets.
+
+`node --test test-worker-progress.js` runs the default no-network route/fixture tests. To opt into real Postgres coverage, set `TEST_DATABASE_URL` to an isolated loopback test DB named `dot_progress_test_*` (leave `DATABASE_URL` unset; install repo dependencies to resolve `pg`). The test creates an isolated schema inside a transaction and rolls it back. No change to Render, production Postgres, or credentials is needed.

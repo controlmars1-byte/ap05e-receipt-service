@@ -69,8 +69,8 @@ function compute(seat,rows,order,known){
     const keep=(o.items||[]).filter(it=>{const d=dbById.get(it.task_id);return !d||OPEN.has(d.status);});
     const laneX=LANES[seat];
     let nextX=false;
-    const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=!!d&&d.status==='claimed';const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true},extra);};
-    const activeX=keep.slice(0,WINDOW).map((it,i)=>{const d=dbById.get(it.task_id);let ds=d&&d.status==='claimed'?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
+    const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||(seat==='dot'&&it.status==='in_progress');const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true},seat==='dot'&&claimed?{in_progress:true}:{},extra);};
+    const activeX=keep.slice(0,WINDOW).map((it,i)=>{const d=dbById.get(it.task_id);let ds=(d&&d.status==='claimed')||(seat==='dot'&&it.status==='in_progress')?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
     const backlogX=keep.slice(WINDOW).map((it,i)=>itemX(it,{position:i+1,display_status:'backlog'}));
     return {seat,lane:laneX,window:WINDOW,activeCount:activeX.length,backlogCount:backlogX.length,active:activeX,backlog:backlogX,exclusive:true};
   }

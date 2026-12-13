@@ -28,6 +28,17 @@ assert.deepEqual(bundled.dot.ids,['COB-DOT-02']);
 assert.equal(bundled.dot.items[0].title,'Bring Dot 1, Dot 2, and Dot 3 online. Assign jobs to complete the NBA LOL game.');
 const dotRows=Array.from({length:3},(_,i)=>({task_id:'UNLISTED-'+i,title:'u',status:'open',assigned_to:'DOT_CHIEF'}));
 q=r.compute('dot',dotRows,bundled.dot);assert.equal(q.active.length,1);assert.equal(q.backlogCount,0);assert.equal(q.active[0].slot,1);
+// Owner Instruction #75: green light = queued -> in_progress, Chief of Dots only.
+const ipDoc=st=>JSON.stringify({chief:'dot',exclusive:true,active:[{task_id:'COB-DOT-02',title:'t',status:st}]});
+let qd=r.compute('dot',[],r.parseOrderFile(ipDoc('open'),'dot'));
+assert.equal(qd.active[0].display_status,'next');assert.equal(qd.active[0].in_progress,undefined);
+qd=r.compute('dot',[],r.parseOrderFile(ipDoc('in_progress'),'dot'));
+assert.equal(qd.active[0].display_status,'active');assert.equal(qd.active[0].in_progress,true);assert.equal(qd.active[0].slot,1);
+const gDoc=JSON.stringify({chief:'grok',exclusive:true,active:[{task_id:'G1',title:'t',status:'in_progress'}]});
+const qg=r.compute('grok',[],r.parseOrderFile(gDoc,'grok'));
+assert.equal(qg.active[0].display_status,'next');assert.equal(qg.active[0].in_progress,undefined);
+const css=require('fs').readFileSync(require('path').join(__dirname,'dashboard.html'),'utf8');
+assert.match(css,/#grok-chief\[data-chief-seat=dot\] \.mc-ask-box\[data-direct-status=active\]\{[^}]*#22c55e/);
 // Chief of ChatGPT (astra) stays non-exclusive: unlisted open rows still follow.
 assert.equal(bundled.astra.exclusive,false);
 const astraRows=Array.from({length:3},(_,i)=>({task_id:'UNLISTED-'+i,title:'u',status:'open',assigned_to:'ASTRA'}));

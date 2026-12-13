@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-138",
+  "title": "Check whether Tiffany's laptop is back on the private network and test the secure login to it",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:45:16+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-138.json",
+  "folder_path": "/workspace/archives/grok/"
+}

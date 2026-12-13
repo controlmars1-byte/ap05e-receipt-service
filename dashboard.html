@@ -321,6 +321,8 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 /* Slot 1 pin rule (all three Chief boards): ONLY slot 1 may show the active-work green + pulse; slots 2-10 are neutral. */
 @keyframes slot1-pulse{0%,100%{box-shadow:inset 3px 0 0 #22c55e,0 0 6px rgba(34,197,94,.45);}50%{box-shadow:inset 3px 0 0 #4ade80,0 0 18px rgba(74,222,128,.95);}}
 #grok-chief .mc-ask-box[data-direct-status=active],#astra-direct-tasks .astra-ask-box[data-direct-status=active]{animation:slot1-pulse 1.4s ease-in-out infinite;}
+#grok-chief .owner-tag,#astra-direct-tasks .owner-tag{display:block;font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:.02em;margin-top:2px;}
+#grok-chief .owner-tag.delegated,#astra-direct-tasks .owner-tag.delegated{color:#38bdf8;}
 /* FULL-WIDTH TITLES (all three Chief boards). Root cause: (1) the Chief board lived in ONE of the two columns of #grok-tv-left (repeat(2,1fr)) so it only got half the box width, and
    (2) every slot used -webkit-line-clamp:2 + overflow:hidden (and a fixed 24px height from .mc-ask-box) which clipped long titles. Fix: board spans both columns, slots are auto-height, unclamped, wrap fully. */
 #grok-tv-left > #grok-tv-side{grid-column:1/-1;}
@@ -1132,6 +1134,7 @@ load();setInterval(load,2000);
       el.classList.toggle('filled',!!a);
       el.dataset.directStatus=a?((a.display_status==='active'||a.display_status==='next')&&k!==1?'queued':a.display_status):'';
       el.textContent=k+'. '+(a?a.ask:'—')+(a&&a.display_status==='completed_hold'?' \u2713 Completed \u00b7 moves to Page 2 in '+holdLeft(a):'');if(a&&a.display_status==='completed_hold'){el.dataset.ejectAt=String(a.eject_at_ms);el.dataset.baseText=k+'. '+a.ask;}else{delete el.dataset.ejectAt;delete el.dataset.baseText;}
+        if(a&&a.owner_tag){var ot=document.createElement('span');ot.className='owner-tag'+(a.delegated?' delegated':'');ot.textContent=a.owner_tag;el.appendChild(ot);}
       el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+k));
       el.title=a?('#'+k+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):('#'+k+' · waiting for Tiffany\'s next direct ask');
     }
@@ -1211,7 +1214,7 @@ window.updateOverallBar=function(steps,agMap){
       var tip=a?('#'+i+' · '+a.ask+(a.melbourne?' ('+a.melbourne+' Melbourne)':'')):'';
       el.title=tip;
       el.innerHTML='<span class="astra-ask-num" style="flex:0 0 26px;text-align:center;font-weight:800;color:'+(a?'#041a14':'#86efac')+';background:'+(a?'#4ade80':'transparent')+';border:1.5px solid #4ade80;border-radius:5px;padding:1px 0">'+i+'</span>'
-        +'<span class="astra-ask-text" style="flex:1;font-weight:600">'+(a?esc(a.ask)+(a.display_status==='completed_hold'?'<span class="hold-cd" data-eject-at="'+a.eject_at_ms+'" style="display:block;font-weight:800;color:#bbf7d0">\u2713 Completed \u00b7 moves to Page 2 in '+holdLeft(a)+'</span>':'')+'<span style="display:block;font-size:10px;font-weight:600;color:#86efac;margin-top:2px">'+esc(a.asked_by||'Tiffany')+(a.melbourne?' · '+esc(a.melbourne)+' Melbourne':'')+'</span>':'')+'</span>';
+        +'<span class="astra-ask-text" style="flex:1;font-weight:600">'+(a?esc(a.ask)+(a.display_status==='completed_hold'?'<span class="hold-cd" data-eject-at="'+a.eject_at_ms+'" style="display:block;font-weight:800;color:#bbf7d0">\u2713 Completed \u00b7 moves to Page 2 in '+holdLeft(a)+'</span>':'')+'<span class="owner-tag'+(a.delegated?' delegated':'')+'">'+esc(a.owner_tag||'')+'</span><span style="display:block;font-size:10px;font-weight:600;color:#86efac;margin-top:2px">'+esc(a.asked_by||'Tiffany')+(a.melbourne?' · '+esc(a.melbourne)+' Melbourne':'')+'</span>':'')+'</span>';
       el.classList.toggle('filled',!!a);
       el.dataset.directStatus=a?((a.display_status==='active'||a.display_status==='next')&&i!==1?'queued':a.display_status):'';
       el.setAttribute('aria-label',a?(a.status+': '+a.ask):('Empty slot '+i));

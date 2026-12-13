@@ -18,7 +18,7 @@ cd "$REPO_DIR"
 git fetch origin main --quiet
 git checkout -B chief-board-add origin/main --quiet
 
-TASK_ID="$(CHIEF_KEY="$QUEUE_KEY" FILE="$FILE" PREFIX="$PREFIX" LANE="$LANE" ISO_STAMP="$ISO_STAMP" TASK_TEXT="$TASK_TEXT" STATUS="$STATUS" node -e '
+TASK_ID="$(CHIEF_KEY="$QUEUE_KEY" FILE="$FILE" PREFIX="$PREFIX" LANE="$LANE" ISO_STAMP="$ISO_STAMP" TASK_TEXT="$TASK_TEXT" STATUS="$STATUS" ASSIGNEE="${ASSIGNEE:-}" DELEGATED_BY="${DELEGATED_BY:-}" node -e '
 const fs = require("fs");
 const p = process.env.FILE;
 const prefix = process.env.PREFIX;
@@ -37,6 +37,8 @@ const newTask = {
   status: process.env.STATUS,
   dashboard_push: true
 };
+if (process.env.ASSIGNEE) newTask.assignee = process.env.ASSIGNEE;
+if (process.env.DELEGATED_BY) newTask.delegated_by = process.env.DELEGATED_BY;
 // Owner Instruction #74: Chief of Dots appends to the next available slot; grok/astra keep newest-first (slot 1).
 const ordered = process.env.CHIEF_KEY === "dot" ? [...existing, newTask] : [newTask, ...existing];
 d.active = ordered.map((t, i) => ({ ...t, slot: i + 1 }));

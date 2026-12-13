@@ -47,7 +47,7 @@ function parseOrderFile(text,seat){
     const id=r&&typeof r.task_id==='string'?r.task_id.trim():'';
     if(!id||id.length>120||seen2.has(id))continue;
     seen2.add(id);
-    if(!DONE.has(String(r.status||'').toLowerCase()))items.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',status:String(r.status||'open').toLowerCase(),clocked_in_at:typeof r.clocked_in_at==='string'?r.clocked_in_at:null,failures:Number.isFinite(Number(r.failures))?Number(r.failures):0,circuit_broken:r.circuit_broken===true});
+    if(!DONE.has(String(r.status||'').toLowerCase()))items.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',status:String(r.status||'open').toLowerCase(),clocked_in_at:typeof r.clocked_in_at==='string'?r.clocked_in_at:null,assignee:typeof r.assignee==='string'?r.assignee.trim().slice(0,80):'',delegated_by:typeof r.delegated_by==='string'?r.delegated_by.trim().slice(0,80):'',failures:Number.isFinite(Number(r.failures))?Number(r.failures):0,circuit_broken:r.circuit_broken===true});
   }
   // Completed archive source (Owner Instruction #76): file entries whose status is completed/complete/done.
   const completedItems=[];const listed=new Set();const seen3=new Set();
@@ -107,14 +107,17 @@ function compute(seat,rows,order,known,doneRows){
   return applyHold(out,Date.now());
 }
 // Completed hold: entries completed < COMPLETED_HOLD_MS ago stay on Page 1 (green, live countdown) and only then eject to Page 2.
+// Hold clock = the later of the file's completed_at and the moment THIS server first observed the completion (webhook / 60s sync can land after the push), so the 5s green hold is always visible.
+const observed={};
+function effT(e){return Math.max(tsOf(e.completed_at),observed[e.task_id]||0);}
 function holdMsNow(){return clock.holdMs();}
 function applyHold(out,now){
   const hold=holdMsNow();
   if(!hold||!out.completed||!out.completed.length)return Object.assign(out,{held:[],hold_ms:hold});
   const held=[],rest=[];
-  for(const e of out.completed){const t=tsOf(e.completed_at);if(t&&now-t<hold&&now-t>=-5000)held.push(e);else rest.push(e);}
+  for(const e of out.completed){const t=effT(e);if(t&&now-t<hold&&now-t>=-5000)held.push(e);else rest.push(e);}
   if(!held.length)return Object.assign(out,{held:[],hold_ms:hold});
-  const heldItems=held.map(e=>{const t=tsOf(e.completed_at);return {id:e.task_id,task_id:e.task_id,ask:e.ask,title:e.title,status:'completed',display_status:'completed_hold',completed:true,completed_at:e.completed_at,clocked_out_at:e.clocked_out_at||e.completed_at,lane:out.lane,lane_number:LANE_NUMBERS[out.seat],dashboard_push:true,hold_ms:hold,eject_at:new Date(t+hold).toISOString(),eject_at_ms:t+hold,hold_remaining_ms:Math.max(0,t+hold-now),held_on_page1:true,source:e.source};});
+  const heldItems=held.map(e=>{const t=effT(e);return {id:e.task_id,task_id:e.task_id,ask:e.ask,title:e.title,status:'completed',display_status:'completed_hold',completed:true,completed_at:e.completed_at,clocked_out_at:e.clocked_out_at||e.completed_at,lane:out.lane,lane_number:LANE_NUMBERS[out.seat],dashboard_push:true,hold_ms:hold,eject_at:new Date(t+hold).toISOString(),eject_at_ms:t+hold,hold_remaining_ms:Math.max(0,t+hold-now),held_on_page1:true,source:e.source};});
   const pin1=out.active.length&&out.active[0].display_status==='active'&&out.active[0].in_progress?[out.active[0]]:[];const merged=[...pin1,...heldItems,...(pin1.length?out.active.slice(1):out.active)].map((x,i)=>Object.assign({},x,{slot:i+1}));
   const active=merged.slice(0,WINDOW);const overflow=merged.slice(WINDOW).map((x,i)=>Object.assign({},x,{slot:undefined,position:(out.backlog?out.backlog.length:0)+i+1,display_status:'backlog'}));
   return Object.assign(out,{active,activeCount:active.length,backlog:[...overflow.filter(x=>x.display_status==='backlog'&&!x.held_on_page1),...(out.backlog||[])],backlogCount:(out.backlogCount||0)+overflow.length,completed:rest,completedCount:rest.length,held:heldItems,hold_ms:hold});
@@ -131,7 +134,7 @@ function compute0(seat,rows,order,known,doneRows){
     const keep=(o.items||[]).filter(it=>{const d=dbById.get(it.task_id);return !doneIds.has(it.task_id)&&(!d||OPEN.has(d.status));});
     const laneX=LANES[seat];
     let nextX=false;
-    const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||it.status==='in_progress';const autoX=it.auto_claimed===true;const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},claimed?{in_progress:true,auto_claimed:autoX||undefined,clocked_in_at:it.clocked_in_at||(d&&d.claimed_at?clock.aedt(d.claimed_at):null)||stampFor(seat,'in:'+it.task_id)}:{},extra);};
+    const itemX=(it,extra0)=>{const extra=Object.assign({},ownerFields(seat,it),extra0);const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||it.status==='in_progress';const autoX=it.auto_claimed===true;const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},claimed?{in_progress:true,auto_claimed:autoX||undefined,clocked_in_at:it.clocked_in_at||(d&&d.claimed_at?clock.aedt(d.claimed_at):null)||stampFor(seat,'in:'+it.task_id)}:{},extra);};
     const brokenX=it=>isBroken(seat,it);const firstOkX=keep.findIndex(it=>!brokenX(it));
     const anyActiveX=keep.some(it=>{if(brokenX(it))return false;const d=dbById.get(it.task_id);return (d&&d.status==='claimed')||it.status==='in_progress';});
     const activeX=keep.slice(0,WINDOW).map((it0,i)=>{const d=dbById.get(it0.task_id);const auto=!anyActiveX&&i===firstOkX&&firstOkX>=0;const it=auto?Object.assign({},it0,{status:'in_progress',auto_claimed:true}):it0;let ds=(d&&d.status==='claimed')||it.status==='in_progress'?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,Object.assign({slot:i+1,display_status:brokenX(it)?'flagged':ds},idleFields(seat,it)));});
@@ -277,6 +280,7 @@ async function refresh(opts){
     let mr=await f(rawUrl('archive-manifest',o.ref).replace('/archive-manifest.json','/archive-manifest.json'),{headers:{'User-Agent':'ap05e-receipt-service'},redirect:'manual'}).catch(()=>null);
     if(mr&&mr.ok){const mj=JSON.parse(await mr.text());if(mj&&Array.isArray(mj.entries)){state.manifest=mj;mirrorManifest(mj);}}
   }catch{}
+  if(state.refreshedAt>0&&state.source==='github'){for(const sd of SEATS){const prev=new Set(((state.orders[sd]&&state.orders[sd].completedItems)||[]).map(x=>x.task_id));for(const c of ((next[sd]&&next[sd].completedItems)||[]))if(!prev.has(c.task_id))observed[c.task_id]=Date.now();}}
   state.orders=next;state.rev++;state.source='github';state.commit=o.ref&&/^[0-9a-f]{40}$/.test(o.ref)?o.ref:null;state.refreshedAt=Date.now();
   return {ok:true,rev:state.rev};
 }
@@ -319,6 +323,11 @@ async function handleWebhook({req,env,fetch,now}){
   if(!r.ok)return {status:502,body:{ok:false,error:r.error}};
   return {status:200,body:{ok:true,refreshed:true,rev:r.rev}};
 }
+// Owner / delegation tag shown on every Page 1 card: 'From: <delegator> -> To: <assignee>' when delegated, otherwise 'Self'.
+const SEAT_BY_NAME={dot:'dot',dots:'dot','chief of dots':'dot',grok:'grok','chief of grok':'grok',astra:'astra',chatgpt:'astra','chief of chatgpt':'astra'};
+function personName(v,seat){const k=String(v||'').trim();if(!k)return CHIEF_LABELS[seat];const sd=SEAT_BY_NAME[k.toLowerCase()];return sd?CHIEF_LABELS[sd]:k;}
+function ownerFields(seat,it){const asg=personName(it.assignee,seat);const del=String(it.delegated_by||'').trim()?personName(it.delegated_by,seat):'';const delegated=!!del&&del!==asg;
+  return {assignee:asg,delegated_by:delegated?del:null,delegated,owner_tag:delegated?'From: '+del+' \u2192 To: '+asg:'Self'+(String(it.assignee||'').trim()&&asg!==CHIEF_LABELS[seat]?' ('+asg+')':'')};}
 // ---- Universal idle loop + circuit breaker (13 Dec 2026) ----
 const idle={seats:{},alerts:[],alerted:new Set(),failures:{},probe:null,timer:null,startedAt:null,startedAedt:null};
 function setLaneProbe(fn){idle.probe=typeof fn==='function'?fn:null;}

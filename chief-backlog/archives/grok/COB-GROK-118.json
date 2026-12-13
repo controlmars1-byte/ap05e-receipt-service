@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-118",
+  "title": "Implement and test the shared JSON and JSONL memory store with file locking for Grok and Dot on Tiffany's laptop",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:04:04+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-118.json",
+  "folder_path": "/workspace/archives/grok/"
+}

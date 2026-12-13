@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-39",
+  "title": "Remove slots 11-20 column on Page 1 across Chief of Grok, Chief of Dots, and Chief of ChatGPT so each board shows a single wide column of slots 1-10",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T20:16:50+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-39.json",
+  "folder_path": "/workspace/archives/grok/"
+}

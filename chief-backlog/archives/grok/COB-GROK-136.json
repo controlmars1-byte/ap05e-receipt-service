@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-136",
+  "title": "Set the laptop speakers as the only saved sound output, watch Grok's relay while Grok speaks and fix it, and confirm Dot plays through the speakers",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:42:38+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-136.json",
+  "folder_path": "/workspace/archives/grok/"
+}

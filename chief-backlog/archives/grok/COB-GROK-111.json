@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-111",
+  "title": "Start dot-voice.service on Tiffany's laptop over Tailscale SSH and verify the 30-second watcher is active",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T00:19:26+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-111.json",
+  "folder_path": "/workspace/archives/grok/"
+}

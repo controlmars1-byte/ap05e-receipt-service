@@ -60,9 +60,11 @@ async function snapshot(tx){
      completed[seat]=r.completed||[];
      backlog[seat]={lane:r.lane,activeCount:r.activeCount,backlogCount:r.backlogCount,items:r.backlog};
    }
+   const routed=rolling.routeCompleted(completed);
+   const completedRouted={dot:routed.dot,grok:routed.grok,astra:routed.astra};
    const parked=await rolling.parkedQueues(c);
    const version=rolling.combine(cursor,await rolling.signature((q,p)=>c.query(q,p)));
-   return {ok:true,version,queues,completed,backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
+   return {ok:true,version,queues,completed:completedRouted,completed_view:{routed_to:'dot',visible:rolling.COMPLETED_VISIBLE,per_side:rolling.COMPLETED_PER_SIDE,total:routed.total,overflow:Math.max(0,routed.total-rolling.COMPLETED_VISIBLE),by_source:routed.bySource},backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
  });
  rolling.maybeBackgroundRefresh();
  return out;

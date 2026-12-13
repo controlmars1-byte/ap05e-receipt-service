@@ -146,6 +146,18 @@ async function readLaneRows(c){
   const q=await c.query("SELECT task_id,title,status,assigned_to,created_at FROM hub_tasks WHERE assigned_to = ANY($1) AND status IN ('open','claimed','parked') ORDER BY priority DESC, created_at, task_id",[lanes]); // 'parked' rows are carried so an exclusive list can drop a parked entry (compute() only shows open/claimed)
   return (q&&Array.isArray(q.rows)?q.rows:[]);
 }
+// Owner Instruction #77: every completed request from all three chief boards is routed into Chief Dot's completed section (completed.dot),
+// tagged with the chief board it came from. completed.grok / completed.astra stay as empty arrays so existing consumers keep working.
+const CHIEF_LABELS=Object.freeze({dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'});
+const COMPLETED_VISIBLE=10; // standing default: 10 completed tasks visible at a time (5 left / 5 right on Page 2)
+const COMPLETED_PER_SIDE=5;
+function routeCompleted(perSeat){
+  const merged=[];
+  for(const seat of SEATS)for(const e of ((perSeat&&perSeat[seat])||[]))merged.push(Object.assign({},e,{source_seat:seat,chief_label:CHIEF_LABELS[seat],routed_to:'dot'}));
+  merged.sort((a,b)=>{const d=tsOf(b.completed_at)-tsOf(a.completed_at);return d!==0?d:(SEATS.indexOf(a.source_seat)-SEATS.indexOf(b.source_seat))||(a.position-b.position);});
+  const dot=merged.slice(0,COMPLETED_MAX).map((e,i)=>Object.assign(e,{position:i+1,slot:i<COMPLETED_VISIBLE?i+1:null,visible:i<COMPLETED_VISIBLE}));
+  return {dot,grok:[],astra:[],bySource:Object.fromEntries(SEATS.map(s=>[s,((perSeat&&perSeat[s])||[]).length])),total:merged.length};
+}
 // Completed hub_tasks rows per lane (read-only SELECT; newest first, capped). Failure -> no DB-sourced archive, never an error.
 async function readDoneRows(c){
   try{
@@ -272,4 +284,4 @@ async function handleWebhook({req,env,fetch,now}){
 function status(){return {source:state.source,commit:state.commit,rev:state.rev,order_counts:Object.fromEntries(SEATS.map(s=>[s,state.orders[s].ids.length]))};}
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={WINDOW,COMPLETED,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};
+module.exports={WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

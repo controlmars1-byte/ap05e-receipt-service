@@ -19,6 +19,7 @@ const hub = require('./hub');
 const { presence: chiefPresence } = require('./chiefPresence');
 const githubReader = require('./githubReader');
 const startAgents = require('./startAgents');
+const voiceInbox = require('./voiceInbox').create({ getPool: () => hub._pool(), isConnected: () => hub.publicDb().connected });
 const agentTraces = require('./agentTraces');
 const tracesCtl = agentTraces.create({ getPool: () => hub._pool(), isConnected: () => hub.publicDb().connected, env: process.env });
 const startAgentsCtl = startAgents.create({ env: () => process.env, presence: chiefPresence });
@@ -213,6 +214,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (path === GITHUB_COUNTS_PATH) return handleGithubChiefCounts(req, res);
     if (path === START_AGENTS_PATH) return handleStartAgents(req, res);
+    if (await voiceInbox({ req, res, path, url, send, readJson })) return;
     if (await tracesCtl.route({ req, res, path, url, identify, send, readJson, CORS })) return;
     if (await hubRoute(req, res, path, url)) return;
     if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {

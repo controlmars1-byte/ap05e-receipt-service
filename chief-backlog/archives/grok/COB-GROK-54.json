@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-54",
+  "title": "Run full Lifecycle Color Test on Chief of Grok (green Slot 1 active, blue 5-second completed hold, auto-eject to Page 2) with hard-refresh verification",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T22:47:38+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-54.json",
+  "folder_path": "/workspace/archives/grok/"
+}

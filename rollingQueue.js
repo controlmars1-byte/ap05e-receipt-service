@@ -37,7 +37,7 @@ function parseOrderFile(text,seat){
     if(DONE.has(String(r.status||'').toLowerCase()))done.add(id);else ids.push(id);
   }
   let u=Date.parse(doc.updated);
-  if(!Number.isFinite(u)){const m=/^(\d{4}-\d{2}-\d{2})/.exec(String(doc.updated||''));u=m?Date.parse(m[1]+'T00:00:00+11:00'):0;} // file says '2026-12-13 AEDT': treat as start of that Melbourne day
+  if(!Number.isFinite(u)){const m=/^(\d{4}-\d{2}-\d{2})/.exec(String(doc.updated||''));u=m?Date.parse(m[1]+'T23:59:59+11:00'):0;} // date-only: treat as END of that Melbourne day so no existing task is mistaken for a fresh request
   const items=[];const seen2=new Set();
   for(const r of rows){
     const id=r&&typeof r.task_id==='string'?r.task_id.trim():'';

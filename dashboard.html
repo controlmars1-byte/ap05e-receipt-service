@@ -1507,17 +1507,17 @@ window.updateOverallBar=function(steps,agMap){
  async function stream(seat){
    for(var wait=1000;;wait=Math.min(wait*2,15000)){
      try{
-       var r=await fetch('/hub/chief-intake/stream?chief='+seat,{headers:H,cache:'no-store'});
+       var r=await fetch('/hub/chief-intake/stream?chief='+seat,{headers:H,cache:'no-store'}); // seat='all': one connection for all three chiefs
        if(!r.ok||!r.body)throw Error('stream '+r.status);
        wait=500;var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
        for(;;){var x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});var i;
          while((i=buf.indexOf('\n\n'))>=0){var ev=buf.slice(0,i);buf=buf.slice(i+2);
-           var m=/^event: snapshot\n(?:id: .*\n)?data: (.*)$/m.exec(ev);if(m){try{apply(seat,JSON.parse(m[1]));}catch(e){}}}}
+           var m=/^event: snapshot\n(?:id: .*\n)?data: (.*)$/m.exec(ev);if(m){try{var sn=JSON.parse(m[1]);apply(sn.chief,sn);}catch(e){}}}}
      }catch(e){}
      await new Promise(function(r){setTimeout(r,wait);});
    }
  }
- ['dot','astra','grok'].forEach(stream);
+ stream('all');
  var box=document.getElementById('mc-ask-boxes');
  if(box)new MutationObserver(function(){var sh=seatShown();if(last[sh])renderCurrent(sh,last[sh]);setTimeout(readbackCheck,0);}).observe(box,{childList:true,subtree:true,characterData:true,attributes:true});
 })();
@@ -1536,14 +1536,17 @@ window.updateOverallBar=function(steps,agMap){
    sum.textContent='Older tasks ('+count+')';
    d.hidden=!count;more.hidden=!nextBefore;
  }
+ var gen=0;
  async function loadOwner(sd,s,reset){
-   if(reset){items=[];nextBefore=s.slots.length?s.slots[s.slots.length-1].seq:null;}
+   if(reset){gen++;items=[];nextBefore=s.slots.length?s.slots[s.slots.length-1].seq:null;}
+   var my=gen; // a newer reset (seat switch / board change) makes any in-flight page obsolete
    if(!nextBefore){paint(s.overflow_count);return;}
    var skip={};if(s.current)skip[s.current.request_key]=1;if(s.next&&!s.next.on_board)skip[s.next.request_key]=1;
    var added=0;
    while(nextBefore&&added<20){ // current/next are filtered out, so keep paging until a full page of 20 is shown (or history ends)
      var r=await fetch('/hub/chief-intake/history?chief='+sd+'&limit=20&before='+nextBefore,{headers:{Authorization:'Bearer '+tok},cache:'no-store'});
      if(!r.ok)return;var j=await r.json();
+     if(my!==gen)return;
      var got=j.items.filter(function(i){return !skip[i.request_key];});
      items=items.concat(got);added+=got.length;nextBefore=j.next_before;
    }
@@ -1552,7 +1555,7 @@ window.updateOverallBar=function(steps,agMap){
  function render(reset){
    var sd=seat();if(!sd)return;
    if(tok&&window.__chiefIntakeSnap&&window.__chiefIntakeSnap[sd]){
-     var s=window.__chiefIntakeSnap[sd],key=sd+':'+s.version;
+     var s=window.__chiefIntakeSnap[sd],key=[sd,s.overflow_count,s.slots.length?s.slots[s.slots.length-1].seq:'',s.current?s.current.request_key:'',s.next?s.next.request_key:''].join(':');
      if(key!==shownKey||reset){shownKey=key;loadOwner(sd,s,true);}
      return;
    }

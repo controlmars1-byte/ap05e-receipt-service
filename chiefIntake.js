@@ -148,7 +148,7 @@ async function route({ req, res, p, url, pool, tx, send, readJson, ready, env = 
     }
     if (r !== 'owner') return reply(403, { ok: false, error: 'owner token required' });
     const seat = url.searchParams.get('chief') || 'dot';
-    if (!SEATS.includes(seat)) return reply(400, { ok: false, error: 'bad chief' });
+    if (!SEATS.includes(seat) && !(seat === 'all' && p === prefix + '/stream')) return reply(400, { ok: false, error: 'bad chief' });
     if (p === prefix && req.method === 'GET') return reply(200, await snapshot(q, seat));
     if (p === prefix + '/history' && req.method === 'GET') {
       const b = url.searchParams.get('before') || '9223372036854775807';
@@ -171,10 +171,16 @@ async function route({ req, res, p, url, pool, tx, send, readJson, ready, env = 
     }
     if (p === prefix + '/stream' && req.method === 'GET') {
       res.writeHead(200, Object.assign({ 'Content-Type': 'text/event-stream', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' }, H));
-      let last = null, busy = false, closed = false;
+      // chief=all multiplexes the three chiefs over ONE connection (browsers cap HTTP/1.1 connections per host at 6).
+      const seats = seat === 'all' ? SEATS : [seat];
+      const last = {}; let busy = false, closed = false;
       const push = async () => {
         if (busy || closed) return; busy = true;
-        try { const s = await snapshot(q, seat); if (s.version !== last) { last = s.version; res.write('event: snapshot\nid: ' + s.version + '\ndata: ' + JSON.stringify(s) + '\n\n'); } else res.write(': keepalive\n\n'); } catch { /* next change retries */ }
+        try {
+          let sent = false;
+          for (const sd of seats) { const s = await snapshot(q, sd); if (s.version !== last[sd]) { last[sd] = s.version; sent = true; res.write('event: snapshot\nid: ' + sd + ':' + s.version + '\ndata: ' + JSON.stringify(s) + '\n\n'); } }
+          if (!sent) res.write(': keepalive\n\n');
+        } catch { /* next change retries */ }
         busy = false;
       };
       const onChange = () => { push(); };

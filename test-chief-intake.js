@@ -69,6 +69,12 @@ async function openStream(chief, tok) {
     assert.equal((await call('POST', '/hub/chief-intake', W, { chief: 'dot', request_key: 'req-unconf-0001', title: 'no confirmed flag' })).s, 400);
     ok('duplicates: 25 concurrent identical confirmed writes -> 1 row/1 card (1x201, 24x200 duplicate:true); same key with different text/chief -> 409; unconfirmed -> 400');
     st.close();
+    const mux = await openStream('all', O); assert.equal(mux.status, 200);
+    for (const c of ['dot', 'astra', 'grok']) await mux.next(e => e.chief === c);
+    assert.equal((await wr('astra', 'req-all-000001', 'multiplexed stream card')).s, 201);
+    await mux.next(e => e.chief === 'astra' && e.slots[0] && e.slots[0].request_key === 'req-all-000001');
+    mux.close();
+    ok('live stream chief=all: ONE connection carries all three chiefs (initial snapshot each) and pushes a new astra card instantly (avoids the 6-connection HTTP/1.1 cap)');
 
     // ---- overflow + history + columns ----
     for (let i = 1; i <= 45; i++) await wr('grok', 'req-ovf-' + String(i).padStart(4, '0'), 'Overflow request ' + i);

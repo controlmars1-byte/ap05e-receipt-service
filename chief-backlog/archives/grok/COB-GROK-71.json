@@ -1,0 +1,15 @@
+{
+  "task_id": "COB-GROK-71",
+  "title": "Add graceful settle-delay to Watchdog OFF for Tiffany so an in-progress task finishes without starting any new task and the chief stays parked idle",
+  "lane": "MASTER_GROK",
+  "status": "in_progress",
+  "dashboard_push": true,
+  "completed": false,
+  "clocked_in_at": "2026-12-13T20:30:53+11:00",
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T23:01:59+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-71.json",
+  "folder_path": "/workspace/archives/grok/"
+}

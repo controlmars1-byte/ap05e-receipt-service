@@ -1,0 +1,16 @@
+{
+  "task_id": "COB-GROK-154",
+  "title": "Fix the Pinggy remote desktop tunnel by briefly pausing the Tailscale remote desktop session, testing Pinggy, then restoring Tailscale.",
+  "lane": "MASTER_GROK",
+  "status": "in_progress",
+  "dashboard_push": true,
+  "completed": false,
+  "clocked_in_at": "2026-12-14T08:36:07+11:00",
+  "auto_claimed": true,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T09:30:08+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-154.json",
+  "folder_path": "/workspace/archives/grok/"
+}

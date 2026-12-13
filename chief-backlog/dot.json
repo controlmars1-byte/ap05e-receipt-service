@@ -12,9 +12,11 @@
       "task_id": "CAPTEST-01",
       "title": "Cap test task 1 (temporary, will be removed)",
       "lane": "DOT_CHIEF",
-      "status": "open",
+      "status": "in_progress",
       "completed": false,
-      "slot": 1
+      "slot": 1,
+      "clocked_in_at": "2026-12-13T19:55:22+11:00",
+      "auto_claimed": true
     },
     {
       "task_id": "CAPTEST-02",
@@ -47,50 +49,56 @@
       "status": "open",
       "completed": false,
       "slot": 5
-    },
+    }
+  ],
+  "backlog": [],
+  "completed": [
     {
-      "task_id": "CAPTEST-06",
-      "title": "Cap test task 6 (temporary, will be removed)",
+      "task_id": "CAPTEST-10",
+      "title": "Cap test task 10 (temporary, will be removed)",
       "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 6
-    },
-    {
-      "task_id": "CAPTEST-07",
-      "title": "Cap test task 7 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 7
-    },
-    {
-      "task_id": "CAPTEST-08",
-      "title": "Cap test task 8 (temporary, will be removed)",
-      "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 8
+      "status": "completed",
+      "completed": true,
+      "completed_at": "2026-12-13T19:55:22+11:00",
+      "clocked_out_at": "2026-12-13T19:55:22+11:00"
     },
     {
       "task_id": "CAPTEST-09",
       "title": "Cap test task 9 (temporary, will be removed)",
       "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 9
+      "status": "completed",
+      "completed": true,
+      "completed_at": "2026-12-13T19:55:22+11:00",
+      "clocked_out_at": "2026-12-13T19:55:22+11:00"
     },
     {
-      "task_id": "CAPTEST-10",
-      "title": "Cap test task 10 (temporary, will be removed)",
+      "task_id": "CAPTEST-08",
+      "title": "Cap test task 8 (temporary, will be removed)",
       "lane": "DOT_CHIEF",
-      "status": "open",
-      "completed": false,
-      "slot": 10
+      "status": "completed",
+      "completed": true,
+      "completed_at": "2026-12-13T19:55:22+11:00",
+      "clocked_out_at": "2026-12-13T19:55:22+11:00"
+    },
+    {
+      "task_id": "CAPTEST-07",
+      "title": "Cap test task 7 (temporary, will be removed)",
+      "lane": "DOT_CHIEF",
+      "status": "completed",
+      "completed": true,
+      "completed_at": "2026-12-13T19:55:22+11:00",
+      "clocked_out_at": "2026-12-13T19:55:22+11:00"
+    },
+    {
+      "task_id": "CAPTEST-06",
+      "title": "Cap test task 6 (temporary, will be removed)",
+      "lane": "DOT_CHIEF",
+      "status": "completed",
+      "completed": true,
+      "completed_at": "2026-12-13T19:55:22+11:00",
+      "clocked_out_at": "2026-12-13T19:55:22+11:00"
     }
   ],
-  "backlog": [],
-  "completed": [],
   "primary_directive": "PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.",
   "archived_active": [
     {

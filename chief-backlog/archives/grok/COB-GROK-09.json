@@ -1,0 +1,16 @@
+{
+  "task_id": "COB-GROK-09",
+  "title": "Update Page 2 completed tasks archive label to Completed Request across all three chiefs",
+  "lane": "MASTER_GROK",
+  "status": "completed",
+  "completed_at": "2026-12-13T18:01:11+11:00",
+  "dashboard_push": true,
+  "completed": true,
+  "clocked_out_at": "2026-12-13T18:01:11+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "archive_reason": "Page 2 cap",
+  "archived_at": "2026-12-13T19:55:22+11:00",
+  "file_path": "/workspace/archives/grok/COB-GROK-09.json",
+  "folder_path": "/workspace/archives/grok/"
+}

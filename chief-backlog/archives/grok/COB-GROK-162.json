@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-162",
+  "title": "Research current best practices for AI assistant memory and compare local, vector database, framework and cloud options for Dot, then post a comparison table and a recommendation.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T10:30:19+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-162.json",
+  "folder_path": "/workspace/archives/grok/"
+}

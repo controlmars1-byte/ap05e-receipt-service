@@ -13,7 +13,8 @@
       "title": "Verify all 5 Chief board features universally across Chief of Dots, Chief of Grok, and Chief of ChatGPT in the Render auto-deploy live test",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     },
     {
       "slot": 2,

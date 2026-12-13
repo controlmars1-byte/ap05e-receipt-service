@@ -13,7 +13,8 @@
       "title": "Run final End-to-End Flow Test on Chief of Grok verifying 5s hold countdown, Page 2 ejection, hard cap of 10 on Page 1 and Page 2, and archive manifest update",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     },
     {
       "slot": 2,

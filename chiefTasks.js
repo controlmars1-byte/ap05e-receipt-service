@@ -50,18 +50,19 @@ async function snapshot(tx){
    const cursor=String((await c.query("SELECT version FROM chief_private_cursor WHERE singleton FOR SHARE")).rows[0].version);
    // Rolling 1-20 queue per Chief seat (Owner Instruction #57): slots come from that lane's open Hub V2 tasks.
    const roll=await rolling.rollingQueues(c);
-   const queues={},backlog={},direct_asks={};
+   const queues={},backlog={},direct_asks={},completed={};
    for(const seat of SEATS){
      const next=(await c.query("SELECT id FROM chief_private_tasks WHERE seat=$1 AND status='queued' ORDER BY created_at,id LIMIT 1",[seat])).rows[0];
      const recent=(await c.query("SELECT id,ask,status FROM chief_private_tasks WHERE seat=$1 ORDER BY created_at DESC,id DESC LIMIT 20",[seat])).rows;
      direct_asks[seat]=view(recent,next?.id);
      const r=roll[seat];
      queues[seat]=r.active;
+     completed[seat]=r.completed||[];
      backlog[seat]={lane:r.lane,activeCount:r.activeCount,backlogCount:r.backlogCount,items:r.backlog};
    }
    const parked=await rolling.parkedQueues(c);
    const version=rolling.combine(cursor,await rolling.signature((q,p)=>c.query(q,p)));
-   return {ok:true,version,queues,backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
+   return {ok:true,version,queues,completed,backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
  });
  rolling.maybeBackgroundRefresh();
  return out;

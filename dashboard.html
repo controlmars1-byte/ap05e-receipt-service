@@ -292,6 +292,13 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #astra-direct-tasks .astra-ask-text{min-width:0;}
 #grok-chief #mc-ask-preview{display:none!important;}
 #grok-chief .mc-ask-box,#grok-chief .mc-ask-box.filled,#astra-direct-tasks .astra-ask-text{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.25;}
+/* Owner Instruction #76: completed requests archive (Page 2) - every completed entry is green, high contrast for TV. */
+#completed-archive .completed-seat{border:1px solid #166534;border-radius:10px;padding:8px 10px;background:rgba(2,44,34,.55);}
+#completed-archive .completed-seat-head{font-size:14px;font-weight:800;color:#bbf7d0;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;}
+#completed-archive .completed-entry{display:flex;gap:8px;align-items:flex-start;margin:4px 0;padding:6px 10px;border-radius:8px;border:1.5px solid #22c55e;background:rgba(34,197,94,.16);color:#4ade80;font-size:14px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;}
+#completed-archive .completed-entry .completed-check{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#22c55e;color:#04210f;font-weight:900;font-size:13px;box-shadow:0 0 6px rgba(34,197,94,.7);}
+#completed-archive .completed-entry .completed-when{display:block;font-size:11px;font-weight:600;color:#86efac;margin-top:2px;}
+#completed-archive .completed-empty{font-size:12px;color:#86efac;font-weight:600;padding:2px 2px;}
 #grok-chief .mc-ask-box[data-direct-status=active],#astra-direct-tasks .astra-ask-box[data-direct-status=active] .astra-ask-text{color:#4ade80!important;}
 #grok-chief .mc-ask-box[data-direct-status=next],#astra-direct-tasks .astra-ask-box[data-direct-status=next] .astra-ask-text{color:#fdba74!important;}
 /* Owner Instruction #75: Chief of Dots board ONLY - a slot that moved queued -> in_progress (claimed, display_status=active) lights green. Not tied to heartbeat. */
@@ -538,15 +545,12 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
   </div><div id="grok-p2-right" class="grok-p2-column"><div id="astra-direct-tasks" style="background:#041a14;border:2px solid #22c55e;border-radius:12px;padding:16px;margin-bottom:14px">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">
       <div>
-        <h2 style="margin:0 0 4px;font-size:20px;color:#bbf7d0">Chief of Staff Requests <span id="astra-ask-count" class="meta" style="font-weight:600;color:#86efac">(0 / 20 logged)</span></h2>
-        <div style="font-size:12px;color:#86efac;font-weight:600">Requests you logged for the Chief of Staff.</div>
+        <h2 id="completed-archive-title" style="margin:0 0 4px;font-size:20px;color:#bbf7d0">completed request, chief of staff requests <span id="astra-ask-count" class="meta" style="font-weight:600;color:#86efac">(0 completed)</span></h2>
+        <div style="font-size:12px;color:#86efac;font-weight:600">Finished tasks leave slots 1-20 automatically and land here (live).</div>
       </div>
       <button id="astra-jump-lane1" type="button" onclick="focusLane('ASTRA')" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:700;font-size:12px">Jump to Lane 1 Live Card</button>
     </div>
-    <div id="astra-ask-grid" style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
-      <div id="astra-ask-left" class="astra-ask-col" style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px"></div>
-      <div id="astra-ask-right" class="astra-ask-col" style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px"></div>
-    </div>
+    <div id="completed-archive" data-completed-archive="1" style="display:flex;flex-direction:column;gap:12px"></div>
   </div>
 <div class="card" id="connectors-apis-page2" style="margin-top:16px">
     <h2 style="margin:0 0 8px 0;font-size:1.05rem;color:#38bdf8">Connectors &amp; APIs <span class="meta" style="font-weight:400" hidden="hidden">(relocated to Page 2 — removed from Page 1)</span></h2>
@@ -1452,6 +1456,33 @@ window.updateOverallBar=function(steps,agMap){
     }catch(err){set('error',err.message);stop();}
   });
 })();
+</script><script id="completed-archive-live">
+(function(){
+ // Owner Instruction #76: Page 2 "completed request, chief of staff requests" box, live from /hub/chief-tasks completed.<seat>.
+ var SEATS=[['dot','Chief of Dots'],['grok','Chief of Grok'],['astra','Chief of ChatGPT']];
+ function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+ function when(v){if(!v)return '';var d=new Date(v);if(isNaN(d.getTime()))return String(v);try{return d.toLocaleString('en-AU',{timeZone:'Australia/Melbourne',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+' Melbourne';}catch(e){return d.toISOString();}}
+ window.applyChiefCompleted=function(c){
+  var box=document.getElementById('completed-archive');if(!box)return;
+  var total=0;box.textContent='';
+  SEATS.forEach(function(s){
+   var list=(c&&Array.isArray(c[s[0]]))?c[s[0]]:[];total+=list.length;
+   var sec=el('div','completed-seat');sec.setAttribute('data-seat',s[0]);
+   var head=el('div','completed-seat-head');head.appendChild(el('span',null,s[1]));head.appendChild(el('span',null,list.length+' completed'));sec.appendChild(head);
+   if(!list.length)sec.appendChild(el('div','completed-empty','No completed requests yet.'));
+   list.forEach(function(t){
+    var row=el('div','completed-entry');row.setAttribute('data-completed','1');row.setAttribute('data-task-id',String(t.task_id||t.id||''));row.setAttribute('data-status','completed');
+    row.appendChild(el('span','completed-check','\u2713'));
+    var body=el('span',null,String(t.ask||t.title||t.task_id||''));
+    var w=when(t.completed_at||t.ts);if(w)body.appendChild(el('span','completed-when','Completed '+w));
+    row.appendChild(body);sec.appendChild(row);
+   });
+   box.appendChild(sec);
+  });
+  var n=document.getElementById('astra-ask-count');if(n)n.textContent='('+total+' completed)';
+ };
+ window.applyChiefCompleted({});
+})();
 </script><script id="chief-task-feed">
 (function(){
  // Public Chief task feed (no key). Long-polls /hub/chief-tasks/changes and re-renders on change; retries after errors.
@@ -1461,7 +1492,7 @@ window.updateOverallBar=function(steps,agMap){
      try{
        const data=await read('/hub/chief-tasks');
        if(!data.ok||!data.queues)throw Error('Invalid Chief feed response');
-       window.applyChiefTaskSnapshot(data.queues);if(window.applyChiefBacklog)window.applyChiefBacklog(data.backlog);
+       window.applyChiefTaskSnapshot(data.queues);if(window.applyChiefCompleted)window.applyChiefCompleted(data.completed);if(window.applyChiefBacklog)window.applyChiefBacklog(data.backlog);
        const version=String(data.version);
        let changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version));
        while(String(changed.version)===version)changed=await read('/hub/chief-tasks/changes?after='+encodeURIComponent(version));

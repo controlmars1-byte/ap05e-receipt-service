@@ -19,11 +19,14 @@ const REPO='controlmars1-byte/ap05e-receipt-service';
 const BRANCH='main';
 const DIR='chief-backlog';
 const OPEN=new Set(['open','claimed']);
-const DONE=new Set(['completed','done','reviewed','cancelled']);
+const DONE=new Set(['completed','complete','done','reviewed','cancelled']);
+// Statuses that mean "finished successfully": these entries are archived on Page 2 (completed.<seat>) instead of just disappearing.
+const COMPLETED=new Set(['completed','complete','done']);
+const COMPLETED_MAX=100;
 const REFRESH_MS=5*60*1000;
 const MIN_WEBHOOK_GAP_MS=3000;
 
-function emptyOrder(){return {ids:[],done:new Set(),items:[],exclusive:false,updatedMs:0};}
+function emptyOrder(){return {ids:[],done:new Set(),items:[],completedItems:[],listed:new Set(),exclusive:false,updatedMs:0};}
 // Parses a chief-backlog/<seat>.json document into an ordered id list.
 function parseOrderFile(text,seat){
   let doc;try{doc=JSON.parse(text);}catch{return null;}
@@ -45,7 +48,39 @@ function parseOrderFile(text,seat){
     seen2.add(id);
     if(!DONE.has(String(r.status||'').toLowerCase()))items.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',status:String(r.status||'open').toLowerCase()});
   }
-  return {ids,done,items,exclusive:doc.exclusive===true,updatedMs:Number.isFinite(u)?u:0};
+  // Completed archive source (Owner Instruction #76): file entries whose status is completed/complete/done.
+  const completedItems=[];const listed=new Set();const seen3=new Set();
+  for(const r of rows){
+    const id=r&&typeof r.task_id==='string'?r.task_id.trim():'';
+    if(!id||id.length>120)continue;
+    listed.add(id);
+    if(seen3.has(id)||!COMPLETED.has(String(r.status||'').toLowerCase()))continue;
+    seen3.add(id);
+    const ca=r.completed_at||r.completedAt||r.ts||null;
+    completedItems.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',completed_at:typeof ca==='string'||typeof ca==='number'?ca:null});
+  }
+  return {ids,done,items,completedItems,listed,exclusive:doc.exclusive===true,updatedMs:Number.isFinite(u)?u:0};
+}
+function tsOf(v){if(v==null)return 0;const t=v instanceof Date?v.getTime():Date.parse(String(v));return Number.isFinite(t)?t:0;}
+// Pure: completed archive for one seat = completed file entries + completed hub_tasks rows (rows are already lane-filtered).
+// Exclusive seats only archive ids their file lists; other seats also archive their lane's recent completed hub rows.
+function completedFor(seat,order,doneRows){
+  const o=order||emptyOrder();
+  const lane=LANES[seat];
+  const byId=new Map();
+  const add=(id,title,at,source)=>{
+    const prev=byId.get(id);
+    const iso=at==null?null:(at instanceof Date?at.toISOString():(typeof at==='number'?new Date(at).toISOString():String(at)));
+    if(prev){if(!prev.title&&title)prev.title=title;if(!prev.completed_at&&iso)prev.completed_at=iso;if(source==='hub_tasks')prev.source='hub_tasks';return;}
+    byId.set(id,{task_id:id,title:title||'',completed_at:iso,source});
+  };
+  for(const it of (o.completedItems||[]))add(it.task_id,it.title,it.completed_at,'backlog_file');
+  for(const r of (doneRows||[])){
+    if(!r||!r.task_id||!COMPLETED.has(String(r.status||'').toLowerCase()))continue;
+    if(o.exclusive===true&&!(o.listed&&o.listed.has(r.task_id)))continue;
+    add(r.task_id,typeof r.title==='string'?r.title.trim():'',r.completed_at,'hub_tasks');
+  }
+  return [...byId.values()].map((e,i)=>({e,i})).sort((a,b)=>{const d=tsOf(b.e.completed_at)-tsOf(a.e.completed_at);return d!==0?d:a.i-b.i;}).slice(0,COMPLETED_MAX).map(({e},i)=>({id:e.task_id,task_id:e.task_id,ask:e.title||e.task_id,title:e.title||'',seat,lane,lane_number:LANE_NUMBERS[seat],status:'completed',display_status:'completed',completed_at:e.completed_at,ts:e.completed_at,source:e.source,position:i+1}));
 }
 function loadBundled(dir){
   const out={};
@@ -59,27 +94,29 @@ function loadBundled(dir){
 const state={orders:loadBundled(),rev:0,source:'bundled',commit:null,refreshedAt:0,lastWebhookAt:0,inflight:null};
 
 // Pure: DB rows (already in Hub V2 priority order) + order file -> active window + backlog.
-function compute(seat,rows,order,known){
+function compute(seat,rows,order,known,doneRows){
   const o=order||emptyOrder();
+  const completed=completedFor(seat,o,doneRows);
+  const doneIds=new Set((doneRows||[]).filter(r=>r&&r.task_id&&DONE.has(String(r.status||'').toLowerCase())).map(r=>r.task_id));
   // Exclusive list (Chief of Grok clean-up, preview): the file is the whole list.
   // Only entries in the file are shown, in file order, with the file's titles.
   // Other open lane rows in hub_tasks are neither shown nor changed.
   if(o.exclusive===true){
     const dbById=new Map((rows||[]).filter(r=>r&&r.task_id).map(r=>[r.task_id,r]));
-    const keep=(o.items||[]).filter(it=>{const d=dbById.get(it.task_id);return !d||OPEN.has(d.status);});
+    const keep=(o.items||[]).filter(it=>{const d=dbById.get(it.task_id);return !doneIds.has(it.task_id)&&(!d||OPEN.has(d.status));});
     const laneX=LANES[seat];
     let nextX=false;
     const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||(seat==='dot'&&it.status==='in_progress');const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true},seat==='dot'&&claimed?{in_progress:true}:{},extra);};
     const activeX=keep.slice(0,WINDOW).map((it,i)=>{const d=dbById.get(it.task_id);let ds=(d&&d.status==='claimed')||(seat==='dot'&&it.status==='in_progress')?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
     const backlogX=keep.slice(WINDOW).map((it,i)=>itemX(it,{position:i+1,display_status:'backlog'}));
-    return {seat,lane:laneX,window:WINDOW,activeCount:activeX.length,backlogCount:backlogX.length,active:activeX,backlog:backlogX,exclusive:true};
+    return {seat,lane:laneX,window:WINDOW,activeCount:activeX.length,backlogCount:backlogX.length,active:activeX,backlog:backlogX,completed,completedCount:completed.length,exclusive:true};
   }
   const rank=new Map(o.ids.map((id,i)=>[id,i]));
   // NPS-212 (3-chief parity): voice-to-task writes a new entry straight into chief-backlog/<seat>.json. For Chief of Dots / Chief of
   // ChatGPT (non-exclusive seats) that entry has no hub_tasks row yet, so it used to be invisible. File entries that are still open and
   // have NO hub_tasks row at all (any status, any lane, so finished/other-lane tasks are never resurrected) now show on the board.
   const virt=known instanceof Set?(o.items||[]).filter(it=>!known.has(it.task_id)&&!o.done.has(it.task_id)).map(it=>({task_id:it.task_id,title:it.title,status:'open',assigned_to:LANES[seat],created_at:null,file_only:true})):[];
-  const open=[...(rows||[]).filter(r=>r&&OPEN.has(r.status)&&!o.done.has(r.task_id)),...virt];
+  const open=[...(rows||[]).filter(r=>r&&OPEN.has(r.status)&&!o.done.has(r.task_id)&&!doneIds.has(r.task_id)),...virt.filter(v=>!doneIds.has(v.task_id))];
   // A task NOT in the ranked order file that was created AFTER the file was last authored is a fresh request:
   // it goes above the ranked list, newest first (so the newest request is #1). Before, every unranked task sorted
   // last (Infinity), behind all ranked tasks and normally past slot 20, so a newer request could never become #1.
@@ -101,13 +138,20 @@ function compute(seat,rows,order,known){
     return item(r,{slot:i+1,display_status:ds});
   });
   const backlog=sorted.slice(WINDOW).map((r,i)=>item(r,{position:i+1,display_status:'backlog'}));
-  return {seat,lane,window:WINDOW,activeCount:active.length,backlogCount:backlog.length,active,backlog};
+  return {seat,lane,window:WINDOW,activeCount:active.length,backlogCount:backlog.length,active,backlog,completed,completedCount:completed.length};
 }
 
 async function readLaneRows(c){
   const lanes=SEATS.map(s=>LANES[s]);
   const q=await c.query("SELECT task_id,title,status,assigned_to,created_at FROM hub_tasks WHERE assigned_to = ANY($1) AND status IN ('open','claimed','parked') ORDER BY priority DESC, created_at, task_id",[lanes]); // 'parked' rows are carried so an exclusive list can drop a parked entry (compute() only shows open/claimed)
   return (q&&Array.isArray(q.rows)?q.rows:[]);
+}
+// Completed hub_tasks rows per lane (read-only SELECT; newest first, capped). Failure -> no DB-sourced archive, never an error.
+async function readDoneRows(c){
+  try{
+    const q=await c.query("SELECT task_id,title,status,assigned_to,completed_at FROM hub_tasks WHERE assigned_to = ANY($1) AND status IN ('completed','complete','done') ORDER BY completed_at DESC NULLS LAST, task_id LIMIT 500",[SEATS.map(s=>LANES[s])]);
+    return (q&&Array.isArray(q.rows)?q.rows:[]);
+  }catch{return [];}
 }
 // NPS-212: tasks parked by an expired worker lease, per Chief seat (same lane mapping for all three seats). Parked tasks are not open,
 // so they leave the 1-20 slots (backlog #1 promotes) and wait here for a manual unpark; they are never retried automatically.
@@ -136,8 +180,9 @@ async function readKnownIds(c){
 async function rollingQueues(c){
   const rows=await readLaneRows(c);
   const known=await readKnownIds(c);
+  const doneRows=await readDoneRows(c);
   const out={};
-  for(const seat of SEATS)out[seat]=compute(seat,rows.filter(r=>r.assigned_to===LANES[seat]),state.orders[seat],known);
+  for(const seat of SEATS)out[seat]=compute(seat,rows.filter(r=>r.assigned_to===LANES[seat]),state.orders[seat],known,doneRows.filter(r=>r.assigned_to===LANES[seat]));
   return out;
 }
 // Numeric (<=20 digits) signature so the dashboard long-poll wakes on any lane task change or order refresh.
@@ -227,4 +272,4 @@ async function handleWebhook({req,env,fetch,now}){
 function status(){return {source:state.source,commit:state.commit,rev:state.rev,order_counts:Object.fromEntries(SEATS.map(s=>[s,state.orders[s].ids.length]))};}
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={WINDOW,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};
+module.exports={WINDOW,COMPLETED,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

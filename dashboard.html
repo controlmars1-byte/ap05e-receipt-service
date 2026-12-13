@@ -347,7 +347,7 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #chief-controls .fs-btn{margin:0;}
 #grok-chief #grok-heart-result{display:block;text-align:center;font-size:11px;min-height:0;}
 #grok-chief #grok-heart-result:empty{display:none;}
-.wd-btn{width:auto;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.02em;cursor:pointer;white-space:nowrap;border:1px solid;transition:box-shadow .2s ease,background .2s ease;}
+.wd-btn{width:auto;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.02em;cursor:pointer;white-space:nowrap;border:1px solid;transition:none;}
 .wd-btn[data-wd=on]{background:#052e16;color:#bbf7d0;border-color:#22c55e;box-shadow:0 0 8px #22c55e,0 0 18px rgba(34,197,94,.6);}
 .wd-btn[data-wd=off]{background:#450a0a;color:#fecaca;border-color:#ef4444;box-shadow:0 0 8px #ef4444,0 0 18px rgba(239,68,68,.6);}
 .wd-btn:focus-visible{outline:2px solid #fff;outline-offset:2px;}
@@ -509,7 +509,7 @@ body #grok-chief[data-chief-seat="astra"] #grok-chief-heading{color:#d8b4fe!impo
   </div>
 <div id="msg"></div>
 
-<div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="hub-color-legend" role="note" aria-label="Color key"><span class="hcl-item" data-color="blue"><span class="hcl-dot" style="background:#3b82f6"></span>Working</span><span class="hcl-item" data-color="green"><span class="hcl-dot" style="background:#22c55e"></span>Completed</span><span class="hcl-item" data-color="red"><span class="hcl-dot" style="background:#ef4444"></span>Watchdog OFF</span></div><div id="grok-selected-chief" aria-live="polite">Chief of Dots</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><div id="chief-controls" role="group" aria-label="Chief controls"><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Check Status" aria-pressed="false" title="Check Status: refresh only"><span aria-hidden="true">♥</span></button><button type="button" id="watchdog-toggle" class="wd-btn" data-wd="on" aria-pressed="true" title="Watchdog is on. Click to turn it off.">Watchdog ON</button></div><span id="watchdog-status" role="status" class="meta" style="display:block;text-align:center;font-size:11px;min-height:0"></span><span id="grok-heart-result" role="status" class="grok-heart-result"></span>
+<div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="hub-color-legend" role="note" aria-label="Color key"><span class="hcl-item" data-color="blue"><span class="hcl-dot" style="background:#3b82f6"></span>Working</span><span class="hcl-item" data-color="green"><span class="hcl-dot" style="background:#22c55e"></span>Completed</span><span class="hcl-item" data-color="red"><span class="hcl-dot" style="background:#ef4444"></span>Watchdog OFF</span></div><div id="grok-selected-chief" aria-live="polite">Chief of Dots</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><div id="chief-controls" role="group" aria-label="Chief controls"><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Check Status" aria-pressed="false" title="Check Status: refresh only"><span aria-hidden="true">♥</span></button><button type="button" id="watchdog-toggle" class="wd-btn" data-wd="on" data-watchdog-state="ON" aria-pressed="true" title="Watchdog is on. Click to turn it off.">Watchdog ON</button></div><span id="watchdog-status" role="status" class="meta" style="display:block;text-align:center;font-size:11px;min-height:0"></span><span id="grok-heart-result" role="status" class="grok-heart-result"></span>
     <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><div id="chief-current-work" hidden aria-live="polite"><div id="chief-current-line" hidden></div><div id="chief-next-line" hidden></div></div><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span><details id="chief-overflow" hidden><summary id="chief-overflow-sum">Older tasks</summary><ol id="chief-overflow-list"></ol><button id="chief-overflow-more" type="button" hidden>Load more</button></details></section>
   <div id="chief-page-tabs" role="tablist" aria-label="Chief task pages"><button type="button" role="tab" data-chief-page="1" aria-selected="true">1</button><button type="button" role="tab" data-chief-page="2" aria-selected="false">2</button><button type="button" role="tab" data-chief-page="3" aria-selected="false">3</button><button type="button" role="tab" data-chief-page="4" aria-selected="false">4</button></div>
   </aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
@@ -1611,18 +1611,36 @@ window.updateOverallBar=function(steps,agMap){
  var NAMES={grok:"Chief of Grok",dot:"Chief of Dots",astra:"Chief of ChatGPT"};
  var boards={};
  function seat(){var c=window.__chiefOfStaff;var s=c&&c.seat;if(!s){var p=document.getElementById("grok-chief");s=p&&p.dataset.chiefSeat;}return NAMES[s]?s:"grok";}
- function paint(on){btn.dataset.wd=on?"on":"off";btn.textContent=on?"Watchdog ON":"Watchdog OFF";btn.setAttribute("aria-pressed",String(on));btn.title=NAMES[seat()]+": watchdog is "+(on?"on and the chief keeps working. Click to turn it off.":"off and the chief is waiting for instructions. Click to turn it on.");}
+ function paint(on){btn.dataset.wd=on?"on":"off";btn.dataset.watchdogState=on?"ON":"OFF";btn.textContent=on?"Watchdog ON":"Watchdog OFF";btn.setAttribute("aria-pressed",String(on));btn.title=NAMES[seat()]+": watchdog is "+(on?"on and the chief keeps working. Click to turn it off.":"off and the chief is waiting for instructions. Click to turn it on.");}
  function on(b){return b?(b.enabled!==false&&b.paused_by_owner!==true):true;}
- function render(){var b=boards[seat()];paint(on(b));var st=document.getElementById("watchdog-status");if(st)st.textContent=b&&!on(b)?(b.settling?"Finishing the current task, then pausing with no new tasks.":"The watchdog is off and this chief is parked idle waiting for Tiffany."):"";}
- // The server is the single source of truth. While a click is in flight the UI is locked and any poll that started before the click finished is ignored,
- // so a stale or cached reply can never flash the opposite colour.
- var locked=false,epoch=0;
- function load(){var my=epoch;fetch("/hub/autopilot",{cache:"no-store",headers:{"Cache-Control":"no-cache"}}).then(function(r){return r.json();}).then(function(j){if(locked||my!==epoch)return;if(j&&j.boards){boards=j.boards;render();}}).catch(function(){});}
+ function statusEl(){return document.getElementById("watchdog-status");}
+ function render(){var s=seat();var b=boards[s];var held=heldFor(s);var shown=held===null?on(b):held;paint(shown);var st=statusEl();if(st&&st.dataset.wdError==="1")return;if(st)st.textContent=b&&!shown?(b.settling?"Finishing the current task, then pausing with no new tasks.":"The watchdog is off and this chief is parked idle waiting for Tiffany."):"";}
+ // Optimistic UI (Tiffany, 13 Dec 2026): the click repaints the button synchronously, before the server answers.
+ // While a click is pending (or for up to 8 seconds after it) polls and live feeds can never repaint the opposite state.
+ // The server stays the single source of truth once the background POST settles.
+ var pending={},epoch=0,seq={};
+ window.watchdogOptimisticUntil=window.watchdogOptimisticUntil||0;
+ function heldFor(s){var p=pending[s];if(!p)return null;if(p.inflight||Date.now()<p.until)return p.on;delete pending[s];return null;}
+ function load(){var my=epoch;fetch("/hub/autopilot",{cache:"no-store",headers:{"Cache-Control":"no-cache"}}).then(function(r){return r.json();}).then(function(j){if(my!==epoch)return;if(j&&j.boards){boards=j.boards;render();}}).catch(function(){});}
+ function frontPing(s){ // front-end ON ping at the same instant as the green flip (only when the browser already allows notifications)
+  try{if("Notification" in window&&Notification.permission==="granted"){var n=new Notification(NAMES[s]+" Watchdog is now ON",{body:NAMES[s]+" Watchdog is now ON and actively working through tasks.",tag:"watchdog-armed-"+s});window.__watchdogFrontPing={board:s,at:Date.now()};}}catch(e){}
+ }
+ function showError(msg){var st=statusEl();if(st){st.dataset.wdError="1";st.textContent=msg;st.title=msg;}btn.title=msg;setTimeout(function(){if(st){delete st.dataset.wdError;st.title="";}render();},6000);}
  btn.addEventListener("click",function(){
-  if(locked)return;
-  var s=seat();var next=!on(boards[s]);locked=true;epoch++;btn.disabled=true;
-  boards[s]=Object.assign({},boards[s],{enabled:next,paused_by_owner:!next});paint(next); // shows the new colour straight away
-  fetch("/hub/autopilot",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({board:s,enabled:next})}).then(function(r){return r.json();}).then(function(j){locked=false;epoch++;btn.disabled=false;if(j&&j.ok){boards[s]=j;render();}else load();}).catch(function(){locked=false;epoch++;btn.disabled=false;load();});
+  var s=seat();var cur=heldFor(s);if(cur===null)cur=on(boards[s]);
+  var next=!cur;epoch++;var mySeq=(seq[s]=(seq[s]||0)+1);
+  var until=Date.now()+8000;pending[s]={on:next,until:until,inflight:true};window.watchdogOptimisticUntil=until;
+  boards[s]=Object.assign({},boards[s],{enabled:next,paused_by_owner:!next});
+  var st=statusEl();if(st)delete st.dataset.wdError;
+  paint(next);render(); // synchronous: 0ms UI latency
+  if(next===true)frontPing(s);
+  // Background sync (keepalive so it still completes if the page is left). The server fires the three-channel watchdog.armed ping on OFF->ON only; OFF never pings.
+  fetch("/hub/autopilot",{method:"POST",cache:"no-store",keepalive:true,headers:{"Content-Type":"application/json"},body:JSON.stringify({board:s,enabled:next})}).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j};});}).then(function(x){
+   if(mySeq!==seq[s])return; // a newer click on this board owns the button now
+   epoch++;var p=pending[s];
+   if(x.ok&&x.j&&x.j.ok){boards[s]=x.j;if(p&&p.on===next){p.inflight=false;p.until=Math.min(p.until,Date.now()+1500);}render();}
+   else {if(p&&p.on===next)delete pending[s];showError("Could not save the Watchdog change. Showing the server state.");load();}
+  }).catch(function(){if(mySeq!==seq[s])return;epoch++;var p=pending[s];if(p&&p.on===next)delete pending[s];showError("Network problem: the Watchdog change was not saved. Showing the server state.");load();});
  });
  document.addEventListener("cos-changed",render);
  document.addEventListener("click",function(ev){if(ev.target&&ev.target.closest&&ev.target.closest("#page-tabs [data-chief-seat]"))setTimeout(render,0);},true);

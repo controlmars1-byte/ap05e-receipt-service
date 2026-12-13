@@ -1007,7 +1007,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         // Seed the Chief of Staff panel with the active chief so the very first render matches /hub/chief-of-staff (COB-GROK-87).
         try {
           const cos = require('./chiefOfStaff').get();
-          const seatNames = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of Astra' };
+          const seatNames = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT' };
           if (cos && seatNames[cos.seat]) {
             html = html.replace('aria-labelledby="grok-chief-heading" data-chief-seat="dot">', 'aria-labelledby="grok-chief-heading" data-chief-seat="' + cos.seat + '">');
             html = html.replace('<div id="grok-selected-chief" aria-live="polite">Chief of Dots</div>', '<div id="grok-selected-chief" aria-live="polite">' + seatNames[cos.seat] + '</div>');

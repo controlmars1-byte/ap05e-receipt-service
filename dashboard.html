@@ -312,7 +312,7 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 /* Owner Instruction #75: Chief of Dots board ONLY - a slot that moved queued -> in_progress (claimed, display_status=active) lights green. Not tied to heartbeat. */
 #grok-chief[data-chief-seat=dot] .mc-ask-box[data-direct-status=active]{color:#60a5fa!important;background:radial-gradient(circle at calc(100% - 7px) 7px,#3b82f6 0 3px,transparent 4px),rgba(59,130,246,.16)!important;box-shadow:inset 3px 0 0 #3b82f6,0 0 10px rgba(59,130,246,.55)!important;}
 /* Clock-in indicator for all three chiefs (Chief of Grok, Chief of ChatGPT): in_progress slot (display_status=active) lights green, same as Chief of Dots. */
-#grok-chief[data-chief-seat=grok] .mc-ask-box[data-direct-status=active],#grok-chief[data-chief-seat=astra] .mc-ask-box[data-direct-status=active]{color:#60a5fa!important;background:radial-gradient(circle at calc(100% - 7px) 7px,#3b82f6 0 3px,transparent 4px),rgba(59,130,246,.16)!important;box-shadow:inset 3px 0 0 #3b82f6,0 0 10px rgba(59,130,246,.55)!important;}
+#grok-chief[data-chief-seat=grok] .mc-ask-box[data-direct-status=active],#grok-chief[data-chief-seat=astra] .mc-ask-box[data-direct-status=active],#grok-chief[data-chief-seat=claude] .mc-ask-box[data-direct-status=active]{color:#60a5fa!important;background:radial-gradient(circle at calc(100% - 7px) 7px,#3b82f6 0 3px,transparent 4px),rgba(59,130,246,.16)!important;box-shadow:inset 3px 0 0 #3b82f6,0 0 10px rgba(59,130,246,.55)!important;}
 /* Slot 1 pin rule (all three Chief boards): ONLY slot 1 may show the active-work green + pulse; slots 2-10 are neutral. */
 @keyframes slot1-pulse{0%,100%{box-shadow:inset 3px 0 0 #3b82f6,0 0 6px rgba(59,130,246,.55);}50%{box-shadow:inset 3px 0 0 #60a5fa,0 0 18px rgba(96,165,250,.95);}}
 #grok-chief .mc-ask-box[data-direct-status=active],#astra-direct-tasks .astra-ask-box[data-direct-status=active]{animation:slot1-pulse 1.4s ease-in-out infinite;}
@@ -445,12 +445,15 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 body #grok-chief[data-chief-seat="grok"]{border-color:rgba(34,197,94,0.72)!important;box-shadow:0 0 14px rgba(34,197,94,0.16),inset 0 1px 0 rgba(134,239,172,.18)!important;background-color:rgba(34,197,94,0.06)!important;background-image:linear-gradient(180deg,rgba(34,197,94,0.10),rgba(34,197,94,0.02)),linear-gradient(150deg,rgba(20,33,58,.87),rgba(9,15,29,.91))!important;}
 body #grok-chief[data-chief-seat="dot"]{border-color:rgba(56,189,248,0.75)!important;box-shadow:0 0 14px rgba(56,189,248,0.18),inset 0 1px 0 rgba(125,211,252,.18)!important;background-color:rgba(56,189,248,0.06)!important;background-image:linear-gradient(180deg,rgba(56,189,248,0.10),rgba(56,189,248,0.02)),linear-gradient(150deg,rgba(20,33,58,.87),rgba(9,15,29,.91))!important;}
 body #grok-chief[data-chief-seat="astra"]{border-color:rgba(168,85,247,0.75)!important;box-shadow:0 0 14px rgba(168,85,247,0.18),inset 0 1px 0 rgba(216,180,254,.18)!important;background-color:rgba(168,85,247,0.06)!important;background-image:linear-gradient(180deg,rgba(168,85,247,0.10),rgba(168,85,247,0.02)),linear-gradient(150deg,rgba(20,33,58,.87),rgba(9,15,29,.91))!important;}
+body #grok-chief[data-chief-seat="claude"]{border-color:rgba(251,113,133,0.75)!important;box-shadow:0 0 14px rgba(251,113,133,0.18),inset 0 1px 0 rgba(254,205,211,.18)!important;background-color:rgba(251,113,133,0.06)!important;background-image:linear-gradient(180deg,rgba(251,113,133,0.10),rgba(251,113,133,0.02)),linear-gradient(150deg,rgba(20,33,58,.87),rgba(9,15,29,.91))!important;}
 body #grok-chief[data-chief-seat="grok"] #grok-selected-chief,body #grok-chief[data-chief-seat="grok"] #tab-master-chief{color:#86efac!important;border-color:rgba(34,197,94,0.72)!important;box-shadow:0 0 12px rgba(34,197,94,.22)!important;background:rgba(34,197,94,0.06)!important;}
 body #grok-chief[data-chief-seat="dot"] #grok-selected-chief{color:#7dd3fc!important;border-color:rgba(56,189,248,0.75)!important;box-shadow:0 0 12px rgba(56,189,248,.24)!important;background:rgba(56,189,248,0.06)!important;}
 body #grok-chief[data-chief-seat="astra"] #grok-selected-chief{color:#d8b4fe!important;border-color:rgba(168,85,247,0.75)!important;box-shadow:0 0 12px rgba(168,85,247,.24)!important;background:rgba(168,85,247,0.06)!important;}
+body #grok-chief[data-chief-seat="claude"] #grok-selected-chief{color:#fda4af!important;border-color:rgba(251,113,133,0.75)!important;box-shadow:0 0 12px rgba(251,113,133,.24)!important;background:rgba(251,113,133,0.06)!important;}
 body #grok-chief[data-chief-seat="grok"] #grok-chief-heading{color:#86efac!important;}
 body #grok-chief[data-chief-seat="dot"] #grok-chief-heading{color:#7dd3fc!important;}
 body #grok-chief[data-chief-seat="astra"] #grok-chief-heading{color:#d8b4fe!important;}
+body #grok-chief[data-chief-seat="claude"] #grok-chief-heading{color:#fda4af!important;}
 /* COB-GROK-67: panel number headings stay white */
 #grid .card > .name{color:#ffffff!important;}
 #grid .card > .name .panel-number-label{color:#ffffff!important;}
@@ -488,7 +491,7 @@ body #grok-chief[data-chief-seat="astra"] #grok-chief-heading{color:#d8b4fe!impo
   </div>
 <div style="display:flex;gap:8px;margin:12px 0 16px 0" id="page-tabs" aria-label="Dashboard views">
   <button id="tab-chief-grok" type="button" onclick="focusLane('MASTER_GROK')" title="Chief of Grok" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800;text-align:left" data-chief-seat="grok" data-cos-active="true" aria-pressed="false"><span><span id="dot-tab-cg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px" hidden="hidden"></span>Chief of Grok</span><span id="cg-tab-activity" style="font-size:11px;font-weight:700;color:#4ade80;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" hidden="hidden"></span></button>
-  <button type="button" data-chief-seat="astra" data-cos-active="false" aria-pressed="false">Chief of ChatGPT</button><button type="button" data-chief-seat="dot" data-cos-active="false" aria-pressed="true">Chief of Dots</button><button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1</button>
+  <button type="button" data-chief-seat="astra" data-cos-active="false" aria-pressed="false">Chief of ChatGPT</button><button type="button" data-chief-seat="claude" data-cos-active="false" aria-pressed="false">Chief of Claude</button><button type="button" data-chief-seat="dot" data-cos-active="false" aria-pressed="true">Chief of Dots</button><button id="tab-p1" type="button" onclick="showPage(1)" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0f172a;color:#fff;cursor:pointer;font-weight:600">Page 1</button>
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2</button>
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
@@ -1158,9 +1161,9 @@ load();setInterval(load,2000);
 (function(){
   function esc(x){return String(x==null?'':x);}
   // Fresh start: legacy asks are archived. Each Chief owns a separate empty queue.
-  var chiefQueues={dot:{},astra:{},grok:{}};
+  var chiefQueues={dot:{},astra:{},grok:{},claude:{}};
   window.applyChiefIntake=function(seat,s){chiefQueues[seat]={};for(var c of (s.slots||[])){chiefQueues[seat][c.slot]={slot:c.slot,id:c.request_key,task_id:c.request_key,ask:c.title,title:c.title,status:c.status,display_status:c.slot===1?'next':c.status};}loadAsks();};
-  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){if(window.__chiefIntakeLive&&window.__chiefIntakeLive[seat])continue;chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=20)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
+  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok','claude']){if(window.__chiefIntakeLive&&window.__chiefIntakeLive[seat])continue;chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=20)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
   var asks=chiefQueues.dot;
   function preview(slot){
     var pv=document.getElementById('mc-ask-preview');if(!pv)return;
@@ -1314,7 +1317,7 @@ window.updateOverallBar=function(steps,agMap){
       const readAt=Number(grid.dataset.hubReadAt); const readFresh=readAt>0&&Date.now()-readAt>=0&&Date.now()-readAt<=8000;
       const chief=!!card?.dataset.chiefPanel;
       const on=readFresh&&fresh&&(chief?true:card.classList.contains('green')&&card.querySelector('.pill')?.textContent.startsWith('CLOCKED ON'));
-      if(chief){card.dataset.chiefOnline=String(!!on);card.classList.toggle('green',!!on);card.classList.toggle('grey',!on);const pill=card.querySelector('.pill');if(pill){pill.classList.toggle('green',!!on);pill.classList.toggle('grey',!on);pill.textContent=on?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED';}const seat={ASTRA:'astra',DOT_CHIEF:'dot',MASTER_GROK:'grok'}[card.dataset.chiefPanel];const btn=document.querySelector('#page-tabs [data-chief-seat="'+seat+'"]');if(btn)btn.dataset.chiefOnline=String(!!on);if(seat==='grok'){const mb=document.getElementById('tab-master-chief');if(mb)mb.dataset.chiefOnline=String(!!on);}}
+      if(chief){card.dataset.chiefOnline=String(!!on);card.classList.toggle('green',!!on);card.classList.toggle('grey',!on);const pill=card.querySelector('.pill');if(pill){pill.classList.toggle('green',!!on);pill.classList.toggle('grey',!on);pill.textContent=on?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED';}const seat={ASTRA:'astra',DOT_CHIEF:'dot',MASTER_GROK:'grok',CLAUDE_CHIEF:'claude'}[card.dataset.chiefPanel];const btn=document.querySelector('#page-tabs [data-chief-seat="'+seat+'"]');if(btn)btn.dataset.chiefOnline=String(!!on);if(seat==='grok'){const mb=document.getElementById('tab-master-chief');if(mb)mb.dataset.chiefOnline=String(!!on);}}
       const hasTask=!!card?.querySelector('.active-task')?.textContent.trim();
       arc.classList.toggle('signal-live',!!on);
       const emblem=card?.querySelector('.grok-classic-agent-icon');
@@ -1351,8 +1354,8 @@ window.updateOverallBar=function(steps,agMap){
   const panel=document.getElementById('grok-chief');
   const selected=document.getElementById('grok-selected-chief');
   const seats=[...document.querySelectorAll('#page-tabs [data-chief-seat]')];
-  const names={dot:'Chief of Dots',astra:'Chief of ChatGPT',grok:'Chief of Grok'};
-  const target={dot:['DOT_TWO_THREE',3],astra:['ASTRA',1],grok:['MASTER_GROK',6]};
+  const names={dot:'Chief of Dots',astra:'Chief of ChatGPT',grok:'Chief of Grok',claude:'Chief of Claude'};
+  const target={dot:['DOT_TWO_THREE',3],astra:['ASTRA',1],grok:['MASTER_GROK',6],claude:['CLAUDE_CHIEF',8]};
   const grid=document.getElementById('grid');
   function pointChief(){
     const emblem=document.getElementById('grok-classic-agent-icon');
@@ -1586,7 +1589,7 @@ window.updateOverallBar=function(steps,agMap){
 </script><script id="watchdog-toggle-script">
 (function(){
  var btn=document.getElementById("watchdog-toggle");if(!btn)return;
- var NAMES={grok:"Chief of Grok",dot:"Chief of Dots",astra:"Chief of ChatGPT"};
+ var NAMES={grok:"Chief of Grok",dot:"Chief of Dots",astra:"Chief of ChatGPT",claude:"Chief of Claude"};
  var boards={};
  function seat(){var c=window.__chiefOfStaff;var s=c&&c.seat;if(!s){var p=document.getElementById("grok-chief");s=p&&p.dataset.chiefSeat;}return NAMES[s]?s:"grok";}
  function paint(on){btn.dataset.wd=on?"on":"off";btn.dataset.watchdogState=on?"ON":"OFF";btn.textContent=on?"Watchdog ON":"Watchdog OFF";btn.setAttribute("aria-pressed",String(on));btn.title=NAMES[seat()]+": watchdog is "+(on?"on and the chief keeps working. Click to turn it off.":"off and the chief is waiting for instructions. Click to turn it on.");}
@@ -1783,6 +1786,7 @@ var FIXED=[
  {c:'#4ade80',a:['grok','master bot','masterbot','master grok','chief of grok','master chief','master_grok']},
  {c:'#38bdf8',a:['dot','dots','chief of dots','chief of dot','dot chief','dot_chief']},
  {c:'#c084fc',a:['astra','astra 6.3','astra 6.3 terminal','chatgpt','chat gpt','chief of chatgpt','astra terminal']},
+ {c:'#fb7185',a:['chief of claude','claude chief','chief claude','claude_chief']},
  {c:'#fbbf24',a:['gemini']},
  {c:'#2dd4bf',a:['dot 1','dot one','grok agent 3','grok_agent_3']},
  {c:'#fb923c',a:['dot 2','dot two','dot_two']},
@@ -1790,7 +1794,7 @@ var FIXED=[
  {c:'#818cf8',a:['dot 3','dot three','dot_three']},
  {c:'#a3e635',a:['grok 4.7 build','grok build','grok_build','grok 4 7 build']}
 ];
-var OVERFLOW=['#facc15','#e879f9','#60a5fa','#fb7185','#34d399','#f97316','#67e8f9'];
+var OVERFLOW=['#facc15','#e879f9','#60a5fa','#f43f5e','#34d399','#f97316','#67e8f9'];
 var extra={};try{extra=JSON.parse(localStorage.getItem('hub_agent_overflow_colors')||'{}')||{};}catch(e){extra={};}
 function norm(n){return String(n||'').toLowerCase().replace(/\(lane\s*\d+\)/g,'').replace(/[_\-]+/g,' ').replace(/\s+/g,' ').trim();}
 function lookup(k){for(var i=0;i<FIXED.length;i++){for(var j=0;j<FIXED[i].a.length;j++){if(norm(FIXED[i].a[j])===k)return FIXED[i].c;}}return null;}
@@ -1805,7 +1809,7 @@ window.getAgentColor=function(name){
  return pick;
 };
 var activeSeat=(window.__chiefOfStaff&&window.__chiefOfStaff.seat)||null;
-var SHORT={grok:'Grok',dot:'Dot',astra:'ChatGPT'};
+var SHORT={grok:'Grok',dot:'Dot',astra:'ChatGPT',claude:'Claude'};
 function chiefName(){return SHORT[activeSeat]||null;}
 function loadChief(){fetch('/hub/chief-of-staff',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.seat&&SHORT[j.seat]&&j.seat!==activeSeat){activeSeat=j.seat;schedule();}}).catch(function(){});}
 function span(cls,text,color){var s=document.createElement('span');s.className=cls;s.textContent=text;if(color)s.style.setProperty('color',color,'important');return s;}

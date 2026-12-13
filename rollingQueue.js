@@ -14,8 +14,8 @@ const path=require('path');
 const crypto=require('crypto');
 
 const WINDOW=Number(process.env.CHIEF_PAGE1_MAX)||20; // Page 1 hard cap: 10 visible active tasks per Chief board; the oldest beyond that is hidden in the retrievable archive (never deleted)
-const LANES=Object.freeze({dot:'DOT_CHIEF',astra:'ASTRA',grok:'MASTER_GROK'});
-const LANE_NUMBERS=Object.freeze({dot:1,astra:1,grok:6});
+const LANES=Object.freeze({dot:'DOT_CHIEF',astra:'ASTRA',grok:'MASTER_GROK',claude:'CLAUDE_CHIEF'});
+const LANE_NUMBERS=Object.freeze({dot:1,astra:1,grok:6,claude:8});
 const SEATS=Object.freeze(Object.keys(LANES));
 const REPO='controlmars1-byte/ap05e-receipt-service';
 const BRANCH='main';
@@ -209,7 +209,7 @@ async function readLaneRows(c){
 }
 // Owner Instruction #77: every completed request from all three chief boards is routed into Chief Dot's completed section (completed.dot),
 // tagged with the chief board it came from. completed.grok / completed.astra stay as empty arrays so existing consumers keep working.
-const CHIEF_LABELS=Object.freeze({dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'});
+const CHIEF_LABELS=Object.freeze({dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT',claude:'Chief of Claude'});
 const COMPLETED_VISIBLE=10; // standing default: 10 completed tasks visible at a time (5 left / 5 right on Page 2)
 const COMPLETED_PER_SIDE=5;
 function routeCompleted(perSeat){
@@ -217,7 +217,7 @@ function routeCompleted(perSeat){
   for(const seat of SEATS)for(const e of ((perSeat&&perSeat[seat])||[]))merged.push(Object.assign({},e,{source_seat:seat,chief_label:CHIEF_LABELS[seat],routed_to:'dot'}));
   merged.sort((a,b)=>{const d=tsOf(b.completed_at)-tsOf(a.completed_at);return d!==0?d:(SEATS.indexOf(a.source_seat)-SEATS.indexOf(b.source_seat))||(a.position-b.position);});
   const dot=merged.slice(0,COMPLETED_MAX).map((e,i)=>Object.assign(e,{position:i+1,slot:i<COMPLETED_VISIBLE?i+1:null,visible:i<COMPLETED_VISIBLE}));
-  return {dot,grok:[],astra:[],bySource:Object.fromEntries(SEATS.map(s=>[s,dot.filter(x=>x.source_seat===s).length])),total:dot.length,dropped:merged.length-dot.length};
+  return {dot,grok:[],astra:[],claude:[],bySource:Object.fromEntries(SEATS.map(s=>[s,dot.filter(x=>x.source_seat===s).length])),total:dot.length,dropped:merged.length-dot.length};
 }
 // Completed hub_tasks rows per lane (read-only SELECT; newest first, capped). Failure -> no DB-sourced archive, never an error.
 async function readDoneRows(c){
@@ -352,7 +352,7 @@ async function handleWebhook({req,env,fetch,now}){
   return {status:200,body:{ok:true,refreshed:true,rev:r.rev}};
 }
 // Owner / delegation tag shown on every Page 1 card: 'From: <delegator> -> To: <assignee>' when delegated, otherwise 'Self'.
-const SEAT_BY_NAME={dot:'dot',dots:'dot','chief of dots':'dot',grok:'grok','chief of grok':'grok',astra:'astra',chatgpt:'astra','chief of chatgpt':'astra'};
+const SEAT_BY_NAME={dot:'dot',dots:'dot','chief of dots':'dot',grok:'grok','chief of grok':'grok',astra:'astra',chatgpt:'astra','chief of chatgpt':'astra',claude:'claude','chief of claude':'claude'};
 function personName(v,seat){const k=String(v||'').trim();if(!k)return CHIEF_LABELS[seat];const sd=SEAT_BY_NAME[k.toLowerCase()];return sd?CHIEF_LABELS[sd]:k;}
 function ownerFields(seat,it){const asg=personName(it.assignee,seat);const del=String(it.delegated_by||'').trim()?personName(it.delegated_by,seat):'';const delegated=!!del&&del!==asg;
   return {assignee:asg,delegated_by:delegated?del:null,delegated,owner_tag:delegated?'From: '+del+' \u2192 To: '+asg:'Self'+(String(it.assignee||'').trim()&&asg!==CHIEF_LABELS[seat]?' ('+asg+')':'')};}
@@ -440,6 +440,6 @@ function archiveView(){
   const m=state.manifest||{entries:[]};
   return {ok:true,hidden:true,page1_cap:WINDOW,page2_cap:COMPLETED_MAX,boards,manifest:{updated_at:m.updated_at||null,count:(m.entries||[]).length,entries:m.entries||[]}};
 }
-function _setOrders(o){state.orders=o;state.rev++;}
+function _setOrders(o){state.orders=Object.assign(Object.fromEntries(SEATS.map(s=>[s,emptyOrder()])),o);state.rev++;}
 
 module.exports={layoutTop,idleTick,startIdleLoop,stopIdleLoop,idleStatus,recordFailure,setLaneProbe,isBroken,_idle:idle,archiveView,mirrorManifest,loadManifest,COMPLETED_MAX,applyHold,startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

@@ -1,20 +1,21 @@
 'use strict';
 // Chief of Staff state (13 Dec 2026): exactly ONE active chief. Single source of truth = /workspace/notes/.chief-of-staff.json on the box,
 // mirrored to chief-backlog/chief-of-staff.json in the repo (persists across Render deploys; updated through the GitHub contents API when a token is configured).
-// GET /hub/chief-of-staff -> state. POST /hub/chief-of-staff {seat:'grok'|'dot'|'astra'} (or chief name) -> switch (the dashboard tab click is the only switch).
+// GET /hub/chief-of-staff -> state. POST /hub/chief-of-staff {seat:'grok'|'dot'|'astra'|'claude'} (or chief name) -> switch (the dashboard tab click is the only switch).
 const fs=require('fs');const path=require('path');
 const clock=require('./boardClock');
 const SEATS={
   grok:{active_chief:'Master Bot',board:'Chief of Grok',lane:6},
   dot:{active_chief:'Chief Dot',board:'Chief of Dots',lane:3},
   astra:{active_chief:'Chief of ChatGPT',board:'Chief of ChatGPT',lane:1},
+  claude:{active_chief:'Chief of Claude',board:'Chief of Claude',lane:8},
 };
 const REPO_FILE=path.join(__dirname,'chief-backlog','chief-of-staff.json');
 const boxFile=()=>process.env.CHIEF_OF_STAFF_PATH||'/workspace/notes/.chief-of-staff.json';
 function build(seat,at){const s=SEATS[seat];const d=at?new Date(at):new Date();return {active_chief:s.active_chief,seat,board:s.board,lane:s.lane,updated_at:d.toISOString(),updated_aedt:clock.label(d.getTime())};}
 function load(){try{const j=JSON.parse(fs.readFileSync(REPO_FILE,'utf8'));if(j&&SEATS[j.seat])return Object.assign(build(j.seat,j.updated_at),{updated_at:j.updated_at||new Date().toISOString(),updated_aedt:j.updated_aedt||clock.label(Date.parse(j.updated_at)||Date.now())});}catch{}return build('grok');}
 let state=load();
-function resolve(v){if(!v)return null;const s=String(v).trim().toLowerCase();if(SEATS[s])return s;if(s==='chatgpt'||s==='chief of chatgpt')return 'astra';if(s==='dots'||s==='chief of dots'||s==='chief dot')return 'dot';if(s==='master bot'||s==='chief of grok')return 'grok';return null;}
+function resolve(v){if(!v)return null;const s=String(v).trim().toLowerCase();if(SEATS[s])return s;if(s==='chatgpt'||s==='chief of chatgpt')return 'astra';if(s==='claude'||s==='chief of claude')return 'claude';if(s==='dots'||s==='chief of dots'||s==='chief dot')return 'dot';if(s==='master bot'||s==='chief of grok')return 'grok';return null;}
 function persist(st){
   const out={box:false,repo:false,github:false};const body=JSON.stringify(st,null,2)+'\n';
   try{const p=boxFile();if(fs.existsSync(path.dirname(p))){fs.writeFileSync(p,body,{mode:0o644});out.box=true;}}catch{}

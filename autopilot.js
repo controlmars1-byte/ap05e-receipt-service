@@ -1,6 +1,6 @@
 'use strict';
 // Chief of Staff Autopilot + 2-minute watchdog (Tiffany, 13 Dec 2026).
-// One identical mechanism for all three Chief boards (grok / dot / astra). Default ON for every board.
+// One identical mechanism for all four Chief boards (grok / dot / astra / claude). Default ON for every board.
 //   GET  /hub/autopilot                      -> state of all three boards (+ the active chief of staff)
 //   POST /hub/autopilot {board, enabled}     -> turn one board's watchdog ON (true) or OFF (false, parks the chief idle)
 //   POST /hub/autopilot/clock-in {board} -> a chief clocked in: refreshes the progress timer ONLY. It never turns a watchdog ON (Tiffany, 13 Dec 2026 8:24 PM AEDT: once OFF, it stays OFF until she clicks ON).
@@ -13,8 +13,8 @@ const fs = require('fs');
 const path = require('path');
 const clock = require('./boardClock');
 
-const SEATS = ['grok', 'dot', 'astra'];
-const BOARD = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT' };
+const SEATS = ['grok', 'dot', 'astra', 'claude'];
+const BOARD = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT', claude: 'Chief of Claude' };
 const WATCHDOG_MS = 120000;
 const ESCALATE_AT = 3;
 const WATCHDOG_TICK_MS = 30000;
@@ -50,6 +50,7 @@ function resolve(v) {
   if (s === 'chatgpt' || s === 'chief of chatgpt') return 'astra';
   if (s === 'dots' || s === 'chief of dots' || s === 'chief dot') return 'dot';
   if (s === 'master bot' || s === 'chief of grok') return 'grok';
+  if (s === 'claude' || s === 'chief of claude') return 'claude';
   return null;
 }
 // Invariant: paused_by_owner === true always means enabled === false (nothing may leave a board half-armed).

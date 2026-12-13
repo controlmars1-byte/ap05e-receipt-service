@@ -7,6 +7,7 @@ Owner Instruction #57 (13 Dec 2026, Melbourne/AEDT). One file per Chief seat, ea
 | Chief Dot | DOT_CHIEF (Lane 1) | [dot.json](dot.json) (exclusive, Owner Instruction #74) | 1 | 0 |
 | Chief of Grok (Master Bot) | MASTER_GROK (Lane 6) | [grok.json](grok.json) | 6 | 0 |
 | Astra | ASTRA (Lane 1) | [astra.json](astra.json) | 0 | 0 |
+| Claude | CLAUDE_CHIEF (Lane 8) | [claude.json](claude.json) | 0 | 0 |
 
 ## Automatic promotion rule
 

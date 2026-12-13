@@ -71,11 +71,11 @@ async function snap(){
   assert.equal(by.HA9.source_seat,'astra');
   for(const x of s.completed.dot){assert.equal(x.routed_to,'dot');assert.equal(x.status,'completed');}
   assert.equal(s.completed.dot[0].task_id,'HA9','newest completion first');
-  assert.deepEqual(s.completed_view,{routed_to:'dot',visible:10,per_side:5,total:4,overflow:0,by_source:{dot:1,grok:1,astra:2}});
+  assert.deepEqual(s.completed_view,{routed_to:'dot',visible:10,per_side:5,total:4,overflow:0,by_source:{dot:1,grok:1,astra:2,claude:0}});
   // 10 visible cap: 14 completed across the chiefs -> 14 in completed.dot, exactly slots 1-10 visible, overflow 4
   const many=(seat,n,day)=>Array.from({length:n},(_,i)=>({id:seat+i,task_id:seat+i,title:seat+' '+i,seat,completed_at:'2026-12-'+day+'T0'+i+':00:00+11:00'}));
   const rt=r.routeCompleted({dot:many('dot',5,'10'),grok:many('grok',5,'11'),astra:many('astra',4,'12')});
-  assert.equal(rt.dot.length,10);assert.equal(rt.total,10);assert.deepEqual(rt.bySource,{dot:1,grok:5,astra:4}); // Page 2 hard cap 10: oldest 4 permanently removed
+  assert.equal(rt.dot.length,10);assert.equal(rt.total,10);assert.deepEqual(rt.bySource,{dot:1,grok:5,astra:4,claude:0}); // Page 2 hard cap 10: oldest 4 permanently removed
   assert.equal(rt.dot.filter(x=>x.visible).length,10);assert.deepEqual(rt.dot.filter(x=>x.visible).map(x=>x.slot),[1,2,3,4,5,6,7,8,9,10]);
   assert.ok(rt.dot.slice(10).every(x=>!x.visible&&x.slot===null));assert.equal(rt.dot[0].source_seat,'astra','newest first');
   assert.equal(r.COMPLETED_VISIBLE,10);assert.equal(r.COMPLETED_PER_SIDE,5);

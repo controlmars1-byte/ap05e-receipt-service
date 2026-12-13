@@ -950,7 +950,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
   require('./rollingQueue').setLaneProbe(async (seat) => {
     if (!pool || !dbState.connected) return false;
     const lane = laneRules.LANES[seat === 'dot' ? 'dot' : seat === 'grok' ? 'grok' : ''] || null;
-    const owners = [laneRules.CHIEF_OWNER_FOR ? laneRules.CHIEF_OWNER_FOR[seat] : ({ dot: 'DOT_CHIEF', grok: 'MASTER_GROK', astra: 'ASTRA' })[seat]];
+    const owners = [laneRules.CHIEF_OWNER_FOR ? laneRules.CHIEF_OWNER_FOR[seat] : ({ dot: 'DOT_CHIEF', grok: 'MASTER_GROK', astra: 'ASTRA', claude: 'CLAUDE_CHIEF' })[seat]];
     const r = await pool.query("SELECT assigned_to, COUNT(*)::int AS n FROM hub_tasks WHERE status = 'claimed' AND assigned_to = ANY($1) GROUP BY assigned_to", [owners.concat(lane ? lane.members : [])]);
     const chiefBusy = r.rows.some((x) => x.assigned_to === owners[0] && x.n > 0);
     const laneActive = lane ? r.rows.filter((x) => lane.members.includes(x.assigned_to)).length : 0;
@@ -1007,7 +1007,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         // Seed the Chief of Staff panel with the active chief so the very first render matches /hub/chief-of-staff (COB-GROK-87).
         try {
           const cos = require('./chiefOfStaff').get();
-          const seatNames = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT' };
+          const seatNames = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT', claude: 'Chief of Claude' };
           if (cos && seatNames[cos.seat]) {
             html = html.replace('aria-labelledby="grok-chief-heading" data-chief-seat="dot">', 'aria-labelledby="grok-chief-heading" data-chief-seat="' + cos.seat + '">');
             html = html.replace('<div id="grok-selected-chief" aria-live="polite">Chief of Dots</div>', '<div id="grok-selected-chief" aria-live="polite">' + seatNames[cos.seat] + '</div>');

@@ -8,7 +8,7 @@
 //   readback: POST /hub/chief-intake/readback   (owner token)   -> dashboard reports the card it rendered
 //   confirm : POST /hub/chief-intake/confirm    (owner token)   -> 409 until readback; then "ping Mars" exactly once
 const crypto = require('crypto');
-const SEATS = Object.freeze(['astra', 'dot', 'grok']);
+const SEATS = Object.freeze(['astra', 'dot', 'grok', 'claude']);
 const WINDOW = 20, HALF = 10;
 const listeners = new Set();
 const sha = s => crypto.createHash('sha256').update(String(s)).digest();
@@ -30,7 +30,10 @@ function role(headers, env) {
   return null;
 }
 async function migrate(c) {
-  await c.query("CREATE TABLE IF NOT EXISTS chief_intake (seq BIGSERIAL PRIMARY KEY, request_key TEXT NOT NULL UNIQUE, seat TEXT NOT NULL CHECK (seat IN ('astra','dot','grok')), title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 300), status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','active','done','cancelled')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), readback_at TIMESTAMPTZ, readback_slot INT, pinged_at TIMESTAMPTZ)");
+  await c.query("CREATE TABLE IF NOT EXISTS chief_intake (seq BIGSERIAL PRIMARY KEY, request_key TEXT NOT NULL UNIQUE, seat TEXT NOT NULL CHECK (seat IN ('astra','dot','grok','claude')), title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 300), status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','active','done','cancelled')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), readback_at TIMESTAMPTZ, readback_slot INT, pinged_at TIMESTAMPTZ)");
+  // Existing deployments created the table with a three-seat CHECK: widen it so the fourth chief (claude) can write.
+  await c.query("ALTER TABLE chief_intake DROP CONSTRAINT IF EXISTS chief_intake_seat_check");
+  await c.query("ALTER TABLE chief_intake ADD CONSTRAINT chief_intake_seat_check CHECK (seat IN ('astra','dot','grok','claude'))").catch((e) => { if (!/already exists/i.test(String(e && e.message))) throw e; });
   await c.query("CREATE UNIQUE INDEX IF NOT EXISTS chief_intake_one_active ON chief_intake(seat) WHERE status='active'");
   await c.query("CREATE INDEX IF NOT EXISTS chief_intake_seat_seq ON chief_intake(seat, seq DESC)");
 }

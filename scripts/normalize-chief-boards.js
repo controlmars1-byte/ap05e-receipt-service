@@ -7,7 +7,7 @@ const fs=require('fs');const path=require('path');
 const clock=require('../boardClock');
 const dir=path.join(__dirname,'..','chief-backlog');
 // Per-board hidden archive folders (13 Dec 2026 7:35 PM): evicted tasks are saved as <task_id>.json in the board's own folder.
-const FOLDER={dot:'dots',grok:'grok',astra:'chatgpt'};
+const FOLDER={dot:'dots',grok:'grok',astra:'chatgpt',claude:'claude'};
 const BOX_ROOT=process.env.ARCHIVE_ROOT||'/workspace/archives';
 const repoArch=f=>path.join(dir,'archives',f);
 const boxArch=f=>path.join(BOX_ROOT,f);

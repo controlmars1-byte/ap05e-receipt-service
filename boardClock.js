@@ -12,9 +12,9 @@ function holdMs(env){const raw=(env||process.env).COMPLETED_HOLD_MS;if(raw===und
 const COMPLETED_HOLD_MS=holdMs();
 const BOARD_MAX=100; // hard maximum tasks per Chief board: Slots 1-10 visible on Page 1 + up to 90 in the per-board hidden archive
 const ACTIVE_MAX=20; // Page 1 hard cap per Chief board; the oldest active task beyond it moves to the hidden, retrievable archived_active list (never deleted)
-const BOARD_NAMES={dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'};
+const BOARD_NAMES={dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT',claude:'Chief of Claude'};
 const COMPLETED_MAX=10; // hard cap on the central completed list (all three boards together); oldest permanently removed
-const SEATS=['grok','dot','astra'];
+const SEATS=['grok','dot','astra','claude'];
 const DONE=new Set(['completed','complete','done']);
 const IN_PROGRESS=new Set(['in_progress','claimed','active']);
 function aedt(input){
@@ -113,7 +113,7 @@ function setTaskStatus(input,taskId,action,now){
 // auto-claims it as that board's chief (Chief-Only Exclusive Claim). Never starts a task while one is active/in flight in the lane.
 const CHIEF_IDLE_POLL_MS=30000;
 const idlePollMs=()=>{const n=Number(process.env.CHIEF_IDLE_POLL_MS);return Number.isFinite(n)&&n>=50?Math.floor(n):CHIEF_IDLE_POLL_MS;};
-const CHIEF_OWNER={dot:'DOT_CHIEF',grok:'MASTER_GROK',astra:'ASTRA'};
+const CHIEF_OWNER={dot:'DOT_CHIEF',grok:'MASTER_GROK',astra:'ASTRA',claude:'CLAUDE_CHIEF'};
 // items: open board entries in display order (file order; grok/astra newest-first, dot oldest-first), each {task_id,status}.
 // -> {action:'claim'|'none', reason, task_id?, claimed_by?}. Pure.
 function idleDecision({seat,items,laneBusy,existingClaim}){

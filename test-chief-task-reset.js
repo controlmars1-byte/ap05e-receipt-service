@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const html=fs.readFileSync(require.resolve('./dashboard.html'),'utf8');
 const hub=fs.readFileSync(require.resolve('./hub.js'),'utf8');
-assert.match(html,/chiefQueues=\{dot:\{\},astra:\{\},grok:\{\}\}/);
+assert.match(html,/chiefQueues=\{dot:\{\},astra:\{\},grok:\{\},claude:\{\}\}/);
 assert.doesNotMatch(html,/fetch\(['"]\/hub\/(cos-asks|astra-asks)/);
 assert.match(html,/for\(var i=1;i<=20;i\+\+\)/);
 assert.match(hub,/if \(p === '\/hub\/cos-asks' \|\| p === '\/hub\/astra-asks'\) \{\s*return send\(res, 410,/);

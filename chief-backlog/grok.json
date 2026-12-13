@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-118",
+      "title": "Implement and test the shared JSON and JSONL memory store with file locking for Grok and Dot on Tiffany's laptop",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-117",
       "title": "Grant Dot automatic Tailscale port 3389 remote desktop boot access and Always Allow access on Tiffany's laptop alongside Grok",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-116",
       "title": "Grant Dot voice service Tailscale SSH, PipeWire audio state, Grok heartbeat read access, and VoiceStudio Always Allow access on Tiffany's laptop",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-115",
       "title": "Tell Codex Terminal on Tiffany's laptop to add a Grok-priority turn-taking lock between Grok and Dot voice services",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-114",
       "title": "Tell Codex Terminal on Tiffany's laptop to let Grok and Dot coexist on PipeWire with a shared voice status channel and remove the unknown-status block",
       "lane": "MASTER_GROK",
@@ -44,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-113",
       "title": "Tell Codex Terminal on Tiffany's laptop to use and install VoiceStudio for Dot's voice failover and handback",
       "lane": "MASTER_GROK",
@@ -55,7 +64,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-112",
       "title": "Press Enter in Codex Terminal on Tiffany's laptop to submit the current input or continue wiring Dot voice launch and handback hooks",
       "lane": "MASTER_GROK",
@@ -64,7 +73,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-111",
       "title": "Start dot-voice.service on Tiffany's laptop over Tailscale SSH and verify the 30-second watcher is active",
       "lane": "MASTER_GROK",
@@ -73,7 +82,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-110",
       "title": "Send live automatic voice switching and handback instructions to Codex Terminal on Tiffany's laptop",
       "lane": "MASTER_GROK",
@@ -82,7 +91,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-109",
       "title": "Race all three remote desktop paths to Tiffany's laptop, measure Codex typing latency, and check Guacamole and direct connection revival",
       "lane": "MASTER_GROK",
@@ -91,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-108",
       "title": "Send a test prompt into the open Codex Terminal on Tiffany's laptop and confirm its response",
       "lane": "MASTER_GROK",
@@ -100,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-107",
       "title": "Capture and describe Tiffany's current mars-Latitude-5300 laptop screen over Tailscale SSH",
       "lane": "MASTER_GROK",
@@ -109,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-106",
       "title": "Verify master-bot-box Tailscale rejoin, SSH, RDP port 3389, and Codex process 94490 on mars-Latitude-5300",
       "lane": "MASTER_GROK",
@@ -118,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-105",
       "title": "Race direct laptop connection vs Tailscale RDP port 3389 and open Codex terminal on mars-Latitude-5300",
       "lane": "MASTER_GROK",
@@ -127,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-104",
       "title": "Check which remote desktop connection path is actively in use right now",
       "lane": "MASTER_GROK",
@@ -136,7 +145,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-103",
       "title": "Verify mars-Latitude-5300 Tailscale peer, SSH access, RDP port 3389, and Guacamole reachability",
       "lane": "MASTER_GROK",
@@ -145,7 +154,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "COB-GROK-102",
       "title": "Check Tailscale peer visibility and remote desktop reachability on mars-Latitude-5300",
       "lane": "MASTER_GROK",
@@ -154,7 +163,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 18,
       "task_id": "COB-GROK-101",
       "title": "Verify Tailscale, direct laptop, and Guacamole remote desktop connections",
       "lane": "MASTER_GROK",
@@ -163,7 +172,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 19,
       "task_id": "COB-GROK-100",
       "title": "Check the live status of Tiffany's remote desktop connection across Tailscale, direct laptop, and Guacamole",
       "lane": "MASTER_GROK",
@@ -172,18 +181,9 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "COB-GROK-99",
       "title": "Set up Tailscale and passwordless SSH key access between Tiffany's laptop and Master Bot with auto-reconnect RDP and update all four chiefs' notes.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 20,
-      "task_id": "COB-GROK-98",
-      "title": "Build the persistent RDP stay-alive daemon and endpoint config for all chiefs, and connect automatically when Tiffany drops her Pinggy photo in chat.",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
@@ -191,7 +191,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-13 23:15 AEDT",
+  "updated": "2026-12-13 23:18 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-94",
@@ -305,6 +305,16 @@
     }
   ],
   "archived_active": [
+    {
+      "task_id": "COB-GROK-98",
+      "title": "Build the persistent RDP stay-alive daemon and endpoint config for all chiefs, and connect automatically when Tiffany drops her Pinggy photo in chat.",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-13T23:18:16+11:00"
+    },
     {
       "task_id": "COB-GROK-95",
       "title": "Diagnose why Codex terminal did not open, screenshot Tiffany's mars-Latitude-5300 screen, verify Hub V2 dashboard visibility, and open Codex terminal.",

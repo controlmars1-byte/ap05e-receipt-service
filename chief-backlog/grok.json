@@ -10,7 +10,7 @@
     {
       "slot": 1,
       "task_id": "COB-GROK-08",
-      "title": "5:28 PM AEDT, 13 Dec 2026 (Tiffany, voice) — Extend voice-to-task, Claude build brief panel fixes, 20-task board, and slot leasing/crash-park/alerts to Chief of ChatGPT and Chief of Dot and deploy all three live",
+      "title": "Extend voice-to-task, Claude build brief panel fixes, 20-task board, and slot leasing/crash-park/alerts to Chief of ChatGPT and Chief of Dot and deploy all three live",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true
@@ -18,7 +18,7 @@
     {
       "slot": 2,
       "task_id": "COB-GROK-07",
-      "title": "5:26 PM AEDT, 13 Dec 2026 (Tiffany, voice) — Verify permanent voice-to-task GitHub backlog webhook path live",
+      "title": "Verify permanent voice-to-task GitHub backlog webhook path live",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true
@@ -26,7 +26,7 @@
     {
       "slot": 3,
       "task_id": "COB-GROK-06",
-      "title": "5:24 PM AEDT, 13 Dec 2026 (Tiffany, voice) — Fix the Chief of Staff panel issue per the Claude build brief prompt and deploy live",
+      "title": "Fix the Chief of Staff panel issue per the Claude build brief prompt and deploy live",
       "lane": "MASTER_GROK",
       "status": "in_progress",
       "dashboard_push": true

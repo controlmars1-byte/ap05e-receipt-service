@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-44",
+  "title": "Restore Block Queue side by side with Chief of Staff by removing #grok-tv-left > #grok-tv-side grid-column 1/-1 while keeping untruncated wrapped titles",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T20:38:32+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-44.json",
+  "folder_path": "/workspace/archives/grok/"
+}

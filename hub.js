@@ -601,7 +601,7 @@ const CONTROL_AGENTS = Object.freeze(['DOT_CHIEF', 'DOT_TWO', 'DOT_TWO_THREE', '
 const AGENT_KEY_PREFIX = 'agent_run:';
 const BLOCK_QUEUE_MAX = Math.max(1, parseInt(process.env.HUB_BLOCK_QUEUE_MAX || '10', 10) || 10);
 const LANES = Object.freeze({ DOT_CHIEF: 'Lane 1 (Astra 6.3)', DOT_TWO: 'Lane 2 (Dot 2)', DOT_TWO_THREE: 'Lane 2.3 (Dot 2.3)', DOT_THREE: 'Lane 3 (Dot 3)', GEMINI: 'Lane 4 (Gemini)',
-  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 7 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 8 (Dot 1)' });
+  MASTER_GROK: 'Lane 5 (Master Bot)', GROK_BUILD: 'Lane 7 (Grok 4.7 Build)', GROK_AGENT_3: 'Lane 8 (Claude)' });
 const laneFor = (target, lane) => LANES[target] || (typeof lane === 'string' && lane.trim() ? lane.trim().slice(0, 80) : target);
 const usagePct = v => { if (v === undefined || v === null || v === '') return null; const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 const CLOCK_COLS = 'id, agent, lane, action, usage_pct, note, created_at';
@@ -842,7 +842,7 @@ const HOOK_LANES = Object.freeze([
   { lane: 5, agent: 'GEMINI', lane_name: 'Gemini' },
   { lane: 6, agent: 'MASTER_GROK', lane_name: 'Master Bot' },
   { lane: 7, agent: 'GROK_BUILD', lane_name: 'Grok 4.7 Build' },
-  { lane: 8, agent: 'GROK_AGENT_3', lane_name: 'Dot 1' },
+  { lane: 8, agent: 'GROK_AGENT_3', lane_name: 'Claude' },
 ]);
 const hookLaneFor = (agent) => HOOK_LANES.find(l => l.agent === agent) || null;
 const hookLaneFields = (agent) => { const l = hookLaneFor(agent); return { lane: l ? l.lane : null, lane_name: l ? l.lane_name : laneFor(agent), lane_label: l ? ('Lane ' + l.lane + ' (' + l.lane_name + ')') : laneFor(agent) }; };
@@ -962,6 +962,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
     try {
       if (await require('./chiefOfStaff').route({req,res,p,send,readJson})) return true;
       if (await require('./autopilot').route({req,res,p,send,readJson})) return true;
+      if (await require('./chiefChat').route({req,res,p,url,send})) return true;
       if (await chiefTasks.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
       if (await chiefIntake.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
       // Legacy direct-ask tables remain intact as an archive. Never serve their

@@ -758,7 +758,7 @@ window.focusLane=function(ag){
 
 <script>
 (function(){
-var NAMES={ASTRA:'Astra 6.3 Terminal',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Dot 1'};
+var NAMES={ASTRA:'Astra 6.3 Terminal',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Claude'};
 var ORDER=['ASTRA','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
 var S=null, busy=false, cardHash={}, cardEls={};
@@ -1238,7 +1238,7 @@ load();setInterval(load,2000);
 </script>
 <script>
 (function(){
-  var NAMES={ASTRA:'Astra 6.3 Terminal (lane 1)',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Dot 2 (lane 2)',DOT_TWO_THREE:'Dot 2.3 (lane 3)',DOT_THREE:'Dot 3 (lane 4)',GEMINI:'Gemini (lane 5)',MASTER_GROK:'Master Bot (lane 6)',GROK_BUILD:'Grok 4.7 Build (lane 7)',GROK_AGENT_3:'Dot 1 (lane 8)'};
+  var NAMES={ASTRA:'Astra 6.3 Terminal (lane 1)',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Dot 2 (lane 2)',DOT_TWO_THREE:'Dot 2.3 (lane 3)',DOT_THREE:'Dot 3 (lane 4)',GEMINI:'Gemini (lane 5)',MASTER_GROK:'Master Bot (lane 6)',GROK_BUILD:'Grok 4.7 Build (lane 7)',GROK_AGENT_3:'Claude (lane 8)'};
   function el(i){return document.getElementById(i)}
   async function qpf(){
     try{
@@ -1788,7 +1788,7 @@ var FIXED=[
  {c:'#c084fc',a:['astra','astra 6.3','astra 6.3 terminal','chatgpt','chat gpt','chief of chatgpt','astra terminal']},
  {c:'#fb7185',a:['chief of claude','claude chief','chief claude','claude_chief']},
  {c:'#fbbf24',a:['gemini']},
- {c:'#2dd4bf',a:['dot 1','dot one','grok agent 3','grok_agent_3']},
+ {c:'#2dd4bf',a:['claude','dot 1','dot one','grok agent 3','grok_agent_3']},
  {c:'#fb923c',a:['dot 2','dot two','dot_two']},
  {c:'#f472b6',a:['dot 2.3','dot two three','dot_two_three','dot 2 3']},
  {c:'#818cf8',a:['dot 3','dot three','dot_three']},

@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const clock = require('./boardClock');
+const chiefChat = require('./chiefChat');
 
 const SEATS = ['grok', 'dot', 'astra', 'claude'];
 const BOARD = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT', claude: 'Chief of Claude' };
@@ -99,7 +100,7 @@ function applySaved(seat, r) {
   if (r.updated_at) st.updated_at = new Date(r.updated_at).toISOString();
 }
 async function loadDb(getPool) {
-  if (getPool) dbPool = getPool;
+  if (getPool) { dbPool = getPool; chiefChat.setPool(getPool); }
   const pool = dbPool(); if (!pool) return { ok: false, reason: 'no_database' };
   try {
     await pool.query('CREATE TABLE IF NOT EXISTS chief_watchdog (seat text PRIMARY KEY, enabled boolean NOT NULL, paused_by_owner boolean NOT NULL, settling boolean NOT NULL DEFAULT false, draining_task_id text, updated_at timestamptz NOT NULL DEFAULT now())');
@@ -205,13 +206,17 @@ async function fireAlert(seat, o) {
   // (b)+(c) via the existing Hub V2 Live Push webhook (one message carrying all three channel entries).
   const evName = armed ? 'watchdog.armed' : 'autopilot.stalled';
   const payload = { headline: title, message, board: seat, board_name: BOARD[seat], consecutive_restarts: restarts, escalate_after_restarts: ESCALATE_AT, window_ms: opts.window_ms || windowMs(), test, channels, speak_if_call_active: true, spoken_text: message, urgency: armed ? 'high' : 'critical', event: evName, at_aedt: clock.aedt(now) };
+  // (d) Tiffany, 13 Dec 2026: the chief itself also gets the Watchdog ON ping in its own chat (Hub V2 chief inbox + per-chief chat webhook when configured). Independent of every other channel.
+  const chatP = armed ? (deps.chiefChat ? deps.chiefChat(seat, { message, now, at_aedt: clock.aedt(now), event: evName }) : chiefChat.ping(seat, { message, now, at_aedt: clock.aedt(now), event: evName })).catch((e) => ({ chief: seat, status: 'failed', error: e && e.message })) : null;
   let push;
   try { push = deps.emit ? await deps.emit(evName, payload, { force: true, dedupeKey: evName + ':' + seat + ':' + now }) : await require('./hooks').emitHubEvent(evName, payload, { force: true, dedupeKey: evName + ':' + seat + ':' + now }); }
   catch (e) { push = { ok: false, error: e.message }; }
+  const chief_chat = chatP ? await chatP : undefined;
   const pushStatus = push && push.ok ? 'delivered' : (push && push.skipped === 'unconfigured' ? 'unconfigured' : 'failed');
   channels[1].status = pushStatus; channels[1].http_status = push && push.http_status || null;
   channels[2].status = pushStatus; channels[2].http_status = push && push.http_status || null;
   const ev = { type: armed ? 'watchdog.armed' : 'watchdog.alert', board: seat, board_name: BOARD[seat], test, at: new Date(now).toISOString(), at_aedt: clock.aedt(now), consecutive_restarts: restarts, channels: channels.map((c) => ({ channel: c.channel, status: c.status, urgency: c.urgency, speak_if_call_active: c.speak_if_call_active, host_reachable: c.host_reachable })), message };
+  if (chief_chat) ev.chief_chat = chief_chat;
   alertLog.unshift(ev); if (alertLog.length > 30) alertLog.length = 30;
   if (!test && !armed) seats[seat].last_alert = { at: ev.at, at_aedt: ev.at_aedt };
   return ev;
@@ -273,7 +278,8 @@ async function route({ req, res, p, send, readJson }) {
     const r = set(b.board, b.enabled);
     if (r.ok && r.armed_alert === 'fired') { // Watchdog just turned ON: wait (max 6s) for the three-channel ping so the reply carries it
       const ev = await Promise.race([armedPings[armedPings.length - 1], new Promise((rs) => setTimeout(() => rs(null), 6000))]);
-      r.armed_alert = ev ? { type: ev.type, at_aedt: ev.at_aedt, message: ev.message, channels: ev.channels } : 'sent_in_background';
+      r.armed_alert = ev ? { type: ev.type, at_aedt: ev.at_aedt, message: ev.message, channels: ev.channels, chief_chat: ev.chief_chat } : 'sent_in_background';
+      if (ev && ev.chief_chat) r.chief_chat = ev.chief_chat;
     }
     send(res, r.ok ? 200 : 400, r, headers); return true;
   }

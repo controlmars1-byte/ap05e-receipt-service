@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-hooks.js && node test-github-reader.js && node test-agent-traces.js && node test-board-clock.js && node test-idle-loop.js && node test-autopilot.js && node test-top-slot.js",
+    "test": "node test.js && node test-hooks.js && node test-github-reader.js && node test-agent-traces.js && node test-board-clock.js && node test-idle-loop.js && node test-autopilot.js && node test-chief-chat.js && node test-top-slot.js",
     "test:github-reader": "node test-github-reader.js",
     "test:hub": "node test-hub.js",
     "test:hooks": "node test-hooks.js",

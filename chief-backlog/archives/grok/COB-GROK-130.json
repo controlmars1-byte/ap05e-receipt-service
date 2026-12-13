@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-130",
+  "title": "Run a read-only review of Tiffany's website and dashboard UI and code and post findings plus a prioritized task list for tomorrow",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:33:35+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-130.json",
+  "folder_path": "/workspace/archives/grok/"
+}

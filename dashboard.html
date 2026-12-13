@@ -275,6 +275,11 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grok-chief-asks h3{margin:0;font-size:12px;}
 #grok-chief #mc-ask-boxes,#astra-direct-tasks #astra-ask-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;}
 #grok-chief .mc-ask-side{display:contents!important;}
+#grok-chief #mc-ask-boxes{grid-auto-flow:column!important;grid-template-rows:repeat(10,auto)!important;}
+#chief-current-work{font-size:12px;font-weight:800;margin:4px 0 6px;overflow-wrap:anywhere;}
+#chief-current-line{color:#4ade80;}
+#chief-next-line{color:#fdba74;}
+
 #grok-chief .mc-ask-box,#grok-chief .mc-ask-box.filled,#astra-direct-tasks .astra-ask-box,#astra-direct-tasks .astra-ask-num{display:block;border:0!important;border-radius:0!important;background:transparent!important;color:var(--tx)!important;box-shadow:none!important;transform:none!important;padding:0!important;min-width:0!important;min-height:0!important;height:auto!important;line-height:1.25!important;font-size:11px!important;font-weight:600!important;text-align:left!important;overflow-wrap:anywhere;}
 #grok-chief .mc-ask-box:not(.filled){color:var(--mut)!important;}
 #astra-direct-tasks .astra-ask-box{display:flex!important;gap:5px!important;}
@@ -409,7 +414,7 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 <div id="msg"></div>
 
 <div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="grok-selected-chief" aria-live="polite">Chief of Dot</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><button id="tab-master-chief" type="button" onclick="focusLane('MASTER_GROK')" class="mc-tab-glow" style="display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 18px;border-radius:12px;border:2px solid #22e5c4;background:#0b1f1a;color:#4ade80;cursor:pointer;text-align:left"><span class="mc-tab-name" style="font-weight:800;font-size:18px;line-height:1.15;color:#bbf7d0;letter-spacing:.01em"><span id="dot-tab-mc" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;margin-right:7px"></span>Chief of Grok</span><span id="mc-tab-activity" class="mc-tab-activity" style="font-size:11px;font-weight:800;color:#4ade80;text-shadow:0 0 10px rgba(74,222,128,.55);max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></button>
-  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
+  <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><div id="chief-current-work" hidden aria-live="polite"><div id="chief-current-line" hidden></div><div id="chief-next-line" hidden></div></div><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span></section><p class="meta">Owner directions and verified Chief status. The eight worker lanes remain separate.</p></aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
   <div id="bq-overflow" class="bq-overflow" role="alert"></div>
   <h2 style="margin:0 0 8px;font-size:16px;color:#fcd34d;">Block Queue (Active Pickup Blockers)<span id="bq-cap" class="cap-badge">0 / 10</span></h2>
   <div id="block-queue" style="font-size:13px;color:var(--tx);">Loading…</div>
@@ -1061,7 +1066,8 @@ load();setInterval(load,2000);
   function esc(x){return String(x==null?'':x);}
   // Fresh start: legacy asks are archived. Each Chief owns a separate empty queue.
   var chiefQueues={dot:{},astra:{},grok:{}};
-  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=20)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
+  window.applyChiefIntake=function(seat,s){chiefQueues[seat]={};for(var c of (s.slots||[])){chiefQueues[seat][c.slot]={slot:c.slot,id:c.request_key,task_id:c.request_key,ask:c.title,title:c.title,status:c.status,display_status:c.slot===1?'next':c.status};}loadAsks();};
+  window.applyChiefTaskSnapshot=function(queues){for(var seat of ['dot','astra','grok']){if(window.__chiefIntakeLive&&window.__chiefIntakeLive[seat])continue;chiefQueues[seat]={};for(var row of (queues[seat]||[])){if(row.slot>=1&&row.slot<=20)chiefQueues[seat][row.slot]=row;}}loadAsks();if(typeof window.loadAstraAsks==='function')window.loadAstraAsks(chiefQueues.astra);};
   var asks=chiefQueues.dot;
   function preview(slot){
     var pv=document.getElementById('mc-ask-preview');if(!pv)return;
@@ -1457,5 +1463,58 @@ window.updateOverallBar=function(steps,agMap){
    }
  }
  run();
+})();
+</script><script id="chief-intake-live">
+(function(){
+ // Owner-only live intake (NPS-209 preview). Needs the owner token in this browser's localStorage key "chiefIntakeOwner";
+ // signed out (no token) this script does nothing and the public feed stays as it was. SSE over fetch so the token goes in a header, never a URL.
+ var tok=null;try{tok=localStorage.getItem('chiefIntakeOwner');}catch(e){}
+ if(!tok)return;
+ var H={Authorization:'Bearer '+tok};
+ var last={},posted={};
+ window.__chiefIntakeLive={};
+ function seatShown(){var g=document.getElementById('grok-chief');return g&&g.dataset.chiefSeat;}
+ function renderCurrent(seat,s){
+   var box=document.getElementById('chief-current-work'),cl=document.getElementById('chief-current-line'),nl=document.getElementById('chief-next-line');
+   if(!box||!cl||!nl||seat!==seatShown())return;
+   cl.hidden=!s.current;cl.textContent=s.current?('Current work · '+s.current.title):'';
+   nl.hidden=!s.next;nl.textContent=s.next?('Next in queue · '+s.next.title):'';
+   box.hidden=!s.current&&!s.next;
+ }
+ async function readbackCheck(){
+   var seat=seatShown(),s=last[seat];if(!s)return;
+   var cards=[].concat(s.current?[s.current]:[],s.next?[s.next]:[],s.slots);
+   for(var c of cards){
+     if(c.rendered||posted[c.request_key])continue;
+     var ok=false;
+     if(c===s.current||c===s.next){var ln=document.getElementById(c===s.current?'chief-current-line':'chief-next-line');ok=!!ln&&!ln.hidden&&ln.textContent.indexOf(c.title)>=0;}
+     else{var b=document.querySelector('#grok-chief .mc-ask-box[data-slot="'+c.slot+'"]');ok=!!b&&b.textContent.indexOf(c.title)>=0;}
+     if(!ok)continue;
+     posted[c.request_key]=1; // DOM really contains the card: report it. Server re-checks it is in the visible window.
+     fetch('/hub/chief-intake/readback?chief='+seat,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify({request_key:c.request_key})}).then(function(r){if(!r.ok)delete posted[c.request_key];}).catch(function(){delete posted[c.request_key];});
+   }
+ }
+ function apply(seat,s){
+   last[seat]=s;window.__chiefIntakeLive[seat]=true;
+   if(typeof window.applyChiefIntake==='function')window.applyChiefIntake(seat,s);
+   renderCurrent(seat,s);
+   setTimeout(readbackCheck,0);
+ }
+ async function stream(seat){
+   for(var wait=1000;;wait=Math.min(wait*2,15000)){
+     try{
+       var r=await fetch('/hub/chief-intake/stream?chief='+seat,{headers:H,cache:'no-store'});
+       if(!r.ok||!r.body)throw Error('stream '+r.status);
+       wait=500;var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
+       for(;;){var x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});var i;
+         while((i=buf.indexOf('\n\n'))>=0){var ev=buf.slice(0,i);buf=buf.slice(i+2);
+           var m=/^event: snapshot\n(?:id: .*\n)?data: (.*)$/m.exec(ev);if(m){try{apply(seat,JSON.parse(m[1]));}catch(e){}}}}
+     }catch(e){}
+     await new Promise(function(r){setTimeout(r,wait);});
+   }
+ }
+ ['dot','astra','grok'].forEach(stream);
+ var box=document.getElementById('mc-ask-boxes');
+ if(box)new MutationObserver(function(){var sh=seatShown();if(last[sh])renderCurrent(sh,last[sh]);setTimeout(readbackCheck,0);}).observe(box,{childList:true,subtree:true,characterData:true,attributes:true});
 })();
 </script></body></html>

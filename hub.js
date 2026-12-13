@@ -1,6 +1,7 @@
 const hooks = require('./hooks');
 const { presence: chiefPresence } = require('./chiefPresence');
 const chiefTasks = require('./chiefTasks');
+const chiefIntake = require('./chiefIntake');
 const agentTraces = require('./agentTraces'); // step-level run tracing (detail layer beside heartbeats)
 const stateVisibility = require('./stateVisibility');
 const {dashboardPolicy} = require('./dashboardSecurity');
@@ -83,7 +84,7 @@ async function init(databaseUrl) {
 async function migrate() {
   const sql = fs.readFileSync(path.join(__dirname, 'sql', 'hub_v2_schema.sql'), 'utf8');
   const c = await pool.connect();
-  try { await c.query('SELECT pg_advisory_lock(hashtext($1))', ['hub_v2_migrate']); await c.query(sql); await agentQueues.migrate(c); await chiefTasks.migrate(c); await agentTraces.migrate(c); }
+  try { await c.query('SELECT pg_advisory_lock(hashtext($1))', ['hub_v2_migrate']); await c.query(sql); await agentQueues.migrate(c); await chiefTasks.migrate(c); await chiefIntake.migrate(c); await agentTraces.migrate(c); }
   finally { await c.query('SELECT pg_advisory_unlock(hashtext($1))', ['hub_v2_migrate']).catch(() => {}); c.release(); }
 }
 async function close() { if (pool) await pool.end(); pool = null; }
@@ -786,6 +787,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
     if (!p.startsWith('/hub')) return false;
     try {
       if (await chiefTasks.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
+      if (await chiefIntake.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
       // Legacy direct-ask tables remain intact as an archive. Never serve their
       // text or silently append to them after the three-chief reset.
       if (p === '/hub/cos-asks' || p === '/hub/astra-asks') {

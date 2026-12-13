@@ -58,7 +58,7 @@ async function run(){
  let rows=[...mk('DOT_CHIEF',37,'D-'),...mk('MASTER_GROK',6,'G-')];
  const tx=fn=>fn({query:async(sql,p)=>{
    if(sql.startsWith('SELECT version'))return {rows:[{version:'3'}]};
-   if(sql.startsWith('SELECT task_id,title,status,assigned_to FROM hub_tasks'))return {rows:rows.filter(x=>p[0].includes(x.assigned_to)&&['open','claimed'].includes(x.status))};
+   if(sql.startsWith('SELECT task_id,title,status,assigned_to,created_at FROM hub_tasks'))return {rows:rows.filter(x=>p[0].includes(x.assigned_to)&&['open','claimed'].includes(x.status))};
    if(sql.startsWith('SELECT count(*)'))return {rows:[{n:String(rows.length),m:'0',s:rows.map(x=>x.task_id+':'+x.status).join(',')}]};
    return {rows:[]};
  }});

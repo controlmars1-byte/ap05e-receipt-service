@@ -23,7 +23,7 @@ const DONE=new Set(['completed','done','reviewed','cancelled']);
 const REFRESH_MS=5*60*1000;
 const MIN_WEBHOOK_GAP_MS=3000;
 
-function emptyOrder(){return {ids:[],done:new Set()};}
+function emptyOrder(){return {ids:[],done:new Set(),updatedMs:0};}
 // Parses a chief-backlog/<seat>.json document into an ordered id list.
 function parseOrderFile(text,seat){
   let doc;try{doc=JSON.parse(text);}catch{return null;}
@@ -36,7 +36,9 @@ function parseOrderFile(text,seat){
     seen.add(id);
     if(DONE.has(String(r.status||'').toLowerCase()))done.add(id);else ids.push(id);
   }
-  return {ids,done};
+  let u=Date.parse(doc.updated);
+  if(!Number.isFinite(u)){const m=/^(\d{4}-\d{2}-\d{2})/.exec(String(doc.updated||''));u=m?Date.parse(m[1]+'T00:00:00+11:00'):0;} // file says '2026-12-13 AEDT': treat as start of that Melbourne day
+  return {ids,done,updatedMs:Number.isFinite(u)?u:0};
 }
 function loadBundled(dir){
   const out={};
@@ -54,7 +56,15 @@ function compute(seat,rows,order){
   const o=order||emptyOrder();
   const rank=new Map(o.ids.map((id,i)=>[id,i]));
   const open=(rows||[]).filter(r=>r&&OPEN.has(r.status)&&!o.done.has(r.task_id));
+  // A task NOT in the ranked order file that was created AFTER the file was last authored is a fresh request:
+  // it goes above the ranked list, newest first (so the newest request is #1). Before, every unranked task sorted
+  // last (Infinity), behind all ranked tasks and normally past slot 20, so a newer request could never become #1.
+  // Unranked tasks older than the file (or with no created_at) keep the legacy position after the ranked ones.
+  const ts=r=>{const t=r&&r.created_at?new Date(r.created_at).getTime():0;return Number.isFinite(t)?t:0;};
+  const fresh=r=>!rank.has(r.task_id)&&ts(r)>(o.updatedMs||0);
   const sorted=open.map((r,i)=>({r,i})).sort((a,b)=>{
+    const fa=fresh(a.r),fb=fresh(b.r);
+    if(fa||fb){if(fa!==fb)return fa?-1:1;const d=ts(b.r)-ts(a.r);return d!==0?d:a.i-b.i;}
     const ra=rank.has(a.r.task_id)?rank.get(a.r.task_id):Infinity, rb=rank.has(b.r.task_id)?rank.get(b.r.task_id):Infinity;
     return ra!==rb?(ra<rb?-1:1):a.i-b.i;
   }).map(x=>x.r);
@@ -72,7 +82,7 @@ function compute(seat,rows,order){
 
 async function readLaneRows(c){
   const lanes=SEATS.map(s=>LANES[s]);
-  const q=await c.query("SELECT task_id,title,status,assigned_to FROM hub_tasks WHERE assigned_to = ANY($1) AND status IN ('open','claimed') ORDER BY priority DESC, created_at, task_id",[lanes]);
+  const q=await c.query("SELECT task_id,title,status,assigned_to,created_at FROM hub_tasks WHERE assigned_to = ANY($1) AND status IN ('open','claimed') ORDER BY priority DESC, created_at, task_id",[lanes]);
   return (q&&Array.isArray(q.rows)?q.rows:[]);
 }
 async function rollingQueues(c){

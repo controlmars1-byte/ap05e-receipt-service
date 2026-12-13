@@ -1503,8 +1503,15 @@ window.updateOverallBar=function(steps,agMap){
 </script><script id="hub-auto-heartbeat">
 (function(){
   // Automatic fixed-timer heartbeat: replaces the removed heart (manual status refresh) and Start Agents buttons.
-  // Every 10s the dashboard re-reads Hub state, the Chief boards and the autopilot/watchdog without any button press.
-  function beat(){try{document.dispatchEvent(new Event('desk-heart-check'));}catch(e){}window.__hubAutoHeartbeat={last:Date.now(),count:((window.__hubAutoHeartbeat&&window.__hubAutoHeartbeat.count)||0)+1};}
+  // Every 10s, with no button press, the dashboard (1) re-reads Hub state / Chief boards / watchdog via the desk-heart-check event
+  // and (2) reads the read-only agent wake status (GET /hub/start-agents). The wake POST is never auto-fired from the browser.
+  var hb=window.__hubAutoHeartbeat={last:0,count:0,agents:null,agentsAt:0,agentsError:null};
+  function agents(){
+    try{
+      fetch('/hub/start-agents',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(d){hb.agents=d.state||null;hb.agentsAt=Date.now();hb.agentsError=null;}}).catch(function(e){hb.agentsError=String(e&&e.message||e);});
+    }catch(e){hb.agentsError=String(e&&e.message||e);}
+  }
+  function beat(){try{document.dispatchEvent(new Event('desk-heart-check'));}catch(e){}hb.last=Date.now();hb.count++;agents();}
   beat();setInterval(beat,10000);
 })();
 </script><script id="completed-archive-live">

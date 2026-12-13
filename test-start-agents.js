@@ -72,6 +72,8 @@ const SECRET = 'webhook-secret-fixture';
   const html = fs.readFileSync(__dirname + '/dashboard.html', 'utf8');
   assert.ok(!html.includes('owner-start-agents') && !html.includes('grok-heart-check'));
   assert.ok(html.includes('<script id="hub-auto-heartbeat">'));
+  assert.ok(html.includes("fetch('/hub/start-agents',{cache:'no-store'})"), 'heartbeat reads wake status automatically');
+  assert.ok(!html.includes("fetch('/hub/start-agents',{method:'POST'"), 'browser never auto-fires the wake POST');
 
   await new Promise(r => server.close(r)); await new Promise(r => mock.close(r));
   console.log('start-agents tests passed');

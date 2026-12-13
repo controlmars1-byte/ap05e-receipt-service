@@ -12,7 +12,7 @@ function holdMs(env){const raw=(env||process.env).COMPLETED_HOLD_MS;if(raw===und
 const COMPLETED_HOLD_MS=holdMs();
 const BOARD_MAX=100; // hard maximum tasks per Chief board: Slots 1-10 visible on Page 1 + up to 90 in the per-board hidden archive
 const ACTIVE_MAX=20; // Page 1 hard cap per Chief board; the oldest active task beyond it moves to the hidden, retrievable archived_active list (never deleted)
-const BOARD_NAMES={dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'};
+const BOARD_NAMES={dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of Astra'};
 const COMPLETED_MAX=10; // hard cap on the central completed list (all three boards together); oldest permanently removed
 const SEATS=['grok','dot','astra'];
 const DONE=new Set(['completed','complete','done']);

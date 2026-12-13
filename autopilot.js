@@ -14,7 +14,7 @@ const path = require('path');
 const clock = require('./boardClock');
 
 const SEATS = ['grok', 'dot', 'astra'];
-const BOARD = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT' };
+const BOARD = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of Astra' };
 const WATCHDOG_MS = 120000;
 const ESCALATE_AT = 3;
 const WATCHDOG_TICK_MS = 30000;
@@ -47,7 +47,7 @@ function resolve(v) {
   if (v == null) return null;
   const s = String(v).trim().toLowerCase();
   if (SEATS.includes(s)) return s;
-  if (s === 'chatgpt' || s === 'chief of chatgpt') return 'astra';
+  if (s === 'chatgpt' || s === 'chief of chatgpt' || s === 'chief of astra') return 'astra';
   if (s === 'dots' || s === 'chief of dots' || s === 'chief dot') return 'dot';
   if (s === 'master bot' || s === 'chief of grok') return 'grok';
   return null;

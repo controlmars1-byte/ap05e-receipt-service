@@ -209,7 +209,7 @@ async function readLaneRows(c){
 }
 // Owner Instruction #77: every completed request from all three chief boards is routed into Chief Dot's completed section (completed.dot),
 // tagged with the chief board it came from. completed.grok / completed.astra stay as empty arrays so existing consumers keep working.
-const CHIEF_LABELS=Object.freeze({dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'});
+const CHIEF_LABELS=Object.freeze({dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of Astra'});
 const COMPLETED_VISIBLE=10; // standing default: 10 completed tasks visible at a time (5 left / 5 right on Page 2)
 const COMPLETED_PER_SIDE=5;
 function routeCompleted(perSeat){

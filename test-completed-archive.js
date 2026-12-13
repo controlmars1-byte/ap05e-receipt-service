@@ -67,7 +67,7 @@ async function snap(){
   const by=Object.fromEntries(s.completed.dot.map(x=>[x.task_id,x]));
   assert.equal(by.D1.source_seat,'dot');assert.equal(by.D1.chief_label,'Chief of Dots');
   assert.equal(by.G1.source_seat,'grok');assert.equal(by.G1.chief_label,'Chief of Grok');
-  assert.equal(by.A1.source_seat,'astra');assert.equal(by.A1.chief_label,'Chief of ChatGPT');
+  assert.equal(by.A1.source_seat,'astra');assert.equal(by.A1.chief_label,'Chief of Astra');
   assert.equal(by.HA9.source_seat,'astra');
   for(const x of s.completed.dot){assert.equal(x.routed_to,'dot');assert.equal(x.status,'completed');}
   assert.equal(s.completed.dot[0].task_id,'HA9','newest completion first');

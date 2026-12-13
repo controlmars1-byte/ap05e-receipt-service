@@ -193,14 +193,6 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #top-master-bar[hidden]{display:none!important;}
 #page-tabs #all{font-size:12px;padding:6px 9px;}
 #page-tabs #theme-switcher{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
-#grok-heart-check{font-size:18px;min-width:34px;line-height:1;color:#f87171;border-color:#f87171;text-shadow:0 0 8px #f87171;}
-#grok-heart-check[aria-pressed=true]{color:#4ade80;border-color:#4ade80;text-shadow:0 0 8px #4ade80;}
-#grok-heart-check:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
-#owner-start-agents{font-size:13px;white-space:nowrap;color:#fbbf24;border-color:#fbbf24;}
-#owner-start-agents[data-state=starting]{color:#fbbf24;opacity:.8;}
-#owner-start-agents[data-state=active]{color:#4ade80;border-color:#4ade80;}
-#owner-start-agents[data-state=error]{color:#f87171;border-color:#f87171;}
-.grok-heart-result{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 
 #grid .prog-wrap{margin:3px 0;}
 #grid .card > button{font-size:11px;padding:4px 8px;}
@@ -345,8 +337,6 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 /* Chief of Staff control row (Tiffany, 13 Dec 2026): Start Agents, heart and Watchdog sit together, small and centred, where the big Chief of Grok button used to be. Watchdog: glowing green = ON, glowing red = OFF (no gray). */
 #chief-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 4px;}
 #chief-controls .fs-btn{margin:0;}
-#grok-chief #grok-heart-result{display:block;text-align:center;font-size:11px;min-height:0;}
-#grok-chief #grok-heart-result:empty{display:none;}
 .wd-btn{width:auto;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.02em;cursor:pointer;white-space:nowrap;border:1px solid;transition:none;}
 .wd-btn[data-wd=on]{background:#052e16;color:#bbf7d0;border-color:#22c55e;box-shadow:0 0 8px #22c55e,0 0 18px rgba(34,197,94,.6);}
 .wd-btn[data-wd=off]{background:#450a0a;color:#fecaca;border-color:#ef4444;box-shadow:0 0 8px #ef4444,0 0 18px rgba(239,68,68,.6);}
@@ -509,7 +499,7 @@ body #grok-chief[data-chief-seat="astra"] #grok-chief-heading{color:#d8b4fe!impo
   </div>
 <div id="msg"></div>
 
-<div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="hub-color-legend" role="note" aria-label="Color key"><span class="hcl-item" data-color="blue"><span class="hcl-dot" style="background:#3b82f6"></span>Working</span><span class="hcl-item" data-color="green"><span class="hcl-dot" style="background:#22c55e"></span>Completed</span><span class="hcl-item" data-color="red"><span class="hcl-dot" style="background:#ef4444"></span>Watchdog OFF</span></div><div id="grok-selected-chief" aria-live="polite">Chief of Dots</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><div id="chief-controls" role="group" aria-label="Chief controls"><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Check Status" aria-pressed="false" title="Check Status: refresh only"><span aria-hidden="true">♥</span></button><button type="button" id="watchdog-toggle" class="wd-btn" data-wd="on" data-watchdog-state="ON" aria-pressed="true" title="Watchdog is on. Click to turn it off.">Watchdog ON</button></div><span id="watchdog-status" role="status" class="meta" style="display:block;text-align:center;font-size:11px;min-height:0"></span><span id="grok-heart-result" role="status" class="grok-heart-result"></span>
+<div id="grok-tv-wall"><div id="grok-tv-left"><div id="grok-tv-side"><aside id="grok-chief" class="grok-layout-module" aria-labelledby="grok-chief-heading" data-chief-seat="dot"><h2 id="grok-chief-heading" class="grok-section-label">Chief of Staff</h2><div id="hub-color-legend" role="note" aria-label="Color key"><span class="hcl-item" data-color="blue"><span class="hcl-dot" style="background:#3b82f6"></span>Working</span><span class="hcl-item" data-color="green"><span class="hcl-dot" style="background:#22c55e"></span>Completed</span><span class="hcl-item" data-color="red"><span class="hcl-dot" style="background:#ef4444"></span>Watchdog OFF</span></div><div id="grok-selected-chief" aria-live="polite">Chief of Dots</div><p id="grok-chief-handoff" class="meta" role="status">Preview selection only. No request sent.</p><div id="chief-controls" role="group" aria-label="Chief controls"><button type="button" id="watchdog-toggle" class="wd-btn" data-wd="on" data-watchdog-state="ON" aria-pressed="true" title="Watchdog is on. Click to turn it off.">Watchdog ON</button></div><span id="watchdog-status" role="status" class="meta" style="display:block;text-align:center;font-size:11px;min-height:0"></span>
     <section id="grok-chief-asks" aria-labelledby="grok-chief-asks-title"><h3 id="grok-chief-asks-title">Tasks</h3><div id="chief-current-work" hidden aria-live="polite"><div id="chief-current-line" hidden></div><div id="chief-next-line" hidden></div></div><span id="mc-ask-boxes" class="mc-ask-row" style="display:flex;justify-content:space-between;gap:28px;width:100%;margin-top:5px"><span id="mc-ask-left" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span><span id="mc-ask-right" class="mc-ask-side" style="display:flex;flex-wrap:wrap;gap:4px;width:158px"></span></span><span id="mc-ask-preview" class="mc-ask-preview" style="display:none;font-size:10px;color:#bbf7d0;margin-top:3px;max-width:420px;white-space:normal;line-height:1.3;font-weight:700"></span><details id="chief-overflow" hidden><summary id="chief-overflow-sum">Older tasks</summary><ol id="chief-overflow-list"></ol><button id="chief-overflow-more" type="button" hidden>Load more</button></details></section>
   <div id="chief-page-tabs" role="tablist" aria-label="Chief task pages"><button type="button" role="tab" data-chief-page="1" aria-selected="true">1</button><button type="button" role="tab" data-chief-page="2" aria-selected="false">2</button><button type="button" role="tab" data-chief-page="3" aria-selected="false">3</button><button type="button" role="tab" data-chief-page="4" aria-selected="false">4</button></div>
   </aside></div><aside id="grok-triage" class="grok-layout-module" aria-label="Block Queue"><section id="grok-blocks" class="grok-layout-module" aria-labelledby="grok-blocks-title"><h2 id="grok-blocks-title" class="grok-section-label"><span class="grok-number" aria-hidden="true">04</span>Block queue</h2><div id="block-queue-wrap" style="margin-top:20px;padding:14px 16px;background:var(--panel);border:1px solid var(--amber);border-radius:10px;">
@@ -1510,52 +1500,12 @@ window.updateOverallBar=function(steps,agMap){
   new MutationObserver(update).observe(list,{childList:true});
   update();
 })();
-</script><script id="grok-heart-check-script">
+</script><script id="hub-auto-heartbeat">
 (function(){
-  var button=document.getElementById('grok-heart-check');
-  var result=document.getElementById('grok-heart-result');
-  var title=document.getElementById('grok-desk-status');
-  var active=false;
-  function show(){
-    var state=title.dataset.hubStatus;
-    var msg=active?(state==='online'?'Status: at least one agent reporting':state==='offline'?'Status: no agents reporting':'Status: waiting for Hub'):'Status check off';
-    button.title='Check Status: refresh only. '+msg;
-    var launch=document.getElementById('owner-start-agents');
-    if(launch&&launch.dataset.state==='starting')return;
-    if(result.textContent!==msg)result.textContent=msg;
-  }
-  button.addEventListener('click',function(){
-    active=!active;
-    button.setAttribute('aria-pressed',String(active));
-    if(active)document.dispatchEvent(new Event('desk-heart-check'));
-    show();
-  });
-  new MutationObserver(function(){if(active)show();}).observe(title,{attributes:true,attributeFilter:['data-hub-status']});
-})();
-</script><script id="owner-start-agents-script">
-(function(){
-  var btn=document.getElementById('owner-start-agents');
-  var result=document.getElementById('grok-heart-result');
-  if(!btn)return;
-  var timer=null;
-  function set(state,msg){btn.dataset.state=state;btn.title=msg;btn.setAttribute('aria-label',msg);if(result&&result.textContent!==msg)result.textContent=msg;}
-  function stop(){if(timer){clearInterval(timer);timer=null;}btn.disabled=false;}
-  function auth(){return {};}
-  async function poll(){
-    try{var r=await fetch('/hub/start-agents',{cache:'no-store',headers:auth()});if(!r.ok)throw Error('status '+r.status);var d=await r.json();
-      if(d.state==='active'){set('active','Chief Dot and Master Grok are reporting');stop();}
-      else if(d.state==='idle'){set('error','Start Agents timed out: heartbeats not fresh yet');stop();}
-    }catch(err){set('error','Start Agents status unavailable');stop();}
-  }
-  btn.addEventListener('click',async function(){
-    if(btn.disabled)return;
-    btn.disabled=true;set('starting','Starting: waiting for Chief Dot and Master Grok…');
-    try{
-      var r=await fetch('/hub/start-agents',{method:'POST',cache:'no-store',headers:Object.assign({'Content-Type':'application/json'},auth()),body:'{}'});
-      if(!r.ok)throw Error(r.status===401?'Start Agents refused':r.status===503?'Start Agents not configured':'Start Agents failed ('+r.status+')');
-      timer=setInterval(poll,3000);
-    }catch(err){set('error',err.message);stop();}
-  });
+  // Automatic fixed-timer heartbeat: replaces the removed heart (manual status refresh) and Start Agents buttons.
+  // Every 10s the dashboard re-reads Hub state, the Chief boards and the autopilot/watchdog without any button press.
+  function beat(){try{document.dispatchEvent(new Event('desk-heart-check'));}catch(e){}window.__hubAutoHeartbeat={last:Date.now(),count:((window.__hubAutoHeartbeat&&window.__hubAutoHeartbeat.count)||0)+1};}
+  beat();setInterval(beat,10000);
 })();
 </script><script id="completed-archive-live">
 (function(){

@@ -68,13 +68,10 @@ const SECRET = 'webhook-secret-fixture';
   assert.equal(sa.webhookConfig({ HEART_AUTO_START_WEBHOOK_URL: 'http://evil.example/x' }), null);
   assert.equal((await sa.create({ env: { HEART_AUTO_START_WEBHOOK_URL: 'https://example.invalid/x' }, presence: fakePresence, fetchImpl: async () => ({ ok: false, status: 401 }) }).trigger()).code, 502);
 
-  // 7. Dashboard: heart untouched, new button next to it, owner-gated, no layout/panels added.
+  // 7. Dashboard (COB-GROK-79): the Start Agents and heart buttons are gone; the backend route stays; auto heartbeat replaces them.
   const html = fs.readFileSync(__dirname + '/dashboard.html', 'utf8');
-  assert.match(html, /<span id="grok-heart-result"[^>]*><\/span><button type="button" id="owner-start-agents"(?![^>]*hidden)[^>]*>Start Agents<\/button>/);
-  const heartOnly = html.slice(html.indexOf('<script id="grok-heart-check-script">'), html.indexOf('<script id="owner-start-agents-script">'));
-  assert.ok(!heartOnly.includes('/hub/start-agents'), 'heart handler must not call start-agents');
-  assert.ok(html.includes("fetch('/hub/start-agents',{method:'POST'"));
-  assert.equal((html.match(/id="owner-start-agents"/g) || []).length, 1);
+  assert.ok(!html.includes('owner-start-agents') && !html.includes('grok-heart-check'));
+  assert.ok(html.includes('<script id="hub-auto-heartbeat">'));
 
   await new Promise(r => server.close(r)); await new Promise(r => mock.close(r));
   console.log('start-agents tests passed');

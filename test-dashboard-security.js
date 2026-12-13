@@ -16,7 +16,10 @@ assert.equal(escape('<img src=x onerror="test()"> & \''),'&lt;img src=x onerror=
 // Owner-key gate fully removed from the dashboard.
 for(const gone of ['id="chief"','chief-enter-block','chief-private','__ownerStartKey','owner-key-state','showLockedState','locked-lane','dwh-alert'])assert.ok(!html.includes(gone),'removed: '+gone);
 assert.doesNotMatch(html,/Bearer '\+key|owner key|owner task key/i);
-assert.match(html,/<button type="button" id="owner-start-agents"(?![^>]*hidden)/);
+// COB-GROK-79: Start Agents and heart buttons removed; automatic fixed-timer heartbeat replaces them.
+assert.ok(!html.includes('owner-start-agents')&&!html.includes('grok-heart-check'),'start/heart buttons removed');
+assert.match(html,/<script id="hub-auto-heartbeat">/);
+assert.match(html,/id="watchdog-toggle"/);assert.match(html,/id="hub-color-legend"/);
 assert.match(html,/id="chief-task-feed"/);
 assert.doesNotMatch(html,/window\.prompt\('Enter your separate owner-only/);
 console.log('Dashboard security static checks passed');

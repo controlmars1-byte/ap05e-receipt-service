@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-61",
+  "title": "Set the automatic work watchdog to start turned on by default for Tiffany across Chief of Dots, Chief of Grok, and Chief of ChatGPT whenever a chief clocks in, and pause only when she clicks it off.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T23:00:18+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-61.json",
+  "folder_path": "/workspace/archives/grok/"
+}

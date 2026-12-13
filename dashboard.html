@@ -433,7 +433,23 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
 #grid .card .lane-link-chip{margin:2px 0;padding:2px 4px;line-height:1.12;}
 #grid .card .pending-tasks{margin:2px 0;padding:2px 4px;}
 #grid .card > button{padding:3px 6px;}
-</style></head><body>
+</style><style id="chief-panel-color-themes">
+/* COB-GROK-66: distinct subtle theme per Chief panel (paint only). */
+body #grok-chief[data-chief-seat="grok"]{border-color:rgba(34,197,94,0.72)!important;box-shadow:0 0 14px rgba(34,197,94,0.16),inset 0 1px 0 rgba(134,239,172,.18)!important;background-color:rgba(34,197,94,0.06)!important;background-image:linear-gradient(180deg,rgba(34,197,94,0.10),rgba(34,197,94,0.02)),linear-gradient(150deg,rgba(20,33,58,.87),rgba(9,15,29,.91))!important;}
+body #grok-chief[data-chief-seat="dot"]{border-color:rgba(56,189,248,0.75)!important;box-shadow:0 0 14px rgba(56,189,248,0.18),inset 0 1px 0 rgba(125,211,252,.18)!important;background-color:rgba(56,189,248,0.06)!important;background-image:linear-gradient(180deg,rgba(56,189,248,0.10),rgba(56,189,248,0.02)),linear-gradient(150deg,rgba(20,33,58,.87),rgba(9,15,29,.91))!important;}
+body #grok-chief[data-chief-seat="astra"]{border-color:rgba(168,85,247,0.75)!important;box-shadow:0 0 14px rgba(168,85,247,0.18),inset 0 1px 0 rgba(216,180,254,.18)!important;background-color:rgba(168,85,247,0.06)!important;background-image:linear-gradient(180deg,rgba(168,85,247,0.10),rgba(168,85,247,0.02)),linear-gradient(150deg,rgba(20,33,58,.87),rgba(9,15,29,.91))!important;}
+body #grok-chief[data-chief-seat="grok"] #grok-selected-chief,body #grok-chief[data-chief-seat="grok"] #tab-master-chief{color:#86efac!important;border-color:rgba(34,197,94,0.72)!important;box-shadow:0 0 12px rgba(34,197,94,.22)!important;background:rgba(34,197,94,0.06)!important;}
+body #grok-chief[data-chief-seat="dot"] #grok-selected-chief{color:#7dd3fc!important;border-color:rgba(56,189,248,0.75)!important;box-shadow:0 0 12px rgba(56,189,248,.24)!important;background:rgba(56,189,248,0.06)!important;}
+body #grok-chief[data-chief-seat="astra"] #grok-selected-chief{color:#d8b4fe!important;border-color:rgba(168,85,247,0.75)!important;box-shadow:0 0 12px rgba(168,85,247,.24)!important;background:rgba(168,85,247,0.06)!important;}
+body #grok-chief[data-chief-seat="grok"] #grok-chief-heading{color:#86efac!important;}
+body #grok-chief[data-chief-seat="dot"] #grok-chief-heading{color:#7dd3fc!important;}
+body #grok-chief[data-chief-seat="astra"] #grok-chief-heading{color:#d8b4fe!important;}
+/* COB-GROK-67: panel number headings stay white */
+#grid .card > .name{color:#ffffff!important;}
+#grid .card > .name .panel-number-label{color:#ffffff!important;}
+#grok-chief .owner-tag .agent-color-name,#astra-direct-tasks .owner-tag .agent-color-name{font-weight:800;}
+</style>
+</head><body>
 <svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="ASTRA"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="GROK_AGENT_3"></circle></svg><header id="grok-brand-row"><h1 id="grok-desk-status" data-hub-status="unknown" title="Hub status unavailable">Black Label AI Agent’s Desk</h1>
 <div id="overall-progression-bar" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#041a14;border:2px solid #22e5c4;box-shadow:0 0 18px rgba(34,229,196,.45)">
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px" id="grok-overall-label">
@@ -1735,4 +1751,87 @@ window.updateOverallBar=function(steps,agMap){
  if(box)new MutationObserver(function(){render(false);}).observe(box,{childList:true,subtree:true,characterData:true,attributes:true});
  render(true);
 })();
-</script></body></html>
+</script><script id="fixed-agent-colors">
+(function(){
+// COB-GROK-67: Fixed Agent Color Palette. One permanent unique color per agent everywhere on Hub V2.
+var FIXED=[
+ {c:'#4ade80',a:['grok','master bot','masterbot','master grok','chief of grok','master chief','master_grok']},
+ {c:'#38bdf8',a:['dot','dots','chief of dots','chief of dot','dot chief','dot_chief']},
+ {c:'#c084fc',a:['astra','astra 6.3','astra 6.3 terminal','chatgpt','chat gpt','chief of chatgpt','astra terminal']},
+ {c:'#fbbf24',a:['gemini']},
+ {c:'#2dd4bf',a:['dot 1','dot one','grok agent 3','grok_agent_3']},
+ {c:'#fb923c',a:['dot 2','dot two','dot_two']},
+ {c:'#f472b6',a:['dot 2.3','dot two three','dot_two_three','dot 2 3']},
+ {c:'#818cf8',a:['dot 3','dot three','dot_three']},
+ {c:'#a3e635',a:['grok 4.7 build','grok build','grok_build','grok 4 7 build']}
+];
+var OVERFLOW=['#facc15','#e879f9','#60a5fa','#fb7185','#34d399','#f97316','#67e8f9'];
+var extra={};try{extra=JSON.parse(localStorage.getItem('hub_agent_overflow_colors')||'{}')||{};}catch(e){extra={};}
+function norm(n){return String(n||'').toLowerCase().replace(/\(lane\s*\d+\)/g,'').replace(/[_\-]+/g,' ').replace(/\s+/g,' ').trim();}
+function lookup(k){for(var i=0;i<FIXED.length;i++){for(var j=0;j<FIXED[i].a.length;j++){if(norm(FIXED[i].a[j])===k)return FIXED[i].c;}}return null;}
+window.getAgentColor=function(name){
+ var k=norm(name);if(!k)return '#ffffff';
+ var c=lookup(k);if(c)return c;
+ if(extra[k])return extra[k];
+ var used={};Object.keys(extra).forEach(function(x){used[extra[x]]=1;});
+ var pick=null;for(var i=0;i<OVERFLOW.length;i++){if(!used[OVERFLOW[i]]){pick=OVERFLOW[i];break;}}
+ if(!pick){var h=0;for(var q=0;q<k.length;q++)h=(h*31+k.charCodeAt(q))>>>0;pick=OVERFLOW[h%OVERFLOW.length];}
+ extra[k]=pick;try{localStorage.setItem('hub_agent_overflow_colors',JSON.stringify(extra));}catch(e){}
+ return pick;
+};
+var activeSeat=(window.__chiefOfStaff&&window.__chiefOfStaff.seat)||null;
+var SHORT={grok:'Grok',dot:'Dot',astra:'ChatGPT'};
+function chiefName(){return SHORT[activeSeat]||null;}
+function loadChief(){fetch('/hub/chief-of-staff',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.seat&&SHORT[j.seat]&&j.seat!==activeSeat){activeSeat=j.seat;schedule();}}).catch(function(){});}
+function span(cls,text,color){var s=document.createElement('span');s.className=cls;s.textContent=text;if(color)s.style.setProperty('color',color,'important');return s;}
+function paintLanes(){
+ document.querySelectorAll('#grid .card > .name').forEach(function(n){
+  n.style.setProperty('color','#ffffff','important');
+  [].slice.call(n.childNodes).forEach(function(node){
+   if(node.nodeType!==3)return;
+   var m=node.textContent.match(/^(\s*Panel\s+\d+)(\s*\u00b7\s*)(.+?)(\s*)$/);
+   if(!m)return;
+   var f=document.createDocumentFragment();
+   f.appendChild(span('panel-number-label',m[1],'#ffffff'));
+   f.appendChild(document.createTextNode(m[2]));
+   f.appendChild(span('agent-name-label',m[3],window.getAgentColor(m[3])));
+   if(m[4])f.appendChild(document.createTextNode(m[4]));
+   n.replaceChild(f,node);
+  });
+  n.querySelectorAll('.agent-name-label').forEach(function(a){var c=window.getAgentColor(a.textContent);if(a.style.color!==c)a.style.setProperty('color',c,'important');});
+ });
+}
+function paintTag(tag){
+ var raw=(tag.getAttribute('data-owner-raw')!==null&&tag.dataset.painted==='1')?tag.getAttribute('data-owner-raw'):tag.textContent.trim();
+ if(tag.dataset.painted==='1'&&tag.getAttribute('data-owner-shown')===tag.textContent.trim()&&!(/^Self\b/.test(raw)&&tag.getAttribute('data-chief-used')!==(chiefName()||'')))return;
+ if(/^Self\b/.test(raw)&&!chiefName())return;
+ var f=document.createDocumentFragment(),shown='';
+ var d=raw.match(/^From:\s*(.+?)\s*(?:\u2192|->)\s*To:\s*(.+)$/);
+ if(d){
+  f.appendChild(document.createTextNode('From: '));f.appendChild(span('agent-color-name',d[1],window.getAgentColor(d[1])));
+  f.appendChild(document.createTextNode(' \u2192 To: '));f.appendChild(span('agent-color-name',d[2],window.getAgentColor(d[2])));
+ }else{
+  var s=raw.match(/^Self(?:\s*\((.+)\))?$/);
+  if(s){var cn=chiefName();f.appendChild(span('agent-color-name',cn,window.getAgentColor(cn)));tag.setAttribute('data-chief-used',cn);
+   if(s[1]){f.appendChild(document.createTextNode(' ('));f.appendChild(span('agent-color-name',s[1],window.getAgentColor(s[1])));f.appendChild(document.createTextNode(')'));}
+  }else{
+   // Any other assignee text: color known agent names inside it.
+   f.appendChild(span('agent-color-name',raw,window.getAgentColor(raw)));
+  }
+ }
+ tag.setAttribute('data-owner-raw',raw);
+ tag.textContent='';tag.appendChild(f);
+ tag.setAttribute('data-owner-shown',tag.textContent.trim());
+ tag.dataset.painted='1';
+}
+function paintTags(){document.querySelectorAll('.owner-tag').forEach(function(t){if(t.textContent.trim())paintTag(t);});}
+var pending=false;
+function schedule(){if(pending)return;pending=true;setTimeout(function(){pending=false;try{paintLanes();paintTags();}catch(e){}},30);}
+function start(){schedule();loadChief();setInterval(loadChief,15000);
+ new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,characterData:true});
+ document.addEventListener('click',function(){setTimeout(loadChief,400);setTimeout(schedule,200);},true);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+</body></html>

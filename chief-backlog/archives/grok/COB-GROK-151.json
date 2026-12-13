@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-151",
+  "title": "Set the laptop's built-in microphone volume to 100 percent as the default and report the final setting.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T09:29:05+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-151.json",
+  "folder_path": "/workspace/archives/grok/"
+}

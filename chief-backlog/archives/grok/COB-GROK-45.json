@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-45",
+  "title": "Make Block Queue and Chief of Staff sit directly side by side with equal width and equal height on Hub V2 without altering other panels",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T20:40:28+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-45.json",
+  "folder_path": "/workspace/archives/grok/"
+}

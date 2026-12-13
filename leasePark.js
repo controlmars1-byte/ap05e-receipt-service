@@ -28,6 +28,7 @@ const OLD_EVENT_TYPES = ['TASK_CREATED', 'TASK_CLAIMED', 'LEASE_RENEWED', 'LEASE
 const TASK_STATUSES = ['open', 'claimed', 'completed', 'reviewed', 'dead_letter', 'blocked', 'parked'];
 
 // Idempotent, additive. Caller holds the hub_v2_migrate advisory lock.
+const quoted = def => Array.from(String(def).matchAll(/'([A-Za-z_]+)'/g), m => m[1]);
 async function migrate(c) {
   await c.query(`ALTER TABLE hub_tasks
     ADD COLUMN IF NOT EXISTS claim_generation integer NOT NULL DEFAULT 0,
@@ -49,12 +50,12 @@ async function migrate(c) {
   const stOld = rows.find(r => r.tbl === 'hub_tasks' && /dead_letter/.test(r.def) && !/parked/.test(r.def));
   if (stOld) {
     await c.query('ALTER TABLE hub_tasks DROP CONSTRAINT ' + stOld.conname);
-    await c.query('ALTER TABLE hub_tasks ADD CONSTRAINT hub_tasks_status_check CHECK (status IN (' + TASK_STATUSES.map(s => "'" + s + "'").join(',') + '))');
+    await c.query('ALTER TABLE hub_tasks ADD CONSTRAINT hub_tasks_status_check CHECK (status IN (' + Array.from(new Set(TASK_STATUSES.concat(quoted(stOld.def)))).map(s => "'" + s + "'").join(',') + '))');
   }
   const evOld = rows.find(r => r.tbl === 'hub_events' && /TASK_REQUEUED/.test(r.def) && !/TASK_PARKED/.test(r.def));
   if (evOld) {
     await c.query('ALTER TABLE hub_events DROP CONSTRAINT ' + evOld.conname);
-    await c.query('ALTER TABLE hub_events ADD CONSTRAINT hub_events_type_check CHECK (type IN (' + OLD_EVENT_TYPES.concat(NEW_EVENT_TYPES).map(s => "'" + s + "'").join(',') + '))');
+    await c.query('ALTER TABLE hub_events ADD CONSTRAINT hub_events_type_check CHECK (type IN (' + Array.from(new Set(OLD_EVENT_TYPES.concat(NEW_EVENT_TYPES, quoted(evOld.def)))).map(s => "'" + s + "'").join(',') + '))');
   }
 }
 

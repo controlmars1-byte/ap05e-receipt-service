@@ -13,7 +13,8 @@
       "title": "Create auto-updating archive manifest at /workspace/notes/.archive-manifest.json indexing every archived task across all three Chief boards",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     },
     {
       "slot": 2,

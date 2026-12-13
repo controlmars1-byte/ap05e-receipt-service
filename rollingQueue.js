@@ -59,7 +59,7 @@ function loadBundled(dir){
 const state={orders:loadBundled(),rev:0,source:'bundled',commit:null,refreshedAt:0,lastWebhookAt:0,inflight:null};
 
 // Pure: DB rows (already in Hub V2 priority order) + order file -> active window + backlog.
-function compute(seat,rows,order){
+function compute(seat,rows,order,known){
   const o=order||emptyOrder();
   // Exclusive list (Chief of Grok clean-up, preview): the file is the whole list.
   // Only entries in the file are shown, in file order, with the file's titles.
@@ -75,7 +75,11 @@ function compute(seat,rows,order){
     return {seat,lane:laneX,window:WINDOW,activeCount:activeX.length,backlogCount:backlogX.length,active:activeX,backlog:backlogX,exclusive:true};
   }
   const rank=new Map(o.ids.map((id,i)=>[id,i]));
-  const open=(rows||[]).filter(r=>r&&OPEN.has(r.status)&&!o.done.has(r.task_id));
+  // NPS-212 (3-chief parity): voice-to-task writes a new entry straight into chief-backlog/<seat>.json. For Chief of Dots / Chief of
+  // ChatGPT (non-exclusive seats) that entry has no hub_tasks row yet, so it used to be invisible. File entries that are still open and
+  // have NO hub_tasks row at all (any status, any lane, so finished/other-lane tasks are never resurrected) now show on the board.
+  const virt=known instanceof Set?(o.items||[]).filter(it=>!known.has(it.task_id)&&!o.done.has(it.task_id)).map(it=>({task_id:it.task_id,title:it.title,status:'open',assigned_to:LANES[seat],created_at:null,file_only:true})):[];
+  const open=[...(rows||[]).filter(r=>r&&OPEN.has(r.status)&&!o.done.has(r.task_id)),...virt];
   // A task NOT in the ranked order file that was created AFTER the file was last authored is a fresh request:
   // it goes above the ranked list, newest first (so the newest request is #1). Before, every unranked task sorted
   // last (Infinity), behind all ranked tasks and normally past slot 20, so a newer request could never become #1.
@@ -90,7 +94,7 @@ function compute(seat,rows,order){
   }).map(x=>x.r);
   const lane=LANES[seat];
   let nextMarked=false;
-  const item=(r,extra)=>Object.assign({id:r.task_id,task_id:r.task_id,ask:r.title||r.task_id,title:r.title||'',status:r.status==='claimed'?'active':'queued',lane,lane_number:LANE_NUMBERS[seat],dashboard_push:true},extra);
+  const item=(r,extra)=>Object.assign({id:r.task_id,task_id:r.task_id,ask:r.title||r.task_id,title:r.title||'',status:r.status==='claimed'?'active':'queued',lane,lane_number:LANE_NUMBERS[seat],dashboard_push:true},r.file_only?{source:'backlog_file'}:{},extra);
   const active=sorted.slice(0,WINDOW).map((r,i)=>{
     let ds=r.status==='claimed'?'active':'queued';
     if(ds==='queued'&&!nextMarked){ds='next';nextMarked=true;}
@@ -102,13 +106,38 @@ function compute(seat,rows,order){
 
 async function readLaneRows(c){
   const lanes=SEATS.map(s=>LANES[s]);
-  const q=await c.query("SELECT task_id,title,status,assigned_to,created_at FROM hub_tasks WHERE assigned_to = ANY($1) AND status IN ('open','claimed') ORDER BY priority DESC, created_at, task_id",[lanes]);
+  const q=await c.query("SELECT task_id,title,status,assigned_to,created_at FROM hub_tasks WHERE assigned_to = ANY($1) AND status IN ('open','claimed','parked') ORDER BY priority DESC, created_at, task_id",[lanes]); // 'parked' rows are carried so an exclusive list can drop a parked entry (compute() only shows open/claimed)
   return (q&&Array.isArray(q.rows)?q.rows:[]);
+}
+// NPS-212: tasks parked by an expired worker lease, per Chief seat (same lane mapping for all three seats). Parked tasks are not open,
+// so they leave the 1-20 slots (backlog #1 promotes) and wait here for a manual unpark; they are never retried automatically.
+async function parkedQueues(c){
+  const out={};for(const seat of SEATS)out[seat]={lane:LANES[seat],count:0,items:[]};
+  try{
+    const q=await c.query("SELECT task_id,title,status,assigned_to,parked_at,parked_reason,parked_worker,parked_runtime_seconds,parked_alert_status FROM hub_tasks WHERE assigned_to = ANY($1) AND status = 'parked' ORDER BY parked_at DESC",[SEATS.map(s=>LANES[s])]);
+    for(const r of (q&&Array.isArray(q.rows)?q.rows:[])){
+      if(!r||r.status!=='parked')continue;
+      const seat=SEATS.find(s=>LANES[s]===r.assigned_to);if(!seat)continue;
+      out[seat].items.push({task_id:r.task_id,title:r.title||'',parked_at:r.parked_at,reason:r.parked_reason,worker:r.parked_worker,elapsed_runtime_seconds:r.parked_runtime_seconds,alert_status:r.parked_alert_status,release:'POST /hub/unpark'});
+      out[seat].count++;
+    }
+  }catch{}
+  return out;
+}
+// Every task id that has ever had a hub_tasks row (any status/lane) among the ids the order files list.
+async function readKnownIds(c){
+  try{
+    const ids=[...new Set(SEATS.flatMap(s=>(state.orders[s]&&state.orders[s].items||[]).map(i=>i.task_id)))];
+    if(!ids.length)return new Set();
+    const q=await c.query("SELECT task_id FROM hub_tasks WHERE task_id = ANY($1)",[ids]);
+    return new Set((q&&Array.isArray(q.rows)?q.rows:[]).map(r=>r.task_id));
+  }catch{return undefined;}
 }
 async function rollingQueues(c){
   const rows=await readLaneRows(c);
+  const known=await readKnownIds(c);
   const out={};
-  for(const seat of SEATS)out[seat]=compute(seat,rows.filter(r=>r.assigned_to===LANES[seat]),state.orders[seat]);
+  for(const seat of SEATS)out[seat]=compute(seat,rows.filter(r=>r.assigned_to===LANES[seat]),state.orders[seat],known);
   return out;
 }
 // Numeric (<=20 digits) signature so the dashboard long-poll wakes on any lane task change or order refresh.
@@ -198,4 +227,4 @@ async function handleWebhook({req,env,fetch,now}){
 function status(){return {source:state.source,commit:state.commit,rev:state.rev,order_counts:Object.fromEntries(SEATS.map(s=>[s,state.orders[s].ids.length]))};}
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={WINDOW,LANES,SEATS,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};
+module.exports={WINDOW,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

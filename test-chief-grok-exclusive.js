@@ -4,12 +4,15 @@ const assert=require('node:assert/strict');
 const r=require('./rollingQueue');
 const bundled=r.loadBundled();
 const legacy=['G-MG-05','G-MG-06','G-MG-07','G-MG-01','G-MG-03','COS-Grok-001'].map(id=>({task_id:id,title:'legacy '+id,status:'open',assigned_to:'MASTER_GROK'}));
-const want=['COB-GROK-01','COB-GROK-02','COB-GROK-03','COB-GROK-04','COB-GROK-05'];
+// The file grows as voice-to-task entries (COB-GROK-06+) are appended, so the expected list is the bundled file itself; the original
+// five handover tasks must all still be present, in order.
+const want=bundled.grok.ids.slice();
+assert.deepEqual(want.filter(x=>/^COB-GROK-0[1-5]$/.test(x)),['COB-GROK-01','COB-GROK-02','COB-GROK-03','COB-GROK-04','COB-GROK-05']);
 assert.equal(bundled.grok.exclusive,true);
 // Legacy open MASTER_GROK rows are not shown; exactly the five handover tasks, in order.
 let q=r.compute('grok',legacy,bundled.grok);
-assert.deepEqual(q.active.map(x=>x.task_id),want);assert.equal(q.active.length,5);assert.equal(q.backlogCount,0);
-assert.deepEqual(q.active.map(x=>x.slot),[1,2,3,4,5]);
+assert.deepEqual(q.active.map(x=>x.task_id),want);assert.equal(q.active.length,want.length);assert.equal(q.backlogCount,0);
+assert.deepEqual(q.active.map(x=>x.slot),want.map((_,i)=>i+1));
 // Duplicates in the file collapse to one entry.
 const dup=r.parseOrderFile(JSON.stringify({chief:'grok',exclusive:true,active:[{task_id:'A',title:'a'},{task_id:'A',title:'a again'},{task_id:'B',title:'b'}]}),'grok');
 q=r.compute('grok',[],dup);assert.deepEqual(q.active.map(x=>x.task_id),['A','B']);

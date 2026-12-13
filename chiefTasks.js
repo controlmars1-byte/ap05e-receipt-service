@@ -59,8 +59,9 @@ async function snapshot(tx){
      queues[seat]=r.active;
      backlog[seat]={lane:r.lane,activeCount:r.activeCount,backlogCount:r.backlogCount,items:r.backlog};
    }
+   const parked=await rolling.parkedQueues(c);
    const version=rolling.combine(cursor,await rolling.signature((q,p)=>c.query(q,p)));
-   return {ok:true,version,queues,backlog,direct_asks,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
+   return {ok:true,version,queues,backlog,direct_asks,parked,rolling:Object.assign({window:rolling.WINDOW,auto_promotion:true,rule:'When a slot 1-20 task completes, backlog #1 is promoted into the 1-20 list automatically.'},rolling.status())};
  });
  rolling.maybeBackgroundRefresh();
  return out;

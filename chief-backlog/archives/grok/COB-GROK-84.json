@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-84",
+  "title": "Save a baseline version of Hub V2 for Tiffany capturing the three-agent lane cap, one active and one waiting task per agent, idle-agent reports to the lane chief, the unnumbered top working slot, the Watchdog button rules, and the permanent voice-to-board gate.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T23:08:05+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-84.json",
+  "folder_path": "/workspace/archives/grok/"
+}

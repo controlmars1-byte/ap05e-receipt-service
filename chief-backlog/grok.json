@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-34",
+      "title": "Implement universal 30-second idle loop across all three Chief boards auto-claiming newest pending task under Chief-Only Exclusive Claim and 30s lease rules",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-33",
       "title": "Restructure hidden archive into per-board folders /workspace/archives/dots, grok, chatgpt and add board + folder_path to .archive-manifest.json",
       "lane": "MASTER_GROK",
@@ -19,7 +28,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-32",
       "title": "Verify all 5 Chief board features universally across Chief of Dots, Chief of Grok, and Chief of ChatGPT in the Render auto-deploy live test",
       "lane": "MASTER_GROK",
@@ -28,7 +37,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-31",
       "title": "Refine Chief of Staff tabs so strictly one tab is green from .chief-of-staff.json, job activity never turns another tab green, and clicking a tab is the only switch",
       "lane": "MASTER_GROK",
@@ -37,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-30",
       "title": "Build Chief of Staff indicator backed by /workspace/notes/.chief-of-staff.json with clickable green/gray Hub V2 tabs decoupled from heartbeats",
       "lane": "MASTER_GROK",
@@ -46,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-29",
       "title": "Run final End-to-End Flow Test on Chief of Grok verifying 5s hold countdown, Page 2 ejection, hard cap of 10 on Page 1 and Page 2, and archive manifest update",
       "lane": "MASTER_GROK",
@@ -55,7 +64,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-28",
       "title": "Create auto-updating archive manifest at /workspace/notes/.archive-manifest.json indexing every archived task across all three Chief boards",
       "lane": "MASTER_GROK",
@@ -64,7 +73,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-27",
       "title": "Enforce hard cap of 10 active tasks on Page 1 of each Chief board moving the oldest past 10 into a hidden retrievable archive",
       "lane": "MASTER_GROK",
@@ -73,7 +82,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-26",
       "title": "Enforce hard cap of 10 on Page 2 Completed Request across all three Chief boards so the 11th completion permanently removes the oldest",
       "lane": "MASTER_GROK",
@@ -82,18 +91,9 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-25",
       "title": "Implement 5-second green hold timer with visible countdown on Page 1 before auto-ejecting completed tasks to Page 2 across all three Chief boards",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 10,
-      "task_id": "COB-GROK-24",
-      "title": "Implement hard shift-start Chief of Staff Rules review gate in chief claim script and test it",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
@@ -160,6 +160,16 @@
   ],
   "primary_directive": "PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.",
   "archived_active": [
+    {
+      "task_id": "COB-GROK-24",
+      "title": "Implement hard shift-start Chief of Staff Rules review gate in chief claim script and test it",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-13T19:36:52+11:00"
+    },
     {
       "task_id": "COB-GROK-05",
       "title": "Dabble slate date",

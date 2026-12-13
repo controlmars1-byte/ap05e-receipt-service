@@ -9,15 +9,6 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-85",
-      "title": "Add a permanent rule to the shared universal notes for all three chiefs stating that every chief connects to Tiffany's remote desktop using the cloud browser directly and never the local Ubuntu desktop browser.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 2,
       "task_id": "COB-GROK-84",
       "title": "Save a baseline version of Hub V2 for Tiffany capturing the three-agent lane cap, one active and one waiting task per agent, idle-agent reports to the lane chief, the unnumbered top working slot, the Watchdog button rules, and the permanent voice-to-board gate.",
       "lane": "MASTER_GROK",
@@ -26,7 +17,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 2,
       "task_id": "COB-GROK-81",
       "title": "Center the small glowing Watchdog button horizontally and raise it higher near the top of the Chief of Staff panel header, then test clicking ON, OFF, and back ON live with timestamps for Tiffany.",
       "lane": "MASTER_GROK",
@@ -35,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-80",
       "title": "Move the small glowing Watchdog button so it sits right beside the Chief of Staff name on one clean line in the panel header, publish it live, and confirm it sits side by side.",
       "lane": "MASTER_GROK",
@@ -44,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-76",
       "title": "Fire an immediate desktop, chat, and voice ping to Tiffany whenever Chief Watchdog turns ON, and let the current in-progress task finish before parking idle when turned OFF",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-72",
       "title": "Remove Watchdog auto-arm-on-clock-in for Tiffany so Watchdog OFF stays permanently OFF until Tiffany manually clicks ON, and verify for 2 minutes live",
       "lane": "MASTER_GROK",
@@ -64,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-71",
       "title": "Add graceful settle-delay to Watchdog OFF for Tiffany so an in-progress task finishes without starting any new task and the chief stays parked idle",
       "lane": "MASTER_GROK",
@@ -74,7 +65,7 @@
       "clocked_in_at": "2026-12-13T20:30:53+11:00"
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-61",
       "title": "Set the automatic work watchdog to start turned on by default for Tiffany across Chief of Dots, Chief of Grok, and Chief of ChatGPT whenever a chief clocks in, and pause only when she clicks it off.",
       "lane": "MASTER_GROK",
@@ -83,7 +74,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 8,
       "task_id": "COB-GROK-60",
       "title": "Add an automatic work button and two-minute safety check next to the Chief of Staff panel for Tiffany so Chief of Grok keeps finishing tasks on its own until paused and alerts her if it gets stuck.",
       "lane": "MASTER_GROK",
@@ -92,7 +83,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 9,
       "task_id": "COB-GROK-58",
       "title": "Save the universal plain-English writing rule for Tiffany across all Chief boards, Block Queue, agent task queues, and agent lanes so every item is saved in simple language with no jargon or abbreviations.",
       "lane": "MASTER_GROK",
@@ -101,7 +92,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 10,
       "task_id": "COB-GROK-54",
       "title": "Run full Lifecycle Color Test on Chief of Grok (green Slot 1 active, blue 5-second completed hold, auto-eject to Page 2) with hard-refresh verification",
       "lane": "MASTER_GROK",
@@ -110,7 +101,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-53",
       "title": "Run controlled 3-task Page 2 Completed Request test on Chief of Grok (10s spacing via webhook, hard-refresh verify, leave test tasks on screen)",
       "lane": "MASTER_GROK",
@@ -119,7 +110,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-52",
       "title": "Create two-layer Primary Directive system (.chief-directive-universal.md plus per-chief dots, grok, chatgpt 600 files), document in rules.md, and verify access isolation",
       "lane": "MASTER_GROK",
@@ -128,7 +119,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 13,
       "task_id": "COB-GROK-51",
       "title": "Remove all traces of Primary Directive from Hub V2 dashboard UI, keep hidden chief-only 600 file readable by Chief of Grok, add rule to rules.md, deploy and verify live",
       "lane": "MASTER_GROK",
@@ -137,7 +128,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 14,
       "task_id": "COB-GROK-50",
       "title": "Move page tabs 1-4 to bottom-right of Chief of Grok, Dots, and ChatGPT panels, remove owner direction and verified chief status text from panel headers and preserve in rules.md, keep 8 worker lanes untouched, deploy and verify live",
       "lane": "MASTER_GROK",
@@ -146,7 +137,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 15,
       "task_id": "COB-GROK-49",
       "title": "Size Chief of Grok, Chief of Dots, and Chief of ChatGPT boxes to fit exactly 5 task rows with 4 page tabs (1-4, 5 tasks per page for 20 active tasks, tasks 21-100 archived) and verify live on Render",
       "lane": "MASTER_GROK",
@@ -155,7 +146,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 16,
       "task_id": "COB-GROK-48",
       "title": "Compact Block Queue height to minimum clean content-fit directly above Problems & Solutions so Block Queue, Chief of Staff, and Problems & Solutions tuck in with zero wasted space",
       "lane": "MASTER_GROK",
@@ -164,7 +155,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 17,
       "task_id": "COB-GROK-47",
       "title": "Implement Tiffany's approved Hub V2 layout: Chief of Staff full width to Agent Lanes edge, Block Queue directly above Problems & Solutions at matching width and half height",
       "lane": "MASTER_GROK",
@@ -173,7 +164,7 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 18,
       "task_id": "COB-GROK-46",
       "title": "Delegated Test: build the website landing page (From Chief of Grok to Chief of Dots)",
       "lane": "MASTER_GROK",
@@ -185,8 +176,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-13 20:43 AEDT",
+  "updated": "2026-12-13 20:44 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-85",
+      "title": "Add a permanent rule to the shared universal notes for all three chiefs stating that every chief connects to Tiffany's remote desktop using the cloud browser directly and never the local Ubuntu desktop browser.",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-13T20:44:06+11:00",
+      "completed_at": "2026-12-13T20:44:06+11:00",
+      "clocked_out_at": "2026-12-13T20:44:06+11:00"
+    },
     {
       "task_id": "COB-GROK-83",
       "title": "Create the dated thirteen-section Chief of Staff handover guide for 13 December 2026 and back up the handover guide into today's backup folder with a match check for Tiffany.",
@@ -287,17 +289,6 @@
       "auto_claimed": true,
       "completed_at": "2026-12-13T20:25:59+11:00",
       "clocked_out_at": "2026-12-13T20:25:59+11:00"
-    },
-    {
-      "task_id": "COB-GROK-63",
-      "title": "Move the Start Agents and heart buttons next to the Watchdog button in the Chief of Staff panel for Tiffany so all three sit together live on the dashboard",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-13T20:23:26+11:00",
-      "completed_at": "2026-12-13T20:23:26+11:00",
-      "clocked_out_at": "2026-12-13T20:23:26+11:00"
     }
   ],
   "archived_active": [

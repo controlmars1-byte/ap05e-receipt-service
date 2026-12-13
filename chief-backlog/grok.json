@@ -13,7 +13,8 @@
       "title": "Refine Chief of Staff tabs so strictly one tab is green from .chief-of-staff.json, job activity never turns another tab green, and clicking a tab is the only switch",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     },
     {
       "slot": 2,

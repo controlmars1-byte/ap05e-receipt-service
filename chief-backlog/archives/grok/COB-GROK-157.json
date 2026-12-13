@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-157",
+  "title": "Build Dot's local memory database with conversations, lasting facts, a running summary, a remember-that command and daily backups, and clean up the damaged memory files, after Dot's AI reply service is connected.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T10:22:24+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-157.json",
+  "folder_path": "/workspace/archives/grok/"
+}

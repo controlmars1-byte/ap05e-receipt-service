@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-103",
+  "title": "Verify mars-Latitude-5300 Tailscale peer, SSH access, RDP port 3389, and Guacamole reachability",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T23:46:11+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-103.json",
+  "folder_path": "/workspace/archives/grok/"
+}

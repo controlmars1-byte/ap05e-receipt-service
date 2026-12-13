@@ -1,0 +1,16 @@
+{
+  "task_id": "COB-GROK-113",
+  "title": "Tell Codex Terminal on Tiffany's laptop to use and install VoiceStudio for Dot's voice failover and handback",
+  "lane": "MASTER_GROK",
+  "status": "in_progress",
+  "dashboard_push": true,
+  "completed": false,
+  "clocked_in_at": "2026-12-13T23:05:33+11:00",
+  "auto_claimed": true,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T07:50:44+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-113.json",
+  "folder_path": "/workspace/archives/grok/"
+}

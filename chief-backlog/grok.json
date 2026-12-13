@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-152",
+      "title": "Remove the DeepAI Code app from the laptop: its program files, desktop shortcut and dock pin.",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-151",
       "title": "Set the laptop's built-in microphone volume to 100 percent as the default and report the final setting.",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-150",
       "title": "Raise the laptop mic to about 75 percent, switch Dot to the faster voice, and connect Dot to an AI service for real replies, keeping Grok failover intact and Dot listening off.",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-148",
       "title": "Cancel the Fable 5.2 typing job and send the laptop and Hub V2 problem summary only to the DeepAI Code chat, then report DeepAI Code's reply.",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-147",
       "title": "Type and send the same laptop and Hub V2 problem summary into the DeepAI Code chat on Tiffany's laptop, then report whether it sent and what DeepAI Code replied.",
       "lane": "MASTER_GROK",
@@ -44,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-146",
       "title": "Type and send Tiffany's laptop and Hub V2 problem summary into the Fable 5.2 chat on Infinall, then report whether it sent and what Fable replied.",
       "lane": "MASTER_GROK",
@@ -53,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-144",
       "title": "Open the Fable 5.2 app on Tiffany's laptop and report what is on screen without changing its settings.",
       "lane": "MASTER_GROK",
@@ -62,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-143",
       "title": "Build two-way voice for Dot on Tiffany's laptop so she can speak to Dot and Dot answers, only when Grok is down or listening is switched on.",
       "lane": "MASTER_GROK",
@@ -71,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-142",
       "title": "Review VoiceStudio settings on Tiffany's laptop, fix safe non-structural problems with voice output and integrations, and list structural ones for her review.",
       "lane": "MASTER_GROK",
@@ -80,7 +89,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-141",
       "title": "Connect to Tiffany's laptop over the private Tailscale link and confirm her remote desktop is under control.",
       "lane": "MASTER_GROK",
@@ -89,7 +98,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-140",
       "title": "Make Tailscale, Grok voice, Dot voice, VoiceStudio and the playback relay start on their own when the laptop boots",
       "lane": "MASTER_GROK",
@@ -98,7 +107,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-139",
       "title": "Reconnect to Tiffany's laptop and play Grok and Dot test sounds through its built-in speakers",
       "lane": "MASTER_GROK",
@@ -107,7 +116,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-138",
       "title": "Check whether Tiffany's laptop is back on the private network and test the secure login to it",
       "lane": "MASTER_GROK",
@@ -116,7 +125,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-137",
       "title": "Turn on Tailscale secure login on Master Bot's computer and reconnect to Tiffany's laptop",
       "lane": "MASTER_GROK",
@@ -125,7 +134,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-136",
       "title": "Set the laptop speakers as the only saved sound output, watch Grok's relay while Grok speaks and fix it, and confirm Dot plays through the speakers",
       "lane": "MASTER_GROK",
@@ -134,7 +143,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-135",
       "title": "Send Grok and Dot voices to the laptop built-in speakers instead of the missing screen-casting output, then confirm both voices play and the connection is back",
       "lane": "MASTER_GROK",
@@ -143,7 +152,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "COB-GROK-134",
       "title": "Check remote desktop access after the reboot and find where Dot is turned on inside VoiceStudio, without toggling anything",
       "lane": "MASTER_GROK",
@@ -152,7 +161,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 18,
       "task_id": "COB-GROK-132",
       "title": "Keep the full website and dashboard review strictly non-structural for any fixes applied tonight, and document all structural fixes as recommendations for tomorrow.",
       "lane": "MASTER_GROK",
@@ -163,7 +172,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 18,
+      "slot": 19,
       "task_id": "COB-GROK-131",
       "title": "Expand website and dashboard review to include safe low-risk fixes and efficiency feedback, and place Dot 1.2.3 into Panel 3 on the Chief of Dots board on Hub V2",
       "lane": "MASTER_GROK",
@@ -172,18 +181,9 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "COB-GROK-130",
       "title": "Run a read-only review of Tiffany's website and dashboard UI and code and post findings plus a prioritized task list for tomorrow",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 20,
-      "task_id": "COB-GROK-129",
-      "title": "Apply the minimal fix to restore Grok and Dot voice call ingress and playback on Tiffany's laptop and verify both voices",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
@@ -306,6 +306,16 @@
     }
   ],
   "archived_active": [
+    {
+      "task_id": "COB-GROK-129",
+      "title": "Apply the minimal fix to restore Grok and Dot voice call ingress and playback on Tiffany's laptop and verify both voices",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-14T08:33:29+11:00"
+    },
     {
       "task_id": "COB-GROK-128",
       "title": "Expand read-only voice diagnosis to the call ingress layer and pinpoint where the call path breaks",
@@ -1102,17 +1112,6 @@
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
-      "completed": false,
-      "archive_reason": "Page 1 cap",
-      "archived_at": "2026-12-13T19:35:49+11:00"
-    },
-    {
-      "task_id": "COB-GROK-12",
-      "title": "Install and configure TeamViewer unattended access on Ubuntu desktop",
-      "lane": "MASTER_GROK",
-      "status": "in_progress",
-      "dashboard_push": true,
-      "clocked_in_at": "2026-12-13T19:12:35+11:00",
       "completed": false,
       "archive_reason": "Page 1 cap",
       "archived_at": "2026-12-13T19:35:49+11:00"

@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-129",
+  "title": "Apply the minimal fix to restore Grok and Dot voice call ingress and playback on Tiffany's laptop and verify both voices",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:33:29+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-129.json",
+  "folder_path": "/workspace/archives/grok/"
+}

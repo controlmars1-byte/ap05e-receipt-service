@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-200",
+  "title": "Have Grok Terminal compare Qwen 2.5 3B with Qwen 3 4B or 8B for Dot and switch if Qwen 3 is better and fits.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T10:34:43+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-200.json",
+  "folder_path": "/workspace/archives/grok/"
+}

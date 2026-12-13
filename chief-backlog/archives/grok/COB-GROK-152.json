@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-152",
+  "title": "Remove the DeepAI Code app from the laptop: its program files, desktop shortcut and dock pin.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T09:29:30+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-152.json",
+  "folder_path": "/workspace/archives/grok/"
+}

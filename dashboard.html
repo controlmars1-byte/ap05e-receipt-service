@@ -393,8 +393,8 @@ body.theme-neon .theme-btn.active{background:#1d4ed8;border-color:#80aaff;box-sh
   <button id="tab-p2" type="button" onclick="showPage(2)" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Page 2</button>
   <button id="tab-master-grok" type="button" onclick="showAstraTasks()" style="padding:8px 14px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;cursor:pointer;font-weight:800" hidden="hidden"><span id="dot-tab-mg" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px"></span>Astra</button>
   <button id="tab-p3" type="button" onclick="showPage(3)" style="padding:8px 14px;border-radius:8px;border:1px solid #6366f1;background:#1e293b;color:#cbd5e1;cursor:pointer;font-weight:600">Sleep Mode</button>
-<button id="all" class="all">Resume All</button>
-  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Heartbeat check" aria-pressed="false" title="Heartbeat check off"><span aria-hidden="true">♥</span></button><span id="grok-heart-result" role="status" class="grok-heart-result"></span><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button></div>
+<button id="all" class="all" title="Lift the Hub pause; does not start worker processes">Unpause All</button>
+  <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button><button type="button" id="grok-heart-check" class="fs-btn" aria-label="Check Status" aria-pressed="false" title="Check Status: refresh only"><span aria-hidden="true">♥</span></button><span id="grok-heart-result" role="status" class="grok-heart-result"></span><button type="button" id="owner-start-agents" class="fs-btn" aria-label="Start Agents" title="Start Agents" data-state="idle">Start Agents</button></div>
   </div>
 <div id="page-1-wrap">
 <div class="bar" style="display:none">
@@ -695,7 +695,7 @@ function render(){
   $('auth').textContent=have?'token set (this tab only)':'no token — read-only view';
   var lb=$('lock');lb.textContent='Overnight Mode: '+(locked?'ON (locked)':'OFF');lb.className='lock'+(locked?' on':'');lb.disabled=!have;
   $('all').disabled=!have;
-  var li=$('lockinfo');if(li){li.innerHTML='';li.textContent=locked?'Per-agent toggles are locked until Overnight Mode is turned off or Resume All is pressed.':'Per-agent toggles active.';}
+  var li=$('lockinfo');if(li){li.innerHTML='';li.textContent=locked?'Per-agent toggles are locked until Overnight Mode is turned off or Unpause All is pressed.':'Per-agent toggles active.';}
   var g=$('grid');
   var allTasks=S.tasks||[];
   var blks=allTasks.filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0);});
@@ -1386,8 +1386,10 @@ window.updateOverallBar=function(steps,agMap){
   var active=false;
   function show(){
     var state=title.dataset.hubStatus;
-    var msg=active?(state==='online'?'Heartbeat check on: at least one agent online':state==='offline'?'Heartbeat check on: no agents online':'Heartbeat check on: waiting for Hub'):'Heartbeat check off';
-    button.title=msg;
+    var msg=active?(state==='online'?'Status: at least one agent reporting':state==='offline'?'Status: no agents reporting':'Status: waiting for Hub'):'Status check off';
+    button.title='Check Status: refresh only. '+msg;
+    var launch=document.getElementById('owner-start-agents');
+    if(launch&&launch.dataset.state==='starting')return;
     if(result.textContent!==msg)result.textContent=msg;
   }
   button.addEventListener('click',function(){
@@ -1405,22 +1407,22 @@ window.updateOverallBar=function(steps,agMap){
   if(!btn)return;
   var timer=null;
   function set(state,msg){btn.dataset.state=state;btn.title=msg;btn.setAttribute('aria-label',msg);if(result&&result.textContent!==msg)result.textContent=msg;}
-  function stop(){if(timer){clearInterval(timer);timer=null;}}
+  function stop(){if(timer){clearInterval(timer);timer=null;}btn.disabled=false;}
   function auth(){return {};}
   async function poll(){
     try{var r=await fetch('/hub/start-agents',{cache:'no-store',headers:auth()});if(!r.ok)throw Error('status '+r.status);var d=await r.json();
-      if(d.state==='active'){set('active','Agents active: Master Bot and Chief Dot heartbeats fresh');stop();}
+      if(d.state==='active'){set('active','Chief Dot and Master Grok are reporting');stop();}
       else if(d.state==='idle'){set('error','Start Agents timed out: heartbeats not fresh yet');stop();}
     }catch(err){set('error','Start Agents status unavailable');stop();}
   }
   btn.addEventListener('click',async function(){
-    btn.disabled=true;set('starting','Starting agents…');
+    if(btn.disabled)return;
+    btn.disabled=true;set('starting','Starting: waiting for Chief Dot and Master Grok…');
     try{
       var r=await fetch('/hub/start-agents',{method:'POST',cache:'no-store',headers:Object.assign({'Content-Type':'application/json'},auth()),body:'{}'});
       if(!r.ok)throw Error(r.status===401?'Start Agents refused':r.status===503?'Start Agents not configured':'Start Agents failed ('+r.status+')');
-      stop();timer=setInterval(poll,3000);
-    }catch(err){set('error',err.message);}
-    finally{btn.disabled=false;}
+      timer=setInterval(poll,3000);
+    }catch(err){set('error',err.message);stop();}
   });
 })();
 </script><script id="chief-task-feed">

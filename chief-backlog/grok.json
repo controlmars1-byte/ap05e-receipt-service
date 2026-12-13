@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-175",
+      "title": "Give Grok Terminal four standing duties: a morning boot report, a daily disk check that alerts before 90 percent, looking after app installs and updates, and sending every report to Master Bot's Hub V2 chat.",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-174",
       "title": "Ask Grok Terminal to research whether Dot's SQLite memory should be shared with all agents or kept Dot-only, and report its recommendation without changing anything.",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-173",
       "title": "Have Grok Terminal build Dot's SQLite memory system, test it with 'remember that I like coffee', clear old system logs with Tiffany typing her password on screen, and lock the mic volume at 100%.",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-172",
       "title": "Tell Grok Terminal that whenever something needs a password, it should open a terminal prompt on Tiffany's screen so she types it herself, and never take passwords from anyone else.",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-171",
       "title": "Ask Grok Terminal to build two always-on remote access paths, the Pinggy tunnel and Tailscale, each monitored and reconnecting automatically, and test both.",
       "lane": "MASTER_GROK",
@@ -44,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-170",
       "title": "Find Grok Terminal's reply about fixing the Pinggy tunnel and report what it said, without changing anything.",
       "lane": "MASTER_GROK",
@@ -53,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-169",
       "title": "Ask Grok Terminal to set up a daily automatic cleanup on the laptop for old caches, logs and temp files, with a log of what it frees.",
       "lane": "MASTER_GROK",
@@ -62,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-167",
       "title": "Send Grok Terminal a request to finish Dot's remaining fixes: the Hey Dot wake phrase, the mic back to 100 percent, a speaker test of the faster voice, and safely freeing disk space.",
       "lane": "MASTER_GROK",
@@ -71,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-165",
       "title": "Hand Dot's local AI and wake-phrase work and the Pinggy tunnel fix to Grok Terminal on the laptop, which takes over all desktop fixes from now on.",
       "lane": "MASTER_GROK",
@@ -80,7 +89,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-164",
       "title": "Stop Dot from reacting to misheard speech by requiring a clear wake phrase before it answers, alongside finishing its free local AI replies.",
       "lane": "MASTER_GROK",
@@ -89,7 +98,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-163",
       "title": "Connect Dot's replies to the free local AI program on the laptop and test it by asking why the sky is blue, with Dot answering out loud.",
       "lane": "MASTER_GROK",
@@ -98,7 +107,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-162",
       "title": "Research current best practices for AI assistant memory and compare local, vector database, framework and cloud options for Dot, then post a comparison table and a recommendation.",
       "lane": "MASTER_GROK",
@@ -107,7 +116,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-158",
       "title": "Open Grok Terminal on the laptop and send it a request to make the Pinggy remote desktop tunnel reachable from Master Bot's computer, then report Grok's reply.",
       "lane": "MASTER_GROK",
@@ -116,7 +125,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-157",
       "title": "Build Dot's local memory database with conversations, lasting facts, a running summary, a remember-that command and daily backups, and clean up the damaged memory files, after Dot's AI reply service is connected.",
       "lane": "MASTER_GROK",
@@ -125,7 +134,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-156",
       "title": "Delete the remaining DeepAI Code leftovers on the laptop: the system settings record and the chats and settings in Tiffany's home folder.",
       "lane": "MASTER_GROK",
@@ -134,7 +143,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-154",
       "title": "Fix the Pinggy remote desktop tunnel by briefly pausing the Tailscale remote desktop session, testing Pinggy, then restoring Tailscale.",
       "lane": "MASTER_GROK",
@@ -145,7 +154,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "COB-GROK-153",
       "title": "Investigate where Dot stores its conversation memory and recommend a free local way to give Dot lasting memory.",
       "lane": "MASTER_GROK",
@@ -154,7 +163,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 18,
       "task_id": "COB-GROK-152",
       "title": "Remove the DeepAI Code app from the laptop: its program files, desktop shortcut and dock pin.",
       "lane": "MASTER_GROK",
@@ -163,7 +172,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 19,
       "task_id": "COB-GROK-151",
       "title": "Set the laptop's built-in microphone volume to 100 percent as the default and report the final setting.",
       "lane": "MASTER_GROK",
@@ -172,18 +181,9 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "COB-GROK-150",
       "title": "Raise the laptop mic to about 75 percent, switch Dot to the faster voice, and connect Dot to an AI service for real replies, keeping Grok failover intact and Dot listening off.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 20,
-      "task_id": "COB-GROK-148",
-      "title": "Cancel the Fable 5.2 typing job and send the laptop and Hub V2 problem summary only to the DeepAI Code chat, then report DeepAI Code's reply.",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
@@ -191,7 +191,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 08:55 AEDT",
+  "updated": "2026-12-14 08:57 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-168",
@@ -307,6 +307,16 @@
     }
   ],
   "archived_active": [
+    {
+      "task_id": "COB-GROK-148",
+      "title": "Cancel the Fable 5.2 typing job and send the laptop and Hub V2 problem summary only to the DeepAI Code chat, then report DeepAI Code's reply.",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-14T08:57:09+11:00"
+    },
     {
       "task_id": "COB-GROK-147",
       "title": "Type and send the same laptop and Hub V2 problem summary into the DeepAI Code chat on Tiffany's laptop, then report whether it sent and what DeepAI Code replied.",
@@ -1107,16 +1117,6 @@
       "completed": false,
       "archive_reason": "Page 1 cap",
       "archived_at": "2026-12-13T20:03:28+11:00"
-    },
-    {
-      "task_id": "COB-GROK-32",
-      "title": "Verify all 5 Chief board features universally across Chief of Dots, Chief of Grok, and Chief of ChatGPT in the Render auto-deploy live test",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false,
-      "archive_reason": "Page 1 cap",
-      "archived_at": "2026-12-13T20:02:48+11:00"
     }
   ]
 }

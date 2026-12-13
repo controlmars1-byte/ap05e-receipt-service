@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-158",
+  "title": "Open Grok Terminal on the laptop and send it a request to make the Pinggy remote desktop tunnel reachable from Master Bot's computer, then report Grok's reply.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T10:25:44+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-158.json",
+  "folder_path": "/workspace/archives/grok/"
+}

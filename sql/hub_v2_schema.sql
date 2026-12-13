@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS hub_tasks (
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE hub_tasks ADD COLUMN IF NOT EXISTS claim_generation uuid;
 CREATE INDEX IF NOT EXISTS hub_tasks_open_idx    ON hub_tasks (status, priority DESC, created_at);
 CREATE INDEX IF NOT EXISTS hub_tasks_claimed_idx ON hub_tasks (claimed_by) WHERE status = 'claimed';
 CREATE INDEX IF NOT EXISTS hub_tasks_lease_idx   ON hub_tasks (lease_expires_at) WHERE status = 'claimed';

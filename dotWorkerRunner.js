@@ -37,7 +37,7 @@ async function run({origin,agent,id,token,command,args=[],signal, interval=15000
       codexState=noteCodexEvent(codexState,event);
       if(!codexState.ready||startSent)return;
       startSent=true;
-      call('/hub/dot-worker-started',{agent,task_id:id,thread_id:codexState.threadId,event_type:'turn.started'}).catch(e=>{console.error(e.message);});
+      call('/hub/dot-worker-started',{agent,task_id:id,thread_id:codexState.threadId,event_type:'turn.started',claim_generation:claimed.result.task.claim_generation}).catch(e=>{console.error(e.message);});
     };
     const feed=chunk=>{
       process.stdout.write(chunk);

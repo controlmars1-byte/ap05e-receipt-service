@@ -13,6 +13,7 @@ const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (i
 // hub_heartbeats) in ONE transaction. No separate review pass, no cron.
 const fs = require('fs');
 const path = require('path');
+const { randomUUID } = require('node:crypto');
 
 const RULES = Object.freeze({
   LEASE_SECONDS: 90,          // rule 1
@@ -103,7 +104,7 @@ const ev = (c, type, agent, taskId, payload) =>
 // Release a claim (lease expiry / failure / rejected review); dead-letter after 3 attempts. Caller holds row lock.
 async function releaseFailed(c, row, reason, eventType, agent) {
   const dead = row.attempt_count >= RULES.DEAD_LETTER_ATTEMPTS;
-  await c.query(`UPDATE hub_tasks SET status = $2, claimed_by = NULL, claimed_at = NULL, lease_expires_at = NULL,
+  await c.query(`UPDATE hub_tasks SET status = $2, claimed_by = NULL, claimed_at = NULL, lease_expires_at = NULL, claim_generation = NULL,
       triage_owner = CASE WHEN $3 THEN $4 ELSE triage_owner END, last_error = $5, updated_at = now() WHERE task_id = $1`,
     [row.task_id, dead ? 'dead_letter' : 'open', dead, TRIAGE_OWNER, reason]);
   await ev(c, eventType, agent, row.task_id, { attempt_count: row.attempt_count, reason });
@@ -155,8 +156,9 @@ async function claim(agent, taskId, assignedOnly = false) {
       if (!row) throw new HubError(404, 'NO_ELIGIBLE_TASK', 'no eligible open task for this agent');
     }
     const { rows: [t] } = await c.query(`UPDATE hub_tasks SET status = 'claimed', claimed_by = $2, claimed_at = now(),
-        lease_expires_at = now() + interval '${RULES.LEASE_SECONDS} seconds', attempt_count = attempt_count + 1, updated_at = now()
-        WHERE task_id = $1 RETURNING *`, [row.task_id, agent]);
+        lease_expires_at = now() + interval '${RULES.LEASE_SECONDS} seconds', attempt_count = attempt_count + 1,
+        claim_generation = $3, updated_at = now()
+        WHERE task_id = $1 RETURNING *`, [row.task_id, agent, assignedOnly ? randomUUID() : null]);
     await ev(c, 'TASK_CLAIMED', agent, t.task_id, { attempt_count: t.attempt_count, lease_expires_at: t.lease_expires_at });
     // A lease reserves the task; it is not a worker check-in.
     await upsertProgress(c, agent, 0, 'Task claimed');
@@ -165,6 +167,12 @@ async function claim(agent, taskId, assignedOnly = false) {
 }
 
 const CODEX_THREAD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function requireClaimGeneration(row, generation) {
+  if (row.claim_generation != null && row.claim_generation !== generation) {
+    throw new HubError(409, 'STALE_CLAIM', 'the current claim generation is required');
+  }
+}
+
 async function noteWorkerStart(agent, body) {
   const taskId = typeof body.task_id === 'string' ? body.task_id.trim() : '';
   const threadId = typeof body.thread_id === 'string' ? body.thread_id.trim() : '';
@@ -176,6 +184,7 @@ async function noteWorkerStart(agent, body) {
     if (!row) throw new HubError(404, 'NOT_FOUND', 'unknown task');
     if (row.status !== 'claimed' || row.claimed_by !== agent) throw new HubError(403, 'NOT_CLAIMANT', 'task is not claimed by this worker');
     const { rows: [{ expired }] } = await c.query('SELECT $1::timestamptz <= now() AS expired', [row.lease_expires_at]);
+    requireClaimGeneration(row, body.claim_generation);
     if (expired) throw new HubError(409, 'LEASE_EXPIRED', 'lease expired before the task started');
     await c.query(`INSERT INTO dot_worker_starts (task_id, agent, thread_id, event_type)
       SELECT $1, $2, $3, 'turn.started'
@@ -197,13 +206,14 @@ async function lockOwnClaim(c, agent, taskId) {
   return { row, expired };
 }
 
-async function complete(agent, taskId, note) {
+async function complete(agent, taskId, note, generation) {
   let expiredResult = null;
   const res = await tx(async c => {
     const { row, expired } = await lockOwnClaim(c, agent, taskId);
+    requireClaimGeneration(row, generation);
     if (expired) { expiredResult = await releaseFailed(c, row, 'lease expired', 'LEASE_EXPIRED', agent); return null; }
     const { rows: [t] } = await c.query(`UPDATE hub_tasks SET status = 'completed', completed_by = $2, completed_at = now(),
-        claimed_by = NULL, lease_expires_at = NULL, updated_at = now() WHERE task_id = $1 RETURNING *`, [taskId, agent]);
+        claimed_by = NULL, lease_expires_at = NULL, claim_generation = NULL, updated_at = now() WHERE task_id = $1 RETURNING *`, [taskId, agent]);
     await c.query(`INSERT INTO hub_cooldowns (agent_id, task_id, task_family, completed_at) VALUES ($1,$2,$3,now())
         ON CONFLICT (agent_id, task_id) DO UPDATE SET task_family = EXCLUDED.task_family, completed_at = now()`, [agent, taskId, t.task_family]);
     await ev(c, 'TASK_COMPLETED', agent, taskId, { note: note || '', task_family: t.task_family });
@@ -215,9 +225,10 @@ async function complete(agent, taskId, note) {
   return res;
 }
 
-async function fail(agent, taskId, reason) {
+async function fail(agent, taskId, reason, generation) {
   return tx(async c => {
     const { row } = await lockOwnClaim(c, agent, taskId);
+    requireClaimGeneration(row, generation);
     const dead = await releaseFailed(c, row, String(reason || 'failed').slice(0, 300), 'TASK_FAILED', agent);
     return { task_id: taskId, attempt_count: row.attempt_count, dead_lettered: dead, triage_owner: dead ? TRIAGE_OWNER : null };
   });
@@ -1189,8 +1200,8 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
           out = await noteWorkerStart(agent, b);
           break;
         }
-        case '/hub/complete': if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await complete(agent, tid, b.note); break;
-        case '/hub/fail': if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await fail(agent, tid, b.reason); break;
+        case '/hub/complete': if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await complete(agent, tid, b.note, b.claim_generation); break;
+        case '/hub/fail': if (!tid) throw new HubError(400, 'VALIDATION', 'task_id required'); out = await fail(agent, tid, b.reason, b.claim_generation); break;
         case '/hub/review':
           if (!tid || !['approve', 'reject'].includes(b.verdict)) throw new HubError(400, 'VALIDATION', 'task_id and verdict approve|reject required');
           out = await review(agent, tid, b.verdict, b.note); break;

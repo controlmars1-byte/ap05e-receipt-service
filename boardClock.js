@@ -10,6 +10,7 @@ const TZ='Australia/Melbourne';
 // before it ejects into the central Page 2 Completed Request. Env COMPLETED_HOLD_MS overrides (0 disables the hold).
 function holdMs(env){const raw=(env||process.env).COMPLETED_HOLD_MS;if(raw===undefined||String(raw).trim()==='')return 5000;const n=Number(raw);return Number.isInteger(n)&&n>=0&&n<=600000?n:5000;}
 const COMPLETED_HOLD_MS=holdMs();
+const BOARD_MAX=100; // hard maximum tasks per Chief board: Slots 1-10 visible on Page 1 + up to 90 in the per-board hidden archive
 const ACTIVE_MAX=10; // Page 1 hard cap per Chief board; the oldest active task beyond it moves to the hidden, retrievable archived_active list (never deleted)
 const BOARD_NAMES={dot:'Chief of Dots',grok:'Chief of Grok',astra:'Chief of ChatGPT'};
 const COMPLETED_MAX=10; // hard cap on the central completed list (all three boards together); oldest permanently removed
@@ -75,6 +76,7 @@ function normalizeDoc(input,now){
     const moved=seat==='dot'?keep.splice(0,n):keep.splice(keep.length-n,n);
     const archived=Array.isArray(doc.archived_active)?doc.archived_active:[];
     for(const t of moved){const o=Object.assign({},t,{archive_reason:'Page 1 cap',archived_at:stamp});delete o.slot;archived.unshift(o);pageOneArchived.push(t.task_id);}
+    if(archived.length>BOARD_MAX-ACTIVE_MAX)archived.length=BOARD_MAX-ACTIVE_MAX; // hard maximum of 100 tasks per board (10 visible + 90 hidden archive); the oldest hidden entry beyond that drops off
     doc.archived_active=archived;
   }
   doc.active=keep.map((t,i)=>{const o=Object.assign({},t);o.slot=i+1;return o;});
@@ -124,4 +126,4 @@ function idleDecision({seat,items,laneBusy,existingClaim}){
   const t=open[0];
   return {action:'claim',reason:'idle_board_auto_claim',task_id:t.task_id,claimed_by:CHIEF_OWNER[seat]};
 }
-module.exports={CHIEF_IDLE_POLL_MS,idlePollMs,CHIEF_OWNER,idleDecision,ACTIVE_MAX,BOARD_NAMES,COMPLETED_MAX,pruneCentral,holdMs,COMPLETED_HOLD_MS,PRIMARY_DIRECTIVE,TZ,SEATS,DONE,IN_PROGRESS,aedt,label,normalizeDoc,setTaskStatus};
+module.exports={BOARD_MAX,CHIEF_IDLE_POLL_MS,idlePollMs,CHIEF_OWNER,idleDecision,ACTIVE_MAX,BOARD_NAMES,COMPLETED_MAX,pruneCentral,holdMs,COMPLETED_HOLD_MS,PRIMARY_DIRECTIVE,TZ,SEATS,DONE,IN_PROGRESS,aedt,label,normalizeDoc,setTaskStatus};

@@ -4,53 +4,46 @@
   "lane": "MASTER_GROK",
   "lane_number": 6,
   "window": 20,
-  "rule": "Rolling 1-20 queue (Owner Instruction #57, 13 Dec 2026 AEDT). 'active' = slots 1-20 shown on the Hub V2 Chief panel; 'backlog' = ordered overflow, position 1 promotes next. When a slot task is completed in the Hub V2 DB, or its status here is set to 'completed', it leaves the list and backlog #1 is promoted into the 1-20 list automatically. A push to main fires the GitHub webhook (/hub/chief-tasks/webhook), which re-reads this file. Reorder by moving entries; tasks not listed here follow Hub V2 priority order.",
+  "exclusive": true,
+  "rule": "Exclusive Chief of Grok list (Tiffany Chief of Bots handover, 13 Dec 2026 AEDT, preview branch preview/chief-grok-five-tasks). When 'exclusive' is true, the Chief of Grok panel shows ONLY the entries in this file, in file order; open MASTER_GROK rows in hub_tasks that are not listed here are not shown and are not modified. An entry whose status here is 'completed', or whose hub_tasks row exists and is no longer open/claimed, leaves the list. Titles come from this file.",
   "updated": "2026-12-13 AEDT",
   "active": [
     {
       "slot": 1,
-      "task_id": "G-MG-05",
-      "title": "[Chief of Grok / Lane 6] Change pageSize from 3 to 4 in dashboard.html so Problems & Solutions pager shows 1-4 of 4 per page (4 rows/page, not a new problem row; no deploy without Tiffany ship; sync off)",
+      "task_id": "COB-GROK-01",
+      "title": "Astra/Panel 1 — verify TOKEN_ASTRA via runtime secret manager, test one real Astra task in existing and new chat, report blocker if unavailable, never fake a heartbeat",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true
     },
     {
       "slot": 2,
-      "task_id": "G-MG-06",
-      "title": "[Chief of Grok / Lane 6] Mira AI = research only (Tiffany 9:19 AM AEDT 13 Dec): stays OFF the Props AI website - no Mira workspace, no Codex connections; Chief of Grok tracks status only",
+      "task_id": "COB-GROK-02",
+      "title": "Chief of Dot Tasks — check existing Fable 5.2 reply in Infinall before duplicating, fix intake loop (save once, #1 without refresh, confirm to Mars only after dashboard readback), show newest 20, fix #1 ordering (Panel 3 over Outlier), test duplicates/overflow/signed-out",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true
     },
     {
       "slot": 3,
-      "task_id": "G-MG-07",
-      "title": "[Chief of Grok / Lane 6] Standing Auto-Ship + Deploy Freeze LIFTED (Tiffany 9:19 AM AEDT 13 Dec): no sign-off gates on builds; BL-29 LangGraph minimal stack + BL-28 Kelly calculator approved to merge & deploy; Chief of Grok coordinates; guardrails: no Hub V2 layout edits",
+      "task_id": "COB-GROK-03",
+      "title": "Panel 3/Chief of Dots — continue existing preview not redesign, Dot 1/2/3 under heading with progress bars above rows",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true
     },
     {
       "slot": 4,
-      "task_id": "G-MG-01",
-      "title": "[LOL NBA + NBA Street] Coordinate dual-game milestone sign-off across Chief Dot, Dot 2, Dot 2.3 & Dot 3",
+      "task_id": "COB-GROK-04",
+      "title": "Grok sleep verification",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true
     },
     {
       "slot": 5,
-      "task_id": "G-MG-03",
-      "title": "[NBA Street] Coordinate Android night-lighting Reaper & 2v2 match QA verification gate",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true
-    },
-    {
-      "slot": 6,
-      "task_id": "COS-Grok-001",
-      "title": "Problems and Solutions show four rows",
+      "task_id": "COB-GROK-05",
+      "title": "Dabble slate date",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true

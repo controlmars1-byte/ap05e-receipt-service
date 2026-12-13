@@ -23,7 +23,7 @@ const DONE=new Set(['completed','done','reviewed','cancelled']);
 const REFRESH_MS=5*60*1000;
 const MIN_WEBHOOK_GAP_MS=3000;
 
-function emptyOrder(){return {ids:[],done:new Set()};}
+function emptyOrder(){return {ids:[],done:new Set(),items:[],exclusive:false};}
 // Parses a chief-backlog/<seat>.json document into an ordered id list.
 function parseOrderFile(text,seat){
   let doc;try{doc=JSON.parse(text);}catch{return null;}
@@ -36,7 +36,14 @@ function parseOrderFile(text,seat){
     seen.add(id);
     if(DONE.has(String(r.status||'').toLowerCase()))done.add(id);else ids.push(id);
   }
-  return {ids,done};
+  const items=[];const seen2=new Set();
+  for(const r of rows){
+    const id=r&&typeof r.task_id==='string'?r.task_id.trim():'';
+    if(!id||id.length>120||seen2.has(id))continue;
+    seen2.add(id);
+    if(!DONE.has(String(r.status||'').toLowerCase()))items.push({task_id:id,title:typeof r.title==='string'?r.title.trim().slice(0,2000):'',status:String(r.status||'open').toLowerCase()});
+  }
+  return {ids,done,items,exclusive:doc.exclusive===true};
 }
 function loadBundled(dir){
   const out={};
@@ -52,6 +59,19 @@ const state={orders:loadBundled(),rev:0,source:'bundled',commit:null,refreshedAt
 // Pure: DB rows (already in Hub V2 priority order) + order file -> active window + backlog.
 function compute(seat,rows,order){
   const o=order||emptyOrder();
+  // Exclusive list (Chief of Grok clean-up, preview): the file is the whole list.
+  // Only entries in the file are shown, in file order, with the file's titles.
+  // Other open lane rows in hub_tasks are neither shown nor changed.
+  if(o.exclusive===true){
+    const dbById=new Map((rows||[]).filter(r=>r&&r.task_id).map(r=>[r.task_id,r]));
+    const keep=(o.items||[]).filter(it=>{const d=dbById.get(it.task_id);return !d||OPEN.has(d.status);});
+    const laneX=LANES[seat];
+    let nextX=false;
+    const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=!!d&&d.status==='claimed';const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true},extra);};
+    const activeX=keep.slice(0,WINDOW).map((it,i)=>{const d=dbById.get(it.task_id);let ds=d&&d.status==='claimed'?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
+    const backlogX=keep.slice(WINDOW).map((it,i)=>itemX(it,{position:i+1,display_status:'backlog'}));
+    return {seat,lane:laneX,window:WINDOW,activeCount:activeX.length,backlogCount:backlogX.length,active:activeX,backlog:backlogX,exclusive:true};
+  }
   const rank=new Map(o.ids.map((id,i)=>[id,i]));
   const open=(rows||[]).filter(r=>r&&OPEN.has(r.status)&&!o.done.has(r.task_id));
   const sorted=open.map((r,i)=>({r,i})).sort((a,b)=>{
@@ -120,6 +140,9 @@ async function refresh(opts){
       next[seat]=parsed;
     }catch{return {ok:false,error:'github read failed'};}
   }
+  // A seat pinned to an exclusive bundled list is not replaced by a non-exclusive
+  // copy read from GitHub main (main keeps the previous list until the owner approves).
+  for(const seat of SEATS){const cur=state.orders[seat];if(cur&&cur.exclusive===true&&!(next[seat]&&next[seat].exclusive===true))next[seat]=cur;}
   state.orders=next;state.rev++;state.source='github';state.commit=o.ref&&/^[0-9a-f]{40}$/.test(o.ref)?o.ref:null;state.refreshedAt=Date.now();
   return {ok:true,rev:state.rev};
 }

@@ -13,7 +13,8 @@
       "title": "Page 2 Green Test - Tiffany live test - must auto-move to Page 2 Completed Request",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     },
     {
       "slot": 2,
@@ -235,5 +236,6 @@
       "completed": true,
       "clocked_out_at": "2026-12-13T18:01:11+11:00"
     }
-  ]
+  ],
+  "primary_directive": "PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done."
 }

@@ -6,18 +6,21 @@
   "window": 20,
   "exclusive": true,
   "rule": "Exclusive Chief of Dots list (Tiffany voice directive, Owner Instruction #74, 13 Dec 2026 AEDT). When 'exclusive' is true, the Chief of Dots panel shows ONLY the entries in this file, in file order; open DOT_CHIEF rows in hub_tasks that are not listed here are not shown and are not modified. Entries are plain instruction text only (Owner Instruction #72). New voice tasks are appended to the next available slot. An entry whose status here is 'completed', or whose hub_tasks row exists and is no longer open/claimed, leaves the list.",
-  "updated": "2026-12-13 17:40 AEDT",
+  "updated": "2026-12-13 19:24 AEDT",
   "active": [
     {
       "slot": 1,
       "task_id": "COB-DOT-02",
       "title": "Bring Dot 1, Dot 2, and Dot 3 online. Assign jobs to complete the NBA LOL game.",
       "lane": "DOT_CHIEF",
-      "status": "open",
+      "status": "in_progress",
       "dashboard_push": true,
-      "completed": false
+      "completed": false,
+      "clocked_in_at": "2026-12-13T19:24:22+11:00",
+      "auto_claimed": true
     }
   ],
   "backlog": [],
-  "completed": []
+  "completed": [],
+  "primary_directive": "PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done."
 }

@@ -30,9 +30,10 @@
       "task_id": "COB-GROK-77",
       "title": "Make the top working position unnumbered on all three Chief boards for Tiffany with numbered slots 1 to 4 below in newest-first order, cascade shift-down on claim, and an unnumbered 5-second green countdown hold before Page 2 auto-eject",
       "lane": "MASTER_GROK",
-      "status": "open",
+      "status": "in_progress",
       "dashboard_push": true,
-      "completed": false
+      "completed": false,
+      "clocked_in_at": "2026-12-13T20:38:25+11:00"
     },
     {
       "slot": 4,

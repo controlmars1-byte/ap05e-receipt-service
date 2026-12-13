@@ -12,9 +12,10 @@
       "task_id": "COB-GROK-59",
       "title": "Lifecycle Color Test",
       "lane": "MASTER_GROK",
-      "status": "open",
+      "status": "in_progress",
       "dashboard_push": true,
-      "completed": false
+      "completed": false,
+      "clocked_in_at": "2026-12-13T20:06:04+11:00"
     },
     {
       "slot": 2,

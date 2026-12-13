@@ -160,3 +160,16 @@ CREATE TABLE IF NOT EXISTS hub_astra_asks (
   asked_by TEXT NOT NULL DEFAULT 'Tiffany',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Private preview inbox: no public Hub feed or dispatch projection.
+CREATE TABLE IF NOT EXISTS hub_voice_inbox (
+  change_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  task_id TEXT NOT NULL UNIQUE,
+  source_request_id TEXT NOT NULL CHECK (char_length(source_request_id) BETWEEN 8 AND 120),
+  action_index INTEGER NOT NULL CHECK (action_index BETWEEN 0 AND 63),
+  chief TEXT NOT NULL CHECK (chief IN ('dot','astra','grok')),
+  title TEXT NOT NULL CHECK (char_length(title) BETWEEN 1 AND 300),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(source_request_id, action_index)
+);
+CREATE INDEX IF NOT EXISTS hub_voice_inbox_seat_cursor ON hub_voice_inbox(chief, change_id);

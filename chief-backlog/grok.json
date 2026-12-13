@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-42",
+      "title": "End-to-End Flow Test",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-41",
       "title": "Fix Chief board Page 1 task card CSS across Chief of Grok, Chief of Dots, and Chief of ChatGPT so long task titles wrap at 100% card width with zero truncation",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-40",
       "title": "Enforce 100-task hard cap per Chief board with only slots 1-10 visible on Page 1 and tasks 11-100 in per-board hidden archive folders",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-39",
       "title": "Remove slots 11-20 column on Page 1 across Chief of Grok, Chief of Dots, and Chief of ChatGPT so each board shows a single wide column of slots 1-10",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-38",
       "title": "Remove ALL extra header text (lane labels, subtitles, status text, percentages) from Chief of Grok, Chief of Dots, and Chief of ChatGPT headers so each shows ONLY the chief name",
       "lane": "MASTER_GROK",
@@ -44,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-37",
       "title": "Remove subtitle and percentage text from Chief of Grok, Chief of Dots, and Chief of ChatGPT board headers so each shows only the chief name",
       "lane": "MASTER_GROK",
@@ -53,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-36",
       "title": "Pin single active in-progress task to Slot 1 with distinct green pulsing highlight universally across all three Chief boards (other slots neutral)",
       "lane": "MASTER_GROK",
@@ -62,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-35",
       "title": "Push full 10-item Chief board change set including 2-failure circuit breaker to main for Render auto-deploy and run live End-to-End Flow Test across all three boards",
       "lane": "MASTER_GROK",
@@ -71,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-34",
       "title": "Implement universal 30-second idle loop across all three Chief boards auto-claiming newest pending task under Chief-Only Exclusive Claim and 30s lease rules",
       "lane": "MASTER_GROK",
@@ -80,7 +89,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-33",
       "title": "Restructure hidden archive into per-board folders /workspace/archives/dots, grok, chatgpt and add board + folder_path to .archive-manifest.json",
       "lane": "MASTER_GROK",
@@ -89,19 +98,10 @@
       "completed": false,
       "clocked_in_at": "2026-12-13T19:36:01+11:00",
       "auto_claimed": true
-    },
-    {
-      "slot": 10,
-      "task_id": "COB-GROK-32",
-      "title": "Verify all 5 Chief board features universally across Chief of Dots, Chief of Grok, and Chief of ChatGPT in the Render auto-deploy live test",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
     }
   ],
   "backlog": [],
-  "updated": "2026-12-13 19:43 AEDT",
+  "updated": "2026-12-13 19:44 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-10",
@@ -160,6 +160,16 @@
   ],
   "primary_directive": "PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.",
   "archived_active": [
+    {
+      "task_id": "COB-GROK-32",
+      "title": "Verify all 5 Chief board features universally across Chief of Dots, Chief of Grok, and Chief of ChatGPT in the Render auto-deploy live test",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-13T19:44:58+11:00"
+    },
     {
       "task_id": "COB-GROK-31",
       "title": "Refine Chief of Staff tabs so strictly one tab is green from .chief-of-staff.json, job activity never turns another tab green, and clicking a tab is the only switch",

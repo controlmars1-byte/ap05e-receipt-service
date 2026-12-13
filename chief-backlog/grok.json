@@ -9,15 +9,6 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-228",
-      "title": "Report how Master Bot signs in to GitHub and whether it can read the Hub key from GitHub.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 2,
       "task_id": "COB-GROK-227",
       "title": "Get the Hub V2 access key from Render onto the laptop for Dot, and switch the boot report automation back on.",
       "lane": "MASTER_GROK",
@@ -26,7 +17,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 2,
       "task_id": "COB-GROK-225",
       "title": "Have Grok Terminal put the Hub V2 access key from Render on the laptop for Dot, switch the boot report automation back on, and continue Dot's echo-cancellation fix.",
       "lane": "MASTER_GROK",
@@ -35,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-210",
       "title": "Get a full status update from Grok Terminal on the model upgrade, memory move, PIN build, front door and pending jobs.",
       "lane": "MASTER_GROK",
@@ -46,7 +37,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-208",
       "title": "Check Grok Terminal's progress and push it through the model upgrade, the PIN build, then the Chief of Dots front door.",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-207",
       "title": "Confirm to Grok Terminal that Tiffany accepts the spoken PIN risk and wants the PIN build to proceed with on-screen setup.",
       "lane": "MASTER_GROK",
@@ -64,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-206",
       "title": "Have Grok Terminal switch Dot's elevated mode to a hashed spoken PIN, set on screen, granting one command per match, and test both outcomes.",
       "lane": "MASTER_GROK",
@@ -73,7 +64,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-205",
       "title": "Have Grok Terminal build Dot as the voice front door for Chief of Dots, forwarding tasks and speaking the replies, and test it with a hub status request.",
       "lane": "MASTER_GROK",
@@ -82,7 +73,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 8,
       "task_id": "COB-GROK-203",
       "title": "Have Grok Terminal find where Chief of Dots' ChatGPT credentials live and how Dot could reuse them, findings only, replacing the earlier ChatGPT question.",
       "lane": "MASTER_GROK",
@@ -91,7 +82,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 9,
       "task_id": "COB-GROK-200",
       "title": "Have Grok Terminal compare Qwen 2.5 3B with Qwen 3 4B or 8B for Dot and switch if Qwen 3 is better and fits.",
       "lane": "MASTER_GROK",
@@ -100,7 +91,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 10,
       "task_id": "COB-GROK-198",
       "title": "Ask Grok Terminal to report Dot's current permissions and recommend a safe on-demand elevated access option, without changing anything.",
       "lane": "MASTER_GROK",
@@ -109,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-167",
       "title": "Send Grok Terminal a request to finish Dot's remaining fixes: the Hey Dot wake phrase, the mic back to 100 percent, a speaker test of the faster voice, and safely freeing disk space.",
       "lane": "MASTER_GROK",
@@ -118,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-165",
       "title": "Hand Dot's local AI and wake-phrase work and the Pinggy tunnel fix to Grok Terminal on the laptop, which takes over all desktop fixes from now on.",
       "lane": "MASTER_GROK",
@@ -127,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 13,
       "task_id": "COB-GROK-164",
       "title": "Stop Dot from reacting to misheard speech by requiring a clear wake phrase before it answers, alongside finishing its free local AI replies.",
       "lane": "MASTER_GROK",
@@ -136,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 14,
       "task_id": "COB-GROK-163",
       "title": "Connect Dot's replies to the free local AI program on the laptop and test it by asking why the sky is blue, with Dot answering out loud.",
       "lane": "MASTER_GROK",
@@ -145,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 15,
       "task_id": "COB-GROK-162",
       "title": "Research current best practices for AI assistant memory and compare local, vector database, framework and cloud options for Dot, then post a comparison table and a recommendation.",
       "lane": "MASTER_GROK",
@@ -154,7 +145,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 16,
       "task_id": "COB-GROK-158",
       "title": "Open Grok Terminal on the laptop and send it a request to make the Pinggy remote desktop tunnel reachable from Master Bot's computer, then report Grok's reply.",
       "lane": "MASTER_GROK",
@@ -163,7 +154,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 17,
       "task_id": "COB-GROK-157",
       "title": "Build Dot's local memory database with conversations, lasting facts, a running summary, a remember-that command and daily backups, and clean up the damaged memory files, after Dot's AI reply service is connected.",
       "lane": "MASTER_GROK",
@@ -172,7 +163,7 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 18,
       "task_id": "COB-GROK-156",
       "title": "Delete the remaining DeepAI Code leftovers on the laptop: the system settings record and the chats and settings in Tiffany's home folder.",
       "lane": "MASTER_GROK",
@@ -182,8 +173,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 10:14 AEDT",
+  "updated": "2026-12-14 10:15 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-228",
+      "title": "Report how Master Bot signs in to GitHub and whether it can read the Hub key from GitHub.",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T10:15:14+11:00",
+      "completed_at": "2026-12-14T10:15:14+11:00",
+      "clocked_out_at": "2026-12-14T10:15:14+11:00"
+    },
     {
       "task_id": "COB-GROK-224",
       "title": "Have Grok Terminal fix Dot so it can keep listening while the Grok voice call audio is playing, without disrupting the call.",
@@ -282,17 +284,6 @@
       "clocked_in_at": "2026-12-14T10:04:03+11:00",
       "completed_at": "2026-12-14T10:04:03+11:00",
       "clocked_out_at": "2026-12-14T10:04:03+11:00"
-    },
-    {
-      "task_id": "COB-GROK-217",
-      "title": "Check whether Dot's PIN setup registered, the PIN is saved, the setup window closed, and the spoken PIN test was tried.",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T10:01:52+11:00",
-      "completed_at": "2026-12-14T10:01:52+11:00",
-      "clocked_out_at": "2026-12-14T10:01:52+11:00"
     }
   ],
   "archived_active": [

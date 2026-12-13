@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-113",
+      "title": "Tell Codex Terminal on Tiffany's laptop to use and install VoiceStudio for Dot's voice failover and handback",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-112",
       "title": "Press Enter in Codex Terminal on Tiffany's laptop to submit the current input or continue wiring Dot voice launch and handback hooks",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-111",
       "title": "Start dot-voice.service on Tiffany's laptop over Tailscale SSH and verify the 30-second watcher is active",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-110",
       "title": "Send live automatic voice switching and handback instructions to Codex Terminal on Tiffany's laptop",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-109",
       "title": "Race all three remote desktop paths to Tiffany's laptop, measure Codex typing latency, and check Guacamole and direct connection revival",
       "lane": "MASTER_GROK",
@@ -44,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-108",
       "title": "Send a test prompt into the open Codex Terminal on Tiffany's laptop and confirm its response",
       "lane": "MASTER_GROK",
@@ -53,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-107",
       "title": "Capture and describe Tiffany's current mars-Latitude-5300 laptop screen over Tailscale SSH",
       "lane": "MASTER_GROK",
@@ -62,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-106",
       "title": "Verify master-bot-box Tailscale rejoin, SSH, RDP port 3389, and Codex process 94490 on mars-Latitude-5300",
       "lane": "MASTER_GROK",
@@ -71,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-105",
       "title": "Race direct laptop connection vs Tailscale RDP port 3389 and open Codex terminal on mars-Latitude-5300",
       "lane": "MASTER_GROK",
@@ -80,7 +89,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-104",
       "title": "Check which remote desktop connection path is actively in use right now",
       "lane": "MASTER_GROK",
@@ -89,7 +98,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-103",
       "title": "Verify mars-Latitude-5300 Tailscale peer, SSH access, RDP port 3389, and Guacamole reachability",
       "lane": "MASTER_GROK",
@@ -98,7 +107,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-102",
       "title": "Check Tailscale peer visibility and remote desktop reachability on mars-Latitude-5300",
       "lane": "MASTER_GROK",
@@ -107,7 +116,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-101",
       "title": "Verify Tailscale, direct laptop, and Guacamole remote desktop connections",
       "lane": "MASTER_GROK",
@@ -116,7 +125,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-100",
       "title": "Check the live status of Tiffany's remote desktop connection across Tailscale, direct laptop, and Guacamole",
       "lane": "MASTER_GROK",
@@ -125,7 +134,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-99",
       "title": "Set up Tailscale and passwordless SSH key access between Tiffany's laptop and Master Bot with auto-reconnect RDP and update all four chiefs' notes.",
       "lane": "MASTER_GROK",
@@ -134,7 +143,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-98",
       "title": "Build the persistent RDP stay-alive daemon and endpoint config for all chiefs, and connect automatically when Tiffany drops her Pinggy photo in chat.",
       "lane": "MASTER_GROK",
@@ -143,7 +152,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "COB-GROK-95",
       "title": "Diagnose why Codex terminal did not open, screenshot Tiffany's mars-Latitude-5300 screen, verify Hub V2 dashboard visibility, and open Codex terminal.",
       "lane": "MASTER_GROK",
@@ -152,7 +161,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 18,
       "task_id": "COB-GROK-88",
       "title": "Connect to Tiffany's remote desktop via Guacamole in the cloud browser and open a terminal window ready with its current directory shown.",
       "lane": "MASTER_GROK",
@@ -161,7 +170,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 19,
       "task_id": "COB-GROK-86",
       "title": "Put the step-by-step cloud-browser remote desktop auto-login instructions as the very first step in the shared universal notes for all three chiefs and set up a single-command zero-touch connection with an observation-first screenshot for Tiffany.",
       "lane": "MASTER_GROK",
@@ -170,28 +179,17 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "COB-GROK-84",
       "title": "Save a baseline version of Hub V2 for Tiffany capturing the three-agent lane cap, one active and one waiting task per agent, idle-agent reports to the lane chief, the unnumbered top working slot, the Watchdog button rules, and the permanent voice-to-board gate.",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
       "completed": false
-    },
-    {
-      "slot": 20,
-      "task_id": "COB-GROK-76",
-      "title": "Fire an immediate desktop, chat, and voice ping to Tiffany whenever Chief Watchdog turns ON, and let the current in-progress task finish before parking idle when turned OFF",
-      "lane": "MASTER_GROK",
-      "status": "in_progress",
-      "dashboard_push": true,
-      "completed": false,
-      "clocked_in_at": "2026-12-13T20:30:03+11:00",
-      "auto_claimed": true
     }
   ],
   "backlog": [],
-  "updated": "2026-12-13 23:04 AEDT",
+  "updated": "2026-12-13 23:05 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-94",
@@ -305,6 +303,18 @@
     }
   ],
   "archived_active": [
+    {
+      "task_id": "COB-GROK-76",
+      "title": "Fire an immediate desktop, chat, and voice ping to Tiffany whenever Chief Watchdog turns ON, and let the current in-progress task finish before parking idle when turned OFF",
+      "lane": "MASTER_GROK",
+      "status": "in_progress",
+      "dashboard_push": true,
+      "completed": false,
+      "clocked_in_at": "2026-12-13T20:30:03+11:00",
+      "auto_claimed": true,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-13T23:05:22+11:00"
+    },
     {
       "task_id": "COB-GROK-72",
       "title": "Remove Watchdog auto-arm-on-clock-in for Tiffany so Watchdog OFF stays permanently OFF until Tiffany manually clicks ON, and verify for 2 minutes live",

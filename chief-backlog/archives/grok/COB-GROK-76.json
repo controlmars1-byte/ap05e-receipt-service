@@ -1,0 +1,16 @@
+{
+  "task_id": "COB-GROK-76",
+  "title": "Fire an immediate desktop, chat, and voice ping to Tiffany whenever Chief Watchdog turns ON, and let the current in-progress task finish before parking idle when turned OFF",
+  "lane": "MASTER_GROK",
+  "status": "in_progress",
+  "dashboard_push": true,
+  "completed": false,
+  "clocked_in_at": "2026-12-13T20:30:03+11:00",
+  "auto_claimed": true,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T23:05:22+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-76.json",
+  "folder_path": "/workspace/archives/grok/"
+}

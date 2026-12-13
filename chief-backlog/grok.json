@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-55",
+      "title": "Page 2 Count Test 1",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-54",
       "title": "Run full Lifecycle Color Test on Chief of Grok (green Slot 1 active, blue 5-second completed hold, auto-eject to Page 2) with hard-refresh verification",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-53",
       "title": "Run controlled 3-task Page 2 Completed Request test on Chief of Grok (10s spacing via webhook, hard-refresh verify, leave test tasks on screen)",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-52",
       "title": "Create two-layer Primary Directive system (.chief-directive-universal.md plus per-chief dots, grok, chatgpt 600 files), document in rules.md, and verify access isolation",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-51",
       "title": "Remove all traces of Primary Directive from Hub V2 dashboard UI, keep hidden chief-only 600 file readable by Chief of Grok, add rule to rules.md, deploy and verify live",
       "lane": "MASTER_GROK",
@@ -44,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-50",
       "title": "Move page tabs 1-4 to bottom-right of Chief of Grok, Dots, and ChatGPT panels, remove owner direction and verified chief status text from panel headers and preserve in rules.md, keep 8 worker lanes untouched, deploy and verify live",
       "lane": "MASTER_GROK",
@@ -53,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-49",
       "title": "Size Chief of Grok, Chief of Dots, and Chief of ChatGPT boxes to fit exactly 5 task rows with 4 page tabs (1-4, 5 tasks per page for 20 active tasks, tasks 21-100 archived) and verify live on Render",
       "lane": "MASTER_GROK",
@@ -62,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-48",
       "title": "Compact Block Queue height to minimum clean content-fit directly above Problems & Solutions so Block Queue, Chief of Staff, and Problems & Solutions tuck in with zero wasted space",
       "lane": "MASTER_GROK",
@@ -71,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-47",
       "title": "Implement Tiffany's approved Hub V2 layout: Chief of Staff full width to Agent Lanes edge, Block Queue directly above Problems & Solutions at matching width and half height",
       "lane": "MASTER_GROK",
@@ -80,7 +89,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-46",
       "title": "Delegated Test: build the website landing page (From Chief of Grok to Chief of Dots)",
       "lane": "MASTER_GROK",
@@ -91,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-45",
       "title": "Make Block Queue and Chief of Staff sit directly side by side with equal width and equal height on Hub V2 without altering other panels",
       "lane": "MASTER_GROK",
@@ -100,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-44",
       "title": "Restore Block Queue side by side with Chief of Staff by removing #grok-tv-left > #grok-tv-side grid-column 1/-1 while keeping untruncated wrapped titles",
       "lane": "MASTER_GROK",
@@ -109,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-43",
       "title": "Store and display assigned bot/agent and From -> To delegation badge on every Page 1 task card across all three Chief boards",
       "lane": "MASTER_GROK",
@@ -120,7 +129,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-41",
       "title": "Fix Chief board Page 1 task card CSS across Chief of Grok, Chief of Dots, and Chief of ChatGPT so long task titles wrap at 100% card width with zero truncation",
       "lane": "MASTER_GROK",
@@ -129,7 +138,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-40",
       "title": "Enforce 100-task hard cap per Chief board with only slots 1-10 visible on Page 1 and tasks 11-100 in per-board hidden archive folders",
       "lane": "MASTER_GROK",
@@ -138,7 +147,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-39",
       "title": "Remove slots 11-20 column on Page 1 across Chief of Grok, Chief of Dots, and Chief of ChatGPT so each board shows a single wide column of slots 1-10",
       "lane": "MASTER_GROK",
@@ -153,7 +162,7 @@
       "status": "open",
       "dashboard_push": true,
       "completed": false,
-      "slot": 16
+      "slot": 17
     },
     {
       "task_id": "COB-GROK-37",
@@ -162,7 +171,7 @@
       "status": "open",
       "dashboard_push": true,
       "completed": false,
-      "slot": 17
+      "slot": 18
     },
     {
       "task_id": "COB-GROK-36",
@@ -171,20 +180,11 @@
       "status": "open",
       "dashboard_push": true,
       "completed": false,
-      "slot": 18
+      "slot": 19
     },
     {
       "task_id": "COB-GROK-35",
       "title": "Push full 10-item Chief board change set including 2-failure circuit breaker to main for Render auto-deploy and run live End-to-End Flow Test across all three boards",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false,
-      "slot": 19
-    },
-    {
-      "task_id": "COB-GROK-34",
-      "title": "Implement universal 30-second idle loop across all three Chief boards auto-claiming newest pending task under Chief-Only Exclusive Claim and 30s lease rules",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
@@ -252,6 +252,16 @@
     }
   ],
   "archived_active": [
+    {
+      "task_id": "COB-GROK-34",
+      "title": "Implement universal 30-second idle loop across all three Chief boards auto-claiming newest pending task under Chief-Only Exclusive Claim and 30s lease rules",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-13T20:03:54+11:00"
+    },
     {
       "task_id": "COB-GROK-33",
       "title": "Restructure hidden archive into per-board folders /workspace/archives/dots, grok, chatgpt and add board + folder_path to .archive-manifest.json",

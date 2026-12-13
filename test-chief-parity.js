@@ -1,4 +1,5 @@
 'use strict';
+process.env.HUB_LANE_RULES = '0'; // legacy suite: pre-lane-rules hub behaviour (lane rules are covered by test-lane-rules.js)
 // NPS-212 — three-chief parity (Chief of Dots / Chief of ChatGPT / Chief of Grok). Disposable Postgres only: TEST_DATABASE_URL.
 // Same scenario is run for seats dot (DOT_CHIEF, lane 1), astra (ASTRA, lane 1) and grok (MASTER_GROK, lane 6) and the results must be IDENTICAL:
 // voice-to-task file entries, 20-slot board with current/next/overflow, webhook refresh + auto-promotion, claim_generation lease renewal,
@@ -52,7 +53,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
   await test('P1 voice-to-task: a new entry pushed to chief-backlog/<seat>.json (no hub_tasks row) appears as slot 1 within one webhook refresh, identically for all three chiefs', async () => {
     for (const s of Object.keys(SEATS)) files[s] = doc(s, ['VT-' + s.toUpperCase() + '-02', 'VT-' + s.toUpperCase() + '-01']);
     await push(); const j = await board(); const shapes = [];
-    for (const s of Object.keys(SEATS)) { const qs = j.queues[s]; assert.deepStrictEqual(qs.map(x => x.task_id), ['VT-' + s.toUpperCase() + '-02', 'VT-' + s.toUpperCase() + '-01'], s); assert.strictEqual(qs[0].title, 'Title VT-' + s.toUpperCase() + '-02'); assert.strictEqual(qs[0].display_status, 'next'); assert.strictEqual(qs[0].lane, SEATS[s].lane); assert.strictEqual(qs[0].lane_number, SEATS[s].laneNo); shapes.push(JSON.stringify(shape(j, s))); }
+    for (const s of Object.keys(SEATS)) { const qs = j.queues[s]; assert.deepStrictEqual(qs.map(x => x.task_id), ['VT-' + s.toUpperCase() + '-02', 'VT-' + s.toUpperCase() + '-01'], s); assert.strictEqual(qs[0].title, 'Title VT-' + s.toUpperCase() + '-02'); assert.strictEqual(qs[0].display_status, 'active'); assert.strictEqual(qs[0].lane, SEATS[s].lane); assert.strictEqual(qs[0].lane_number, SEATS[s].laneNo); shapes.push(JSON.stringify(shape(j, s))); }
     assert.strictEqual(new Set(shapes).size, 1, 'identical shape across chiefs');
     // a file entry marked completed leaves; a task that already has a (completed) hub_tasks row is never resurrected from a stale file
     await call('POST', '/hub/tasks', 'MASTER_GROK', { task_id: 'VT-DOT-01', title: 'x', assigned_to: 'DOT_CHIEF' }); await q("UPDATE hub_tasks SET status='completed' WHERE task_id='VT-DOT-01'");

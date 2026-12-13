@@ -1,4 +1,5 @@
 'use strict';
+process.env.HUB_LANE_RULES = '0'; // legacy suite: pre-lane-rules hub behaviour (lane rules are covered by test-lane-rules.js)
 // NPS-212 — worker lease / crash-park / Tiffany alert verification. Requires a disposable Postgres: TEST_DATABASE_URL (never production).
 // One scenario runs in real time (real lease expiry, no faking): the lease is pinned to 30s via HUB_LEASE_SECONDS, the background
 // sweeper runs every 1s. All other scenarios back-date lease_expires_at in the disposable DB.

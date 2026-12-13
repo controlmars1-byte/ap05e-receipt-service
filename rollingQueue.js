@@ -110,8 +110,9 @@ function compute(seat,rows,order,known,doneRows){
     const keep=(o.items||[]).filter(it=>{const d=dbById.get(it.task_id);return !doneIds.has(it.task_id)&&(!d||OPEN.has(d.status));});
     const laneX=LANES[seat];
     let nextX=false;
-    const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||it.status==='in_progress';const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},claimed?{in_progress:true,clocked_in_at:it.clocked_in_at||(d&&d.claimed_at?clock.aedt(d.claimed_at):null)||stampFor(seat,'in:'+it.task_id)}:{},extra);};
-    const activeX=keep.slice(0,WINDOW).map((it,i)=>{const d=dbById.get(it.task_id);let ds=(d&&d.status==='claimed')||it.status==='in_progress'?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
+    const itemX=(it,extra)=>{const d=dbById.get(it.task_id);const claimed=(!!d&&d.status==='claimed')||it.status==='in_progress';const autoX=it.auto_claimed===true;const title=it.title||(d&&d.title)||it.task_id;return Object.assign({id:it.task_id,task_id:it.task_id,ask:title,title,status:claimed?'active':'queued',lane:laneX,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},claimed?{in_progress:true,auto_claimed:autoX||undefined,clocked_in_at:it.clocked_in_at||(d&&d.claimed_at?clock.aedt(d.claimed_at):null)||stampFor(seat,'in:'+it.task_id)}:{},extra);};
+    const anyActiveX=keep.some(it=>{const d=dbById.get(it.task_id);return (d&&d.status==='claimed')||it.status==='in_progress';});
+    const activeX=keep.slice(0,WINDOW).map((it0,i)=>{const d=dbById.get(it0.task_id);const auto=!anyActiveX&&i===0;const it=auto?Object.assign({},it0,{status:'in_progress',auto_claimed:true}):it0;let ds=(d&&d.status==='claimed')||it.status==='in_progress'?'active':'queued';if(ds==='queued'&&!nextX){ds='next';nextX=true;}return itemX(it,{slot:i+1,display_status:ds});});
     const backlogX=keep.slice(WINDOW).map((it,i)=>itemX(it,{position:i+1,display_status:'backlog'}));
     return {seat,lane:laneX,window:WINDOW,activeCount:activeX.length,backlogCount:backlogX.length,active:activeX,backlog:backlogX,completed,completedCount:completed.length,exclusive:true};
   }
@@ -135,8 +136,10 @@ function compute(seat,rows,order,known,doneRows){
   }).map(x=>x.r);
   const lane=LANES[seat];
   let nextMarked=false;
-  const item=(r,extra)=>Object.assign({id:r.task_id,task_id:r.task_id,ask:r.title||r.task_id,title:r.title||'',status:r.status==='claimed'?'active':'queued',lane,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},r.status==='claimed'?{in_progress:true,clocked_in_at:r.clocked_in_at||(r.claimed_at?clock.aedt(r.claimed_at):null)||stampFor(seat,'in:'+r.task_id)}:{},r.file_only?{source:'backlog_file'}:{},extra);
-  const active=sorted.slice(0,WINDOW).map((r,i)=>{
+  const item=(r,extra)=>Object.assign({id:r.task_id,task_id:r.task_id,ask:r.title||r.task_id,title:r.title||'',status:r.status==='claimed'?'active':'queued',lane,lane_number:LANE_NUMBERS[seat],dashboard_push:true,completed:false},r.status==='claimed'?{in_progress:true,auto_claimed:r.auto_claimed||undefined,clocked_in_at:r.clocked_in_at||(r.claimed_at?clock.aedt(r.claimed_at):null)||stampFor(seat,'in:'+r.task_id)}:{},r.file_only?{source:'backlog_file'}:{},extra);
+  const anyClaimed=sorted.some(r=>r.status==='claimed');
+  const active=sorted.slice(0,WINDOW).map((r0,i)=>{
+    const r=(!anyClaimed&&i===0)?Object.assign({},r0,{status:'claimed',auto_claimed:true}):r0;
     let ds=r.status==='claimed'?'active':'queued';
     if(ds==='queued'&&!nextMarked){ds='next';nextMarked=true;}
     return item(r,{slot:i+1,display_status:ds});
@@ -297,4 +300,4 @@ function startBackgroundSync(ms){
 }
 function _setOrders(o){state.orders=o;state.rev++;}
 
-module.exports={startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};
+module.exports={PRIMARY_DIRECTIVE:clock.PRIMARY_DIRECTIVE,startBackgroundSync,stampFor,WINDOW,COMPLETED,COMPLETED_VISIBLE,COMPLETED_PER_SIDE,CHIEF_LABELS,routeCompleted,completedFor,LANES,SEATS,parkedQueues,parseOrderFile,loadBundled,compute,rollingQueues,signature,combine,refresh,maybeBackgroundRefresh,verifySignature,handleWebhook,status,contentsUrl,rawUrl,_setOrders,_state:state};

@@ -1,4 +1,5 @@
 'use strict';
+process.env.HUB_LANE_RULES = '0'; // legacy suite: pre-lane-rules hub behaviour (lane rules are covered by test-lane-rules.js)
 // Hub V2 verification suite. Requires a real Postgres: TEST_DATABASE_URL (never production).
 const assert = require('assert');
 const DB = process.env.TEST_DATABASE_URL;

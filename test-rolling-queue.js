@@ -12,7 +12,7 @@ let dot=mk('DOT_CHIEF',37,'D-');
 let q=r.compute('dot',dot,null);
 assert.equal(q.active.length,20);assert.equal(q.backlogCount,17);
 assert.deepEqual(q.active.map(x=>x.slot),Array.from({length:20},(_,i)=>i+1));
-assert.equal(q.active[0].display_status,'next');assert.equal(q.active[0].lane,'DOT_CHIEF');assert.equal(q.active[0].dashboard_push,true);
+assert.equal(q.active[0].display_status,'active');assert.equal(q.active[0].lane,'DOT_CHIEF');assert.equal(q.active[0].dashboard_push,true);
 assert.equal(q.backlog[0].task_id,'D-21');assert.equal(q.backlog[0].position,1);
 
 // (b) 6 open Grok tasks -> 6 slots numbered 1-6 + 0 backlog.

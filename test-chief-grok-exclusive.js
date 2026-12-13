@@ -31,7 +31,7 @@ q=r.compute('dot',dotRows,bundled.dot);assert.equal(q.active.length,1);assert.eq
 // Owner Instruction #75: green light = queued -> in_progress, Chief of Dots only.
 const ipDoc=st=>JSON.stringify({chief:'dot',exclusive:true,active:[{task_id:'COB-DOT-02',title:'t',status:st}]});
 let qd=r.compute('dot',[],r.parseOrderFile(ipDoc('open'),'dot'));
-assert.equal(qd.active[0].display_status,'next');assert.equal(qd.active[0].in_progress,undefined);
+assert.equal(qd.active[0].display_status,'active');assert.equal(qd.active[0].auto_claimed,true); // auto-start: nothing in progress -> slot 1 is claimed and clocked in
 qd=r.compute('dot',[],r.parseOrderFile(ipDoc('in_progress'),'dot'));
 assert.equal(qd.active[0].display_status,'active');assert.equal(qd.active[0].in_progress,true);assert.equal(qd.active[0].slot,1);
 const gDoc=JSON.stringify({chief:'grok',exclusive:true,active:[{task_id:'G1',title:'t',status:'in_progress'}]});

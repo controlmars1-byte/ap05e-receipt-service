@@ -7,6 +7,7 @@ const stateVisibility = require('./stateVisibility');
 const {dashboardPolicy} = require('./dashboardSecurity');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
 const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
+const laneRules = require('./laneRules'); // 13 Dec 2026: chief-only claims, agent-lane 30s lease, same-lane help, lane efficiency dispatch
 const leasePark = require('./leasePark'); // NPS-212: calibrated lease, claim generation, crash-park schema
 'use strict';
 // Black Label AI Hub V2 — Postgres-backed task hub.
@@ -106,12 +107,14 @@ class HubError extends Error { constructor(status, code, msg, extra) { super(msg
 
 async function tx(fn) {
   const c = await pool.connect();
+  c._reassigned = [];
   c._parked = []; // NPS-212: tasks parked inside this transaction; alerts fire only after COMMIT, exactly once per park
   let r;
   try { await c.query('BEGIN'); r = await fn(c); await c.query('COMMIT'); }
   catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; }
   finally { c.release(); }
-  if (c._parked.length) emitParked(c._parked);
+  if (c._parked.length) { emitParked(c._parked); dispatchSoon(); }
+  if (c._reassigned && c._reassigned.length) for (const x of c._reassigned) hooks.emitHubEvent('lane.task_reassigned', x, { dedupeKey: 'lane.task_reassigned:' + x.task_id + ':' + x.at }).catch(() => {});
   return r;
 }
 function emitParked(list) {
@@ -145,7 +148,7 @@ async function releaseFailed(c, row, reason, eventType, agent) {
 // NPS-212: an expired lease means the worker crashed or went silent. The task is PARKED (never blindly requeued/retried), the
 // worker's slot is freed (claimed_by cleared), and Tiffany is alerted once. A chief releases it deliberately via /hub/unpark.
 async function parkExpired(c, row) {
-  const reason = 'lease expired: ' + row.claimed_by + ' stopped renewing (lease ' + leasePark.effective() + 's)';
+  const reason = 'lease expired: ' + row.claimed_by + ' stopped renewing (lease ' + laneRules.leaseFor(row.claimed_by, leasePark.effective()) + 's)';
   const { rows: [t] } = await c.query(`UPDATE hub_tasks SET status = 'parked', claimed_by = NULL, claimed_at = NULL, lease_expires_at = NULL, lease_renewed_at = NULL,
       parked_at = now(), parked_reason = $2, parked_worker = $3, parked_claim_generation = $4, parked_claimed_at = $5, parked_last_renewed_at = $6,
       parked_runtime_seconds = GREATEST(0, EXTRACT(EPOCH FROM now() - $5::timestamptz))::int, parked_alert_status = 'pending', parked_alert_at = NULL,
@@ -158,6 +161,7 @@ async function parkExpired(c, row) {
   await ev(c, 'TASK_PARKED', row.claimed_by, row.task_id, { worker: row.claimed_by, claim_generation: row.claim_generation, reason,
     elapsed_runtime_seconds: t.parked_runtime_seconds, last_renewed_at: t.parked_last_renewed_at, lease_seconds: leasePark.effective(), attempt_count: row.attempt_count });
   if (c._parked) c._parked.push(t);
+  await autoReassign(c, t, row);
   return t;
 }
 
@@ -173,7 +177,21 @@ const COOLDOWN_SQL = `EXISTS (SELECT 1 FROM hub_cooldowns cd WHERE cd.agent_id =
     AND (cd.task_id = t.task_id OR (cd.task_family <> '' AND cd.task_family = t.task_family))
     AND now() - cd.completed_at < interval '${RULES.COOLDOWN_MINUTES} minutes')`;
 
-async function claim(agent, taskId) {
+// Reports a lane-rule rejection (chief-only / cross-lane): alert event for Tiffany + in-memory audit log. Never throws.
+const laneRejections = [];
+function reportRejection(agent, taskId, action, rej, row) {
+  const payload = laneRules.rejectionPayload(rej, agent, taskId, action, row);
+  const at = new Date().toISOString();
+  laneRejections.unshift(Object.assign({ at }, payload)); if (laneRejections.length > 200) laneRejections.pop();
+  hooks.emitHubEvent(rej.event, payload, { dedupeKey: rej.event + ':' + agent + ':' + taskId + ':' + Date.now() }).catch(() => {});
+}
+function laneError(rej, row) { const e = new HubError(rej.status, rej.code, rej.message, { chief: rej.chief || undefined, lane: rej.lane || undefined }); e.rejection = rej; e.row = row; return e; }
+async function guarded(action, agent, taskId, fn) {
+  try { return await fn(); }
+  catch (e) { if (e && e.rejection) reportRejection(agent, taskId, action, e.rejection, e.row); throw e; }
+}
+async function claim(agent, taskId) { return guarded('claim', agent, taskId, () => claimInner(agent, taskId)); }
+async function claimInner(agent, taskId) {
   await tx(sweep); // NPS-212: park expired leases in their own committed tx first, so a rejected claim cannot roll the park (and its alert) back
   return tx(async c => {
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['hub_claim:' + agent]); // serialize this agent's claims (cap race-free)
@@ -183,15 +201,21 @@ async function claim(agent, taskId) {
     }
     const swept = await sweep(c);
     const { rows: [{ n }] } = await c.query(`SELECT COUNT(*)::int AS n FROM hub_tasks WHERE claimed_by = $1 AND status = 'claimed'`, [agent]);
+    if (laneRules.enabled() && laneRules.isLaneWorker(agent) && n >= laneRules.MAX_ACTIVE) throw new HubError(409, 'LANE_ACTIVE_CAP', 'agent lane cap: ' + laneRules.MAX_ACTIVE + ' active task at a time (1 active + 1 pending)');
     if (n >= RULES.MAX_CLAIMS_PER_AGENT) throw new HubError(409, 'CLAIM_CAP', `agent already holds ${n} claims (max ${RULES.MAX_CLAIMS_PER_AGENT})`);
     let row;
     if (taskId) {
+      { // lane rules are checked on an unlocked read first, so a rejected intruder always gets 403 (never a 409 LOCKED from a concurrent dispatch)
+        const pre = (await c.query('SELECT task_id, assigned_to, protected FROM hub_tasks WHERE task_id = $1', [taskId])).rows[0];
+        if (pre && !pre.protected) { const rej = laneRules.checkAccess(agent, pre, 'claim'); if (rej) throw laneError(rej, pre); }
+      }
       const r = await c.query(`SELECT t.*, ${COOLDOWN_SQL} AS cooling FROM hub_tasks t WHERE t.task_id = $2 FOR UPDATE SKIP LOCKED`, [agent, taskId]);
       row = r.rows[0];
       if (!row) {
         const ex = await c.query('SELECT 1 FROM hub_tasks WHERE task_id = $1', [taskId]);
         throw ex.rowCount ? new HubError(409, 'LOCKED', 'task is being claimed by another agent') : new HubError(404, 'NOT_FOUND', 'unknown task');
       }
+      if (!row.protected) { const rej = laneRules.checkAccess(agent, row, 'claim'); if (rej) throw laneError(rej, row); }
       if (row.status !== 'open') throw new HubError(409, 'NOT_OPEN', 'task status is ' + row.status);
       if (row.assigned_to && row.assigned_to !== agent) throw new HubError(403, row.protected ? 'PROTECTED' : 'ASSIGNED', 'task is assigned to ' + row.assigned_to);
       if (row.cooling) throw new HubError(409, 'COOLDOWN', `same agent cannot reclaim same/similar task within ${RULES.COOLDOWN_MINUTES} minutes of completing it`);
@@ -204,11 +228,11 @@ async function claim(agent, taskId) {
       if (!row) throw new HubError(404, 'NO_ELIGIBLE_TASK', 'no eligible open task for this agent');
     }
     const { rows: [t] } = await c.query(`UPDATE hub_tasks SET status = 'claimed', claimed_by = $2, claimed_at = now(),
-        lease_expires_at = now() + interval '${leasePark.effective()} seconds', lease_renewed_at = now(), claim_generation = claim_generation + 1,
+        lease_expires_at = now() + interval '${laneRules.leaseFor(agent, leasePark.effective())} seconds', lease_renewed_at = now(), claim_generation = claim_generation + 1,
         attempt_count = attempt_count + 1, parked_at = NULL, parked_reason = NULL, parked_worker = NULL, parked_claim_generation = NULL, parked_claimed_at = NULL,
         parked_last_renewed_at = NULL, parked_runtime_seconds = NULL, parked_alert_status = NULL, parked_alert_at = NULL, updated_at = now()
         WHERE task_id = $1 RETURNING *`, [row.task_id, agent]);
-    await ev(c, 'TASK_CLAIMED', agent, t.task_id, { attempt_count: t.attempt_count, lease_expires_at: t.lease_expires_at, claim_generation: t.claim_generation, lease_seconds: leasePark.effective() });
+    await ev(c, 'TASK_CLAIMED', agent, t.task_id, { attempt_count: t.attempt_count, lease_expires_at: t.lease_expires_at, claim_generation: t.claim_generation, lease_seconds: laneRules.leaseFor(agent, leasePark.effective()) });
     // Auto Blue -> Green on new task claim: reset progress to 0% and update active heartbeat task
     await upsertProgress(c, agent, 0, 'Working on ' + t.task_id);
     await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
@@ -220,6 +244,7 @@ async function claim(agent, taskId) {
 async function lockOwnClaim(c, agent, taskId, gen) {
   const { rows: [row] } = await c.query('SELECT * FROM hub_tasks WHERE task_id = $1 FOR UPDATE', [taskId]);
   if (!row) throw new HubError(404, 'NOT_FOUND', 'unknown task');
+  if (!row.protected) { const rej = laneRules.checkAccess(agent, row, 'complete'); if (rej) throw laneError(rej, row); }
   if (row.status === 'parked' && row.parked_worker === agent) throw new HubError(409, 'PARKED', 'task was parked after its lease expired; a chief must release it', { task_status: 'parked', parked_claim_generation: row.parked_claim_generation });
   if (row.status !== 'claimed' || row.claimed_by !== agent) throw new HubError(409, 'NOT_CLAIMANT', 'task is not currently claimed by this agent');
   if (gen !== null && gen !== undefined && row.claim_generation !== gen) throw new HubError(409, 'STALE_CLAIM', 'claim_generation is not the current claim for this task', { current_claim_generation: row.claim_generation });
@@ -227,7 +252,8 @@ async function lockOwnClaim(c, agent, taskId, gen) {
   return { row, expired };
 }
 
-async function complete(agent, taskId, note, gen) {
+async function complete(agent, taskId, note, gen) { return guarded('complete', agent, taskId, () => completeInner(agent, taskId, note, gen)); }
+async function completeInner(agent, taskId, note, gen) {
   let expiredResult = null;
   const res = await tx(async c => {
     const { row, expired } = await lockOwnClaim(c, agent, taskId, gen);
@@ -245,7 +271,8 @@ async function complete(agent, taskId, note, gen) {
   return res;
 }
 
-async function fail(agent, taskId, reason, gen) {
+async function fail(agent, taskId, reason, gen) { return guarded('fail', agent, taskId, () => failInner(agent, taskId, reason, gen)); }
+async function failInner(agent, taskId, reason, gen) {
   return tx(async c => {
     const { row } = await lockOwnClaim(c, agent, taskId, gen);
     const dead = await releaseFailed(c, row, String(reason || 'failed').slice(0, 300), 'TASK_FAILED', agent);
@@ -298,7 +325,7 @@ async function renewBound(agent, taskId, gen) {
     if (row.claim_generation !== gen) throw new HubError(409, 'STALE_CLAIM', 'claim_generation is not the current claim for this task; lease NOT renewed', { current_claim_generation: row.claim_generation });
     const { rows: [{ expired, gap }] } = await c.query('SELECT $1::timestamptz <= now() AS expired, EXTRACT(EPOCH FROM now() - $2::timestamptz)::int AS gap', [row.lease_expires_at, row.lease_renewed_at || row.claimed_at]);
     if (expired) { parkedNow = !!(await parkExpired(c, row)); return; }
-    const { rows: [t] } = await c.query(`UPDATE hub_tasks SET lease_expires_at = now() + interval '${leasePark.effective()} seconds', lease_renewed_at = now(), updated_at = now()
+    const { rows: [t] } = await c.query(`UPDATE hub_tasks SET lease_expires_at = now() + interval '${laneRules.leaseFor(agent, leasePark.effective())} seconds', lease_renewed_at = now(), updated_at = now()
         WHERE task_id = $1 AND status = 'claimed' AND claimed_by = $2 AND claim_generation = $3 RETURNING task_id, claim_generation, lease_expires_at`, [taskId, agent, gen]);
     if (gap >= 5) await c.query('INSERT INTO hub_lease_samples (worker, gap_seconds) VALUES ($1, $2)', [agent, gap]);
     renewedRow = t;
@@ -845,10 +872,10 @@ async function scanHeartbeatOverdue() {
     for (const l of HOOK_LANES) {
       const h = hbBy[l.agent]; const rec = ctl.agents[l.agent] || {};
       if (!h || rec.paused || rec.sleeping) { hbOverdueFlag.delete(l.agent); continue; } // overdue only matters while clocked on / active
-      if (h.age_s > RULES.GREEN_WITHIN_SECONDS) {
+      if (h.age_s > laneRules.heartbeatThreshold(l.agent, RULES.GREEN_WITHIN_SECONDS)) {
         if (!hbOverdueFlag.get(l.agent)) {
           hbOverdueFlag.set(l.agent, true); // emit once per overdue transition
-          hooks.fireAsync('heartbeat.overdue', Object.assign({ agent: l.agent, status: 'red', overdue_seconds: h.age_s - RULES.GREEN_WITHIN_SECONDS, heartbeat_age_s: h.age_s, threshold_s: RULES.GREEN_WITHIN_SECONDS, last_heartbeat_at: new Date(h.last_persisted_at).toISOString() }, hookLaneFields(l.agent)), { dedupeKey: 'hbover:' + l.agent + ':' + new Date(h.last_persisted_at).toISOString() });
+          hooks.fireAsync('heartbeat.overdue', Object.assign({ agent: l.agent, status: 'red', overdue_seconds: h.age_s - laneRules.heartbeatThreshold(l.agent, RULES.GREEN_WITHIN_SECONDS), heartbeat_age_s: h.age_s, threshold_s: RULES.GREEN_WITHIN_SECONDS, last_heartbeat_at: new Date(h.last_persisted_at).toISOString() }, hookLaneFields(l.agent)), { dedupeKey: 'hbover:' + l.agent + ':' + new Date(h.last_persisted_at).toISOString() });
         }
       } else hbOverdueFlag.delete(l.agent);
     }
@@ -941,6 +968,14 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         const mode = url.searchParams.get('mode') === 'blockers' ? 'blockers' : 'tasks';
         if (!need(res)) return true;
         return send(res, 200, { ok: true, mode, podium: await podium(mode) }, CORS), true;
+      }
+      if (req.method === 'GET' && p === '/hub/lane-queues') { // lane chief queue view: who is free/busy, active + pending, what is next
+        if (!need(res)) return true;
+        return send(res, 200, Object.assign({ ok: true }, await laneQueueView()), CORS), true;
+      }
+      if (req.method === 'GET' && p === '/hub/lane-rejections') { // chief-only / cross-lane rejection alert log (in-memory, newest first)
+        if (!need(res)) return true;
+        return send(res, 200, { ok: true, count: laneRejections.length, rejections: laneRejections.slice(0, 50) }, CORS), true;
       }
       if (req.method === 'GET' && p === '/hub/parked') {
         if (!need(res)) return true;
@@ -1319,6 +1354,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         const effId = tid || (out && out.task && out.task.task_id) || null;
         const effSt = (out && out.task && out.task.status) || null;
         hooks.fireAsync('lane.task_changed', { action: p.slice(5), agent, task_id: effId, status: effSt });
+        if (p !== '/hub/review') dispatchSoon(); // event-driven lane dispatch: a task change is the trigger, no polling
         if (isBlk && (p === '/hub/tasks' || p === '/hub/fail' || p === '/hub/requeue')) {
           hooks.fireAsync('problem.state_changed', { agent, task_id: effId, title: (out && out.task && out.task.title) || b.title || null, from_state: p === '/hub/requeue' ? 'resolved' : 'none', to_state: 'pending', color: 'red' });
         }
@@ -1341,4 +1377,95 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
 }
 function publicDb() { return { configured: dbState.configured, connected: dbState.connected, migrated: dbState.migrated, error: dbState.error }; }
 
-module.exports = { RULES, BLOCK_QUEUE_MAX, LANES, laneFor, CONTROL_AGENTS, getControls, init, close, migrate, makeRouter, claim, complete, fail, review, heartbeat, createTask, requeue, unpark, releaseClaim, parkedList, refreshLease, startSweeper, stopSweeper, sweepNow, podium, deadLetter, state, publicDb, _hbMemo: hbMemo, _pool: () => pool };
+
+// ---- Lane rules: auto-reassign on lease expiry, lane efficiency dispatch (1 active + 1 pending per agent, event-driven idle dispatch) ----
+async function laneCandidates(c, lane) {
+  const L = laneRules.LANES[lane];
+  const { rows } = await c.query(`SELECT a AS agent,
+      (SELECT COUNT(*)::int FROM hub_tasks WHERE claimed_by = a AND status = 'claimed') AS active,
+      (SELECT COUNT(*)::int FROM hub_tasks WHERE assigned_to = a AND status = 'open') AS pending,
+      COALESCE((SELECT mode IN ('paused','sleeping') FROM hub_role_controls WHERE role_key = $2 || a), false) AS paused
+    FROM unnest($1::text[]) AS a`, [Array.from(L.members), AGENT_KEY_PREFIX]);
+  return rows;
+}
+// The lane chief automatically reassigns a parked (expired-lease) task to the next available agent in the SAME lane. Never crosses lanes.
+async function autoReassign(c, t, row) {
+  const lane = laneRules.laneOf(row.claimed_by);
+  if (!laneRules.enabled() || !lane || t.protected) return null;
+  const L = laneRules.LANES[lane];
+  const cands = (await laneCandidates(c, lane)).filter(x => x.agent !== row.claimed_by && (x.active < laneRules.MAX_ACTIVE || x.pending < laneRules.MAX_PENDING)).map(x => ({ agent: x.agent, claims: x.active + x.pending, paused: x.paused }));
+  const peer = laneRules.pickPeer(row.claimed_by, cands);
+  if (!peer) return null;
+  const chief = L.chief || 'LANE_CHIEF';
+  await c.query(`UPDATE hub_tasks SET status = 'open', assigned_to = $2, last_error = NULL,
+      parked_at = NULL, parked_reason = NULL, parked_worker = NULL, parked_claim_generation = NULL, parked_claimed_at = NULL, parked_last_renewed_at = NULL,
+      parked_runtime_seconds = NULL, parked_alert_status = NULL, parked_alert_at = NULL, unparked_by = $3, unparked_at = now(), updated_at = now()
+      WHERE task_id = $1 AND status = 'parked'`, [t.task_id, peer, chief]);
+  await ev(c, 'TASK_UNPARKED', chief, t.task_id, { auto: true, lane, previous_worker: row.claimed_by, reassigned_to: peer, parked_reason: t.parked_reason, note: 'lane chief auto-reassign after ' + laneRules.AGENT_LANE_LEASE_SECONDS + 's lease expiry (same lane only)' });
+  if (c._reassigned) c._reassigned.push({ to: 'Tiffany', lane, chief, task_id: t.task_id, from_agent: row.claimed_by, reassigned_to: peer, claim_generation_before: row.claim_generation, at: new Date().toISOString(), message: 'Lane chief ' + chief + ' reassigned ' + t.task_id + ' from ' + row.claimed_by + ' to ' + peer + ' (same lane, lease expired).' });
+  return peer;
+}
+let dispatching = null;
+function dispatchSoon() { setImmediate(() => { dispatchAll().catch(() => {}); }); }
+async function dispatchAll() {
+  if (!laneRules.enabled() || !pool || !dbState.connected) return [];
+  while (dispatching) await dispatching.catch(() => {});
+  dispatching = (async () => { const out = []; for (const lane of Object.keys(laneRules.LANES)) out.push(...await dispatchLane(lane)); return out; })();
+  try { return await dispatching; } finally { dispatching = null; }
+}
+// Event-triggered (never polled): promotes pending -> active, tops pending up from the lane queue, and when an agent has neither
+// active nor pending emits agent.idle to the lane chief, who (automatically) assigns the next queued lane task.
+async function dispatchLane(lane, depth) {
+  const L = laneRules.LANES[lane];
+  const actions = []; const starts = [];
+  await tx(async c => {
+    await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['lane_dispatch:' + lane]);
+    for (const m of await laneCandidates(c, lane)) {
+      if (m.paused) continue;
+      let pending = m.pending > 0;
+      if (!pending) {
+        const q = (await c.query(`SELECT task_id FROM hub_tasks WHERE assigned_to = $1 AND status = 'open' ORDER BY priority DESC, created_at, task_id LIMIT 1 FOR UPDATE SKIP LOCKED`, [L.queueOwner])).rows[0];
+        if (m.active === 0) actions.push({ type: 'agent.idle', agent: m.agent, lane, chief: L.chief, queue_has_task: !!q });
+        if (q) {
+          await c.query('UPDATE hub_tasks SET assigned_to = $2, updated_at = now() WHERE task_id = $1', [q.task_id, m.agent]);
+          await evSoft(c, 'LANE_ASSIGNED', L.chief || 'LANE_CHIEF', { task_id: q.task_id, agent: m.agent, lane });
+          actions.push({ type: 'lane.assigned', agent: m.agent, task_id: q.task_id, lane, by: L.chief }); pending = true;
+        }
+      }
+      if (m.active === 0 && pending) starts.push(m.agent);
+    }
+  });
+  for (const a of starts) {
+    try {
+      const r = await claimInner(a, null); // own assigned pending task (assigned_to = agent first); lease = 30s agent-lane lease
+      actions.push({ type: 'lane.started', agent: a, task_id: r.task.task_id, lane, lease_seconds: laneRules.leaseFor(a, leasePark.effective()) });
+    } catch (e) { actions.push({ type: 'lane.start_failed', agent: a, lane, code: e.code || 'ERR' }); }
+  }
+  for (const x of actions) if (x.type === 'agent.idle') hooks.emitHubEvent('agent.idle', Object.assign({ to: x.chief || 'LANE_CHIEF' }, x), { dedupeKey: 'agent.idle:' + x.agent + ':' + Date.now() }).catch(() => {});
+  if (starts.length && !(depth >= 1)) actions.push(...await dispatchLane(lane, (depth || 0) + 1)); // top the pending slot up behind the newly started task
+  return actions;
+}
+async function laneQueueView() {
+  const lanes = {};
+  for (const [lane, L] of Object.entries(laneRules.LANES)) {
+    const c = await pool.connect();
+    try {
+      const cands = await laneCandidates(c, lane);
+      const { rows: tasks } = await c.query(`SELECT task_id, title, status, assigned_to, claimed_by, lease_expires_at FROM hub_tasks WHERE (status = 'claimed' AND claimed_by = ANY($1)) OR (status = 'open' AND (assigned_to = ANY($1) OR assigned_to = $2)) ORDER BY priority DESC, created_at, task_id`, [Array.from(L.members), L.queueOwner]);
+      lanes[lane] = {
+        name: L.name, chief: L.chief, max_agents: laneRules.MAX_AGENTS_PER_LANE, max_active: laneRules.MAX_ACTIVE, max_pending: laneRules.MAX_PENDING,
+        lease_seconds: laneRules.AGENT_LANE_LEASE_SECONDS, heartbeat_check_seconds: laneRules.AGENT_LANE_HEARTBEAT_CHECK_SECONDS,
+        agents: cands.map(m => {
+          const act = tasks.find(t => t.status === 'claimed' && t.claimed_by === m.agent);
+          const pen = tasks.find(t => t.status === 'open' && t.assigned_to === m.agent);
+          return { agent: m.agent, state: m.paused ? 'paused' : (act ? 'busy' : (pen ? 'pending' : 'free')), active: act ? { task_id: act.task_id, title: act.title, lease_expires_at: act.lease_expires_at } : null, pending: pen ? { task_id: pen.task_id, title: pen.title } : null };
+        }),
+        queue: tasks.filter(t => t.status === 'open' && t.assigned_to === L.queueOwner).map((t, i) => ({ position: i + 1, task_id: t.task_id, title: t.title, next: i === 0 })),
+        next_up: (tasks.find(t => t.status === 'open' && t.assigned_to === L.queueOwner) || {}).task_id || null,
+      };
+    } finally { c.release(); }
+  }
+  return { lanes, rules: { same_lane_help_only: true, cross_lane: '403 CROSS_LANE_FORBIDDEN', chief_boards: '403 CHIEF_ONLY_FORBIDDEN', auto_reassign_on_lease_expiry: true, dispatch: 'event-driven (no polling)' } };
+}
+
+module.exports = { laneRules, dispatchAll, dispatchLane, laneQueueView, laneRejections, RULES, BLOCK_QUEUE_MAX, LANES, laneFor, CONTROL_AGENTS, getControls, init, close, migrate, makeRouter, claim, complete, fail, review, heartbeat, createTask, requeue, unpark, releaseClaim, parkedList, refreshLease, startSweeper, stopSweeper, sweepNow, podium, deadLetter, state, publicDb, _hbMemo: hbMemo, _pool: () => pool };

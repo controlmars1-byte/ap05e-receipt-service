@@ -6,6 +6,7 @@
 //   completed / complete / done -> clocked out (completed_at + clocked_out_at, AEDT), removed from active, appended to doc.completed
 // Remaining active entries are renumbered slot 1..N. Idempotent: a normalized document is returned unchanged.
 const TZ='Australia/Melbourne';
+const PRIMARY_DIRECTIVE="PRIMARY DIRECTIVE: Your sole job is to complete the tasks set out in your panel. On completion, immediately grab and complete the next queued task in order until every task in the panel is done.";
 const SEATS=['grok','dot','astra'];
 const DONE=new Set(['completed','complete','done']);
 const IN_PROGRESS=new Set(['in_progress','claimed','active']);
@@ -53,12 +54,16 @@ function normalizeDoc(input,now){
     c.status='completed';c.completed=true;c.completed_at=at;c.clocked_out_at=at;delete c.slot;
   }
   completed.sort((a,b)=>Date.parse(b.completed_at)-Date.parse(a.completed_at));
+  // Auto-start / auto-advance (standing rule): when no task is in_progress, the first queued task (queue order = slot 1, newest-first for grok/astra) is claimed and clocked in.
+  const autoStarted=[];
+  if(keep.length&&!keep.some(t=>t.status==='in_progress')){const first=keep[0];first.status='in_progress';first.completed=false;first.clocked_in_at=first.clocked_in_at||stamp;first.auto_claimed=true;autoStarted.push(first.task_id);}
+  doc.primary_directive=PRIMARY_DIRECTIVE;
   doc.active=keep.map((t,i)=>{const o=Object.assign({},t);o.slot=i+1;return o;});
   doc.completed=completed;
   let changed=JSON.stringify(doc)!==before;
-  if(changed&&(archived.length||clockedIn.length))doc.updated=label(now==null?Date.now():now);
+  if(changed&&(archived.length||clockedIn.length||autoStarted.length))doc.updated=label(now==null?Date.now():now);
   changed=JSON.stringify(doc)!==before;
-  return {doc,changed,clockedIn,archived};
+  return {doc,changed,clockedIn,archived,autoStarted};
 }
 // setTaskStatus(doc, taskId, 'clock-in'|'complete'|'reopen', now) -> {doc, found}
 function setTaskStatus(input,taskId,action,now){
@@ -73,4 +78,4 @@ function setTaskStatus(input,taskId,action,now){
   else throw new Error('bad action '+action);
   return {doc,found:true};
 }
-module.exports={TZ,SEATS,DONE,IN_PROGRESS,aedt,label,normalizeDoc,setTaskStatus};
+module.exports={PRIMARY_DIRECTIVE,TZ,SEATS,DONE,IN_PROGRESS,aedt,label,normalizeDoc,setTaskStatus};

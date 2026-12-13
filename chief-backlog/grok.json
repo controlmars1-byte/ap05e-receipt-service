@@ -12,9 +12,10 @@
       "task_id": "COB-GROK-69",
       "title": "Test the zero-exception voice-to-board gate for Tiffany so verbal tasks always log before claiming",
       "lane": "MASTER_GROK",
-      "status": "open",
+      "status": "in_progress",
       "dashboard_push": true,
-      "completed": false
+      "completed": false,
+      "clocked_in_at": "2026-12-13T20:21:23+11:00"
     },
     {
       "slot": 2,

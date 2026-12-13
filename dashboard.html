@@ -185,11 +185,15 @@ body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
 #grid .pill{font-size:10px;margin:4px 0;}
 #grid .meta{font-size:11px;margin-bottom:4px;}
 #grid .pending-tasks{overflow:clip;}
-#grid .chief-dots-roster{list-style:none;margin:5px 0;padding:0;display:grid;gap:3px;}
-#grid .chief-dots-roster li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4px;border-left:2px solid #71839d;padding:2px 0 2px 5px;line-height:1.1;font-size:11px;min-width:0;}
+#grid .chief-dots-roster{list-style:none;margin:5px 0;padding:0;display:grid;gap:4px;}
+#grid .chief-dots-roster li{display:grid;grid-template-columns:8px minmax(45px,auto) minmax(0,1fr);align-items:center;gap:5px;border-left:2px solid #71839d;padding:3px 0 3px 5px;line-height:1.1;font-size:11px;min-width:0;}
+#grid .chief-dots-roster .worker-signal{width:7px;height:7px;border-radius:50%;background:#71839d;}
 #grid .chief-dots-roster li[data-working=true]{border-color:#4ade80;}
-#grid .chief-dots-roster li[data-working=true] .dot-worker-state{color:#86efac;}
-#grid .chief-dots-roster .dot-worker-task{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;}
+#grid .chief-dots-roster li[data-working=true] .worker-signal{background:#4ade80;box-shadow:0 0 6px #4ade80;}
+#grid .chief-dots-roster .dot-worker-state,#grid .chief-dots-roster .dot-worker-task{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;}
+#grid .chief-dots-roster .dot-worker-state{color:#b3c0d1;}
+#grid .chief-dots-roster .dot-worker-task{color:#86efac;}
+#grid .chief-dots-roster li[data-working=true] .dot-worker-state,#grid .chief-dots-roster li[data-working=false] .dot-worker-task{display:none;}
 #grid .pending-tasks > div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 #grid .pending-tasks > div:nth-child(n+2){display:none;}
 #grid .agent-icon-btn{display:inline-flex;flex-direction:column;justify-content:center;gap:1px;min-width:34px;min-height:34px;width:34px;height:34px;padding:0;border-radius:5px;font-size:13px;line-height:1;}
@@ -668,27 +672,39 @@ var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
 var S=null, busy=false, cardHash={}, cardEls={};
 var CHIEF_PANELS={DOT_CHIEF:'ASTRA',DOT_TWO_THREE:'DOT_CHIEF',MASTER_GROK:'MASTER_GROK'};
 var DOT_ROSTER=[['GROK_AGENT_3','Dot 1'],['DOT_TWO','Dot 2'],['DOT_THREE','Dot 3']];
-function dotRosterRows(agents,tasks){
-  return DOT_ROSTER.map(function(entry){
-    var id=entry[0],v=agents[id]||{};
-    var claimed=tasks.find(function(t){return t.status==='claimed'&&t.claimed_by===id&&Number.isFinite(Date.parse(t.lease_expires_at))&&Date.parse(t.lease_expires_at)>Date.now();});
-    var queued=tasks.find(function(t){return t.status==='open'&&t.assigned_to===id;});
-    var fresh=!!v.last_heartbeat_at&&v.last_heartbeat_age_s!=null&&Number.isFinite(Number(v.last_heartbeat_age_s))&&Number(v.last_heartbeat_age_s)>=0&&Number(v.last_heartbeat_age_s)<=60;
+var MASTER_BOT_ROSTER=[['GROK_BUILD','Bot 1'],['GROK_AGENT_6','Bot 2'],[null,'Bot 3']];
+function workerRosterRows(roster,agents,tasks){
+  var now=Date.now();
+  return roster.map(function(entry){
+    var id=entry[0], v=id&&agents[id]||{};
+    if(!id)return {id:null,name:entry[1],state:'Unassigned',verified:false,task:''};
+    var claimed=tasks.find(function(t){return t.status==='claimed'&&t.claimed_by===id&&Date.parse(t.lease_expires_at)>now;});
+    var heartbeat=Date.parse(v.last_heartbeat_at), age=now-heartbeat;
+    var fresh=Number.isFinite(age)&&age>=0&&age<60000;
     var started=fresh&&v.clock_state==='CLOCKED ON'&&!!claimed&&v.work_started===true&&typeof v.start_thread_id==='string'&&v.start_thread_id.length>0&&v.last_task_id===claimed.task_id;
     var starting=!started&&fresh&&v.clock_state==='CLOCKED ON'&&!!claimed&&v.work_checkin_verified===true&&v.last_task_id===claimed.task_id;
-    var state=v.sleeping?'Sleeping':v.paused?'Paused':started?'Working':starting?'Starting':!fresh?'Offline':claimed?'Claimed':'Heartbeat seen';
-    var task=(!v.sleeping&&!v.paused&&claimed)||queued;
-    return {id:id,name:entry[1],state:state,verified:started,task:task?((task===queued?'Queued: ':'')+(task.title||task.task_id)):'No assigned task'};
+    var state=v.sleeping?'Sleeping':v.paused?'Paused':started?'Working':starting?'Starting':!fresh?'Offline':claimed?'Claimed':'Online';
+    var verified=state==='Working';
+    var task=verified?String(claimed.title||claimed.task_id).replace(/\s+/g,' ').trim():'';
+    return {id:id,name:entry[1],state:state,verified:verified,task:task,expiresAt:verified?Math.min(heartbeat+60000,Date.parse(claimed.lease_expires_at)):null};
   });
 }
-function makeDotRoster(rows){
-  var roster=document.createElement('ul');roster.className='chief-dots-roster';roster.setAttribute('aria-label','Dot worker status');
+function dotRosterRows(agents,tasks){return workerRosterRows(DOT_ROSTER,agents,tasks);}
+function makeDotRoster(rows,label){
+  var roster=document.createElement('ul');roster.className='chief-dots-roster';roster.setAttribute('aria-label',label||'Dot worker status');
   rows.forEach(function(r){
-    var line=document.createElement('li');line.dataset.dotWorker=r.id;line.dataset.working=String(r.verified);
+    var line=document.createElement('li');line.dataset.dotWorker=r.id||'';line.dataset.working=String(r.verified);
+    var icon=document.createElement('span');icon.className='worker-signal';icon.setAttribute('aria-hidden','true');
     var name=document.createElement('strong');name.textContent=r.name;
     var state=document.createElement('span');state.className='dot-worker-state';state.textContent=r.state;
     var task=document.createElement('span');task.className='dot-worker-task';task.textContent=r.task;task.title=r.task;
-    line.append(name,state,task);roster.appendChild(line);
+    line.setAttribute('aria-label',r.name+' · '+r.state+(r.task?' · '+r.task:''));
+    line.append(icon,name,state,task);roster.appendChild(line);
+    if(r.verified&&Number.isFinite(r.expiresAt))setTimeout(function(){
+      if(!line.isConnected||line.dataset.working!=='true')return;
+      line.dataset.working='false';state.textContent='Check-in expired';task.textContent='';
+      line.setAttribute('aria-label',r.name+' · Check-in expired');
+    },Math.max(0,r.expiresAt-Date.now()));
   });
   return roster;
 }
@@ -729,6 +745,8 @@ function render(){
   var g=$('grid');
   var allTasks=S.tasks||[];
   var dotRows=dotRosterRows(c.agents,allTasks);
+  var teamStates=Object.assign(Object.fromEntries((S.agents||[]).map(function(v){return [v.agent,v];})),c.agents);
+  var masterRows=workerRosterRows(MASTER_BOT_ROSTER,teamStates,allTasks);
   var blks=allTasks.filter(function(t){return t.status==='blocked'||(t.task_id&&t.task_id.indexOf('BLK-')===0);});
   ORDER.forEach(function(a){
     var v=c.agents[a]; if(!v)return;
@@ -740,17 +758,17 @@ function render(){
     var chiefOnline=!!(isChief&&cp&&cp.fresh===true&&hbSec!==null&&hbSec<=60);
     var displayColor=isChief?(chiefOnline?'green':'grey'):v.color;
     var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));
-    var hKey=JSON.stringify([NAMES[a]||a,displayColor,chiefOnline,v.paused,cs,v.last_clock_at,v.last_clock_action,v.active_task,v.progress_pct,v.progress_label,v.pending_tasks,v.lane_tasks,hbSec,v.can_claim_tasks,v.last_session_usage_pct,activeBlkClaim,freshBlkReport,have,locked,busy,a==='DOT_TWO_THREE'?dotRows:null]);
+    var hKey=JSON.stringify([NAMES[a]||a,displayColor,chiefOnline,v.paused,cs,v.last_clock_at,v.last_clock_action,v.active_task,v.progress_pct,v.progress_label,v.pending_tasks,v.lane_tasks,hbSec,v.can_claim_tasks,v.last_session_usage_pct,activeBlkClaim,freshBlkReport,have,locked,busy,a==='DOT_TWO_THREE'?dotRows:a==='MASTER_GROK'?masterRows:null]);
     if(cardEls[a] && cardHash[a]===hKey&&cardEls[a].parentNode===g){if(isChief){var sameHb=cardEls[a].querySelector('.hb-age');if(sameHb){sameHb.dataset.base=hbSec==null?'':String(hbSec);sameHb.dataset.at=String(Date.now());}}return;}
     cardHash[a]=hKey;
     var d=document.createElement('div');d.setAttribute('lang','en');d.setAttribute('data-agent',a);var working=(cs==='CLOCKED ON'&&!!v.active_task);d.setAttribute('data-card-mode',v.card_display_mode||'custom');d.className='card '+displayColor+(activeBlkClaim?' bq-working':'')+(!isChief&&(v.card_display_mode||'custom')==='custom'&&working?' custom-glow':'');if(isChief){d.dataset.chiefPanel=CHIEF_PANELS[a];d.dataset.chiefOnline=String(chiefOnline);}
-    var n=document.createElement('div');n.className='name';var pIdx=ORDER.indexOf(a)+1;var isLaneOff=!!(v.sleeping||v.paused);var ic=document.createElement('button');ic.type='button';ic.className='agent-icon-btn'+(isLaneOff?' off':'');ic.textContent=String(pIdx);ic.title='Click icon to toggle Panel '+pIdx+' ('+(NAMES[a]||a)+') '+(isLaneOff?'ON (green)':'OFF (red)');ic.onclick=function(ev){ev.stopPropagation();if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isLaneOff?'/hub/wake':'/hub/sleep',{agent:a});};n.appendChild(ic);n.appendChild(document.createTextNode('Panel '+pIdx+' · '+(a==='DOT_TWO_THREE'?'Chief of Dots':(NAMES[a]||a))));
+    var n=document.createElement('div');n.className='name';var pIdx=ORDER.indexOf(a)+1;var isLaneOff=!!(v.sleeping||v.paused);var ic=document.createElement('button');ic.type='button';ic.className='agent-icon-btn'+(isLaneOff?' off':'');ic.textContent=String(pIdx);ic.title='Click icon to toggle Panel '+pIdx+' ('+(NAMES[a]||a)+') '+(isLaneOff?'ON (green)':'OFF (red)');ic.onclick=function(ev){ev.stopPropagation();if(!token){say('Enter your Hub token in the top bar once to toggle lanes ON/OFF.','err');var ti=$('tok');if(ti)ti.focus();return;}act(isLaneOff?'/hub/wake':'/hub/sleep',{agent:a});};n.appendChild(ic);n.appendChild(document.createTextNode('Panel '+pIdx+' · '+(a==='DOT_TWO_THREE'?'Chief of Dot':(NAMES[a]||a))));
     if(freshBlkReport){var fi=document.createElement('span');fi.className='bq-flash-icon';fi.title='Block routed to Block Queue';fi.textContent='!';n.appendChild(document.createTextNode(' '));n.appendChild(fi);}
     d.appendChild(n);
     var p=document.createElement('div');p.className='pill '+displayColor;var want=cs==='CLOCKED ON'?'CLOCK ON':(cs==='CLOCKED OFF'?'CLOCK OFF':null);var stamp=(v.last_clock_at&&want&&v.last_clock_action===want)?' · '+fmtTime(v.last_clock_at):'';p.textContent=isChief?(chiefOnline?'HEARTBEAT LIVE':'HEARTBEAT NOT VERIFIED'):cs+stamp;d.appendChild(p);
     var roleNote=a==='DOT_CHIEF'?'Lane 1 — Astra 6.3 (Meshy Lead · Master Bot covers when offline)':(a==='GROK_AGENT_3'||a==='DOT_TWO'||a==='DOT_TWO_THREE'||a==='DOT_THREE'?'Reports to Astra 6.3 (Lane 1)':'');
     if(roleNote){var rn=document.createElement('div');rn.className='meta';rn.style.cssText='margin:2px 0 4px;font-weight:700;color:#38bdf8';rn.textContent=roleNote;d.appendChild(rn);}
-    if(a==='DOT_TWO_THREE'){d.appendChild(makeDotRoster(dotRows));}else{
+    if(a==='DOT_TWO_THREE'){d.appendChild(makeDotRoster(dotRows,'Chief of Dot workers'));}else if(a==='MASTER_GROK'){d.appendChild(makeDotRoster(masterRows,'Master Bot workers'));}else{
     var at=document.createElement('div');at.className='active-task';at.textContent=v.active_task||'';if(!v.active_task)at.style.cssText='min-height:18px;padding:0;background:none;border:none';d.appendChild(at);var pct=Math.max(0,Math.min(100,Number(v.progress_pct||0)));var pw=document.createElement('div');pw.className='prog-wrap';pw.innerHTML='<div class="prog-head"><span>' +escapeHubText(v.progress_label||'Task progress')+'</span><span class="prog-pct">'+pct+'%</span></div><div class="prog-track"><div class="prog-fill'+(pct>=100?' full':'')+'" style="width:'+pct+'%"></div></div>';d.appendChild(pw);
     var spPts=(function(){var base=cs==='CLOCKED ON'?[2,3,4,5,6,Math.max(3,Math.round(pct/14))]:(pct>=100?[3,5,7,8,9,10]:[1,1,1,0,0,0]);var pts=base.map(function(val,i){return (i*21)+','+(18-Math.min(16,val*1.6));}).join(' ');var scol=v.color==='green'?'#4ade80':(v.color==='blue'?'#38bdf8':(v.color==='red'?'#ff5a5f':'#64748b'));return '<div class="spark-wrap"><span class="spark-lbl">1h throughput</span><svg class="spark-svg" viewBox="0 0 110 20" preserveAspectRatio="none"><polyline fill="none" stroke="'+scol+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/></svg></div>';})();var spEl=document.createElement('div');spEl.innerHTML=spPts;d.appendChild(spEl.firstChild);
     var pt=Array.isArray(v.lane_tasks)?v.lane_tasks.filter(function(t){return !t.lane_agent||t.lane_agent===a}):(v.pending_tasks||[]);if(pt.length){var pd=document.createElement('div');pd.className='pending-tasks';pt.slice(0,5).forEach(function(t){var li=document.createElement('div');li.textContent='Pending: '+(t.title||t.task_id);pd.appendChild(li)});if(pt.length>5){var mo=document.createElement('div');mo.textContent='+'+(pt.length-5)+' more pending';pd.appendChild(mo)}d.appendChild(pd)}

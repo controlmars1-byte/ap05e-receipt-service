@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-147",
+  "title": "Type and send the same laptop and Hub V2 problem summary into the DeepAI Code chat on Tiffany's laptop, then report whether it sent and what DeepAI Code replied.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T08:55:45+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-147.json",
+  "folder_path": "/workspace/archives/grok/"
+}

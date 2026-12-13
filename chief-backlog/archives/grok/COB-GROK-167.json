@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-167",
+  "title": "Send Grok Terminal a request to finish Dot's remaining fixes: the Hey Dot wake phrase, the mic back to 100 percent, a speaker test of the faster voice, and safely freeing disk space.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T10:33:19+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-167.json",
+  "folder_path": "/workspace/archives/grok/"
+}

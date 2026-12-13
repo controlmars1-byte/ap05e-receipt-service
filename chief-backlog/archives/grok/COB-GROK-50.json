@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-50",
+  "title": "Move page tabs 1-4 to bottom-right of Chief of Grok, Dots, and ChatGPT panels, remove owner direction and verified chief status text from panel headers and preserve in rules.md, keep 8 worker lanes untouched, deploy and verify live",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-13T22:34:24+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-50.json",
+  "folder_path": "/workspace/archives/grok/"
+}

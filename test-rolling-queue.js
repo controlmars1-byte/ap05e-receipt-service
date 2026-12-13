@@ -44,7 +44,7 @@ assert.equal(q.active[0].display_status,'active');assert.equal(q.active[1].displ
 
 // Bundled files in chief-backlog/ parse: Dot 20 + 17, Grok 6, Astra 0.
 const bundled=r.loadBundled();
-assert.equal(bundled.dot.ids.length,37);assert.equal(bundled.grok.ids.length,6);assert.equal(bundled.astra.ids.length,0);
+assert.equal(bundled.dot.ids.length,37);assert.equal(bundled.grok.ids.length,5);assert.equal(bundled.grok.exclusive,true);assert.equal(bundled.astra.ids.length,0);
 const dj=require('./chief-backlog/dot.json');assert.equal(dj.active.length,20);assert.equal(dj.backlog.length,17);assert.equal(dj.backlog[0].position,1);
 
 // Version signature changes when a lane task completes.

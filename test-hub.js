@@ -36,12 +36,14 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     const ok = rs.filter(r => r[0] === 200).map(r => r[1].result.task.task_id);
     assert.deepStrictEqual(ok.sort(), ['R1-A', 'R1-B'], 'exactly two distinct winners, got ' + JSON.stringify(rs.map(r => r[0])));
     const { rows: [t] } = await q(`SELECT EXTRACT(EPOCH FROM lease_expires_at - claimed_at)::int s, claimed_by FROM hub_tasks WHERE task_id='R1-A'`);
-    assert.strictEqual(t.s, 90, 'lease is 90s');
+    assert.strictEqual(t.s, require('./leasePark').effective(), 'lease equals the calibrated effective lease (NPS-212: default 240s, was 90s)');
     const other = agents.find(a => a !== t.claimed_by);
     const [c2, j2] = await call('POST', '/hub/claim', other, { task_id: 'R1-A' }); assert.strictEqual(c2, 409); assert.strictEqual(j2.code, 'NOT_OPEN');
-    await q(`UPDATE hub_tasks SET lease_expires_at = now() - interval '1 second' WHERE task_id='R1-A'`); // simulate 90s passing
+    await q(`UPDATE hub_tasks SET lease_expires_at = now() - interval '1 second' WHERE task_id='R1-A'`); // simulate the lease running out
+    // NPS-212: an expired lease PARKS the task (no blind retry): a different agent cannot just re-claim it
     const [c3, j3] = await call('POST', '/hub/claim', 'GEMINI', { task_id: 'R1-A' });
-    assert.strictEqual(c3, 200, JSON.stringify(j3)); assert.ok(j3.result.swept.some(s => s.task_id === 'R1-A'));
+    assert.strictEqual(c3, 409, JSON.stringify(j3)); assert.strictEqual(j3.code, 'NOT_OPEN');
+    assert.strictEqual((await q(`SELECT status FROM hub_tasks WHERE task_id='R1-A'`)).rows[0].status, 'parked');
     assert.strictEqual(await events('LEASE_EXPIRED', 'R1-A'), 1);
     const [c4] = await call('POST', '/hub/complete', t.claimed_by, { task_id: 'R1-A' }); assert.strictEqual(c4, 409, 'old holder cannot complete');
   });
@@ -118,7 +120,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     assert.strictEqual((await call('POST', '/hub/claim', 'DOT_TWO', { task_id: 'R5-X' }))[0], 200);
     let [c, j] = await call('POST', '/hub/fail', 'DOT_TWO', { task_id: 'R5-X', reason: 'build broke' }); assert.strictEqual(j.result.dead_lettered, false);
     assert.strictEqual((await call('POST', '/hub/claim', 'DOT_THREE', { task_id: 'R5-X' }))[0], 200);
-    await q(`UPDATE hub_tasks SET lease_expires_at = now() - interval '1 second' WHERE task_id='R5-X'`); await hub.sweepNow(); // 2nd failure = lease expiry
+    await call('POST', '/hub/fail', 'DOT_THREE', { task_id: 'R5-X', reason: 'worker error' }); // 2nd failure (NPS-212: lease expiry now parks instead of counting as a retryable failure)
     assert.strictEqual((await q(`SELECT status FROM hub_tasks WHERE task_id='R5-X'`)).rows[0].status, 'open');
     assert.strictEqual((await call('POST', '/hub/claim', 'GEMINI', { task_id: 'R5-X' }))[0], 200);
     [c, j] = await call('POST', '/hub/fail', 'GEMINI', { task_id: 'R5-X', reason: 'timeout' });
@@ -175,7 +177,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     assert.deepStrictEqual(await cols('hub_role_controls'), ['role_key', 'holder', 'acting_chief', 'mode', 'expires_at', 'updated_by', 'payload', 'updated_at']);
     assert.deepStrictEqual(await cols('hub_report_history'), ['id', 'external_id', 'source', 'agent', 'task_id', 'title', 'summary', 'recorded_at', 'payload', 'imported_by', 'created_at']);
     assert.deepStrictEqual(await cols('hub_events'), ['event_id', 'ts', 'type', 'agent', 'task_id', 'payload'], 'hub_events columns unchanged');
-    assert.deepStrictEqual(await cols('hub_tasks').then(c => c.length), 23, 'hub_tasks columns unchanged');
+    const tcols = await cols('hub_tasks'); assert.strictEqual(tcols.length, 23 + 13, 'hub_tasks: 23 original columns + 13 additive NPS-212 lease/park columns'); assert.strictEqual(tcols[22], 'updated_at', 'original 23 columns keep their order');
     const { rows: [{ def }] } = await q("SELECT pg_get_constraintdef(oid) def FROM pg_constraint WHERE conrelid='hub_events'::regclass AND contype='c'");
     assert.ok(!/RUN_BOTS_UPDATED|ROLE_CONTROL_UPDATED/.test(def), 'hub_events CHECK not widened');
     const idx = (await q("SELECT indexname FROM pg_indexes WHERE tablename IN ('hub_run_bots','hub_report_history')")).rows.map(r => r.indexname);

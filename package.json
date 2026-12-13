@@ -13,7 +13,8 @@
     "test:queues": "node test-agent-queues.js",
     "test:start-agents": "node test-start-agents.js",
     "test:rolling": "node test-rolling-queue.js",
-    "test:traces": "node test-agent-traces.js"
+    "test:traces": "node test-agent-traces.js",
+    "test:lease-park": "node test-worker-lease-park.js"
   },
   "engines": {
     "node": ">=18"

@@ -13,7 +13,8 @@
       "title": "Update Chief of Staff Rules note with shift-start review, no interrupting, and Chief Dot defaults",
       "lane": "MASTER_GROK",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     },
     {
       "slot": 2,

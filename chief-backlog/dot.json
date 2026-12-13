@@ -14,8 +14,10 @@
       "title": "Bring Dot 1, Dot 2, and Dot 3 online. Assign jobs to complete the NBA LOL game.",
       "lane": "DOT_CHIEF",
       "status": "open",
-      "dashboard_push": true
+      "dashboard_push": true,
+      "completed": false
     }
   ],
-  "backlog": []
+  "backlog": [],
+  "completed": []
 }

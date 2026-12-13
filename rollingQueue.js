@@ -119,7 +119,7 @@ function applyHold(out,now){
   for(const e of out.completed){const t=effT(e);if(t&&now-t<hold&&now-t>=-5000)held.push(e);else rest.push(e);}
   if(!held.length)return Object.assign(out,{held:[],hold_ms:hold});
   const heldItems=held.map(e=>{const t=effT(e);return {id:e.task_id,task_id:e.task_id,ask:e.ask,title:e.title,status:'completed',display_status:'completed_hold',completed:true,completed_at:e.completed_at,clocked_out_at:e.clocked_out_at||e.completed_at,lane:out.lane,lane_number:LANE_NUMBERS[out.seat],dashboard_push:true,hold_ms:hold,eject_at:new Date(t+hold).toISOString(),eject_at_ms:t+hold,hold_remaining_ms:Math.max(0,t+hold-now),held_on_page1:true,source:e.source};});
-  const pin1=out.active.length&&out.active[0].display_status==='active'&&out.active[0].in_progress?[out.active[0]]:[];const merged=[...pin1,...heldItems,...(pin1.length?out.active.slice(1):out.active)].map((x,i)=>Object.assign({},x,{slot:i+1}));
+  const pin1=out.active.length&&out.active[0].display_status==='active'&&out.active[0].in_progress?[out.active[0]]:[];const merged=[...heldItems,...pin1,...(pin1.length?out.active.slice(1):out.active)].map((x,i)=>Object.assign({},x,{slot:i+1}));
   const active=merged.slice(0,WINDOW);const overflow=merged.slice(WINDOW).map((x,i)=>Object.assign({},x,{slot:undefined,position:(out.backlog?out.backlog.length:0)+i+1,display_status:'backlog'}));
   return Object.assign(out,{active,activeCount:active.length,backlog:[...overflow.filter(x=>x.display_status==='backlog'&&!x.held_on_page1),...(out.backlog||[])],backlogCount:(out.backlogCount||0)+overflow.length,completed:rest,completedCount:rest.length,held:heldItems,hold_ms:hold});
 }

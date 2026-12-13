@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-165",
+  "title": "Hand Dot's local AI and wake-phrase work and the Pinggy tunnel fix to Grok Terminal on the laptop, which takes over all desktop fixes from now on.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T10:33:12+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-165.json",
+  "folder_path": "/workspace/archives/grok/"
+}

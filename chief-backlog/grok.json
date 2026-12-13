@@ -9,6 +9,14 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-32",
+      "title": "Verify all 5 Chief board features universally across Chief of Dots, Chief of Grok, and Chief of ChatGPT in the Render auto-deploy live test",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-31",
       "title": "Refine Chief of Staff tabs so strictly one tab is green from .chief-of-staff.json, job activity never turns another tab green, and clicking a tab is the only switch",
       "lane": "MASTER_GROK",
@@ -17,7 +25,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-30",
       "title": "Build Chief of Staff indicator backed by /workspace/notes/.chief-of-staff.json with clickable green/gray Hub V2 tabs decoupled from heartbeats",
       "lane": "MASTER_GROK",
@@ -26,7 +34,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-29",
       "title": "Run final End-to-End Flow Test on Chief of Grok verifying 5s hold countdown, Page 2 ejection, hard cap of 10 on Page 1 and Page 2, and archive manifest update",
       "lane": "MASTER_GROK",
@@ -35,7 +43,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-28",
       "title": "Create auto-updating archive manifest at /workspace/notes/.archive-manifest.json indexing every archived task across all three Chief boards",
       "lane": "MASTER_GROK",
@@ -44,7 +52,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-27",
       "title": "Enforce hard cap of 10 active tasks on Page 1 of each Chief board moving the oldest past 10 into a hidden retrievable archive",
       "lane": "MASTER_GROK",
@@ -53,7 +61,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-26",
       "title": "Enforce hard cap of 10 on Page 2 Completed Request across all three Chief boards so the 11th completion permanently removes the oldest",
       "lane": "MASTER_GROK",
@@ -62,7 +70,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-25",
       "title": "Implement 5-second green hold timer with visible countdown on Page 1 before auto-ejecting completed tasks to Page 2 across all three Chief boards",
       "lane": "MASTER_GROK",
@@ -71,7 +79,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-24",
       "title": "Implement hard shift-start Chief of Staff Rules review gate in chief claim script and test it",
       "lane": "MASTER_GROK",
@@ -80,7 +88,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-21",
       "title": "Append rule to Chief of Staff Rules note that every chief must review it before starting their shift on the Grok board",
       "lane": "MASTER_GROK",
@@ -89,7 +97,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-20",
       "title": "Update Chief of Staff Rules note with shift-start review, no interrupting, and Chief Dot defaults",
       "lane": "MASTER_GROK",
@@ -98,7 +106,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-18",
       "title": "Verify permanent voice-to-board default pipeline on Chief of Grok board",
       "lane": "MASTER_GROK",
@@ -107,7 +115,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-13",
       "title": "Auto-access Tiffany's Ubuntu remote desktop via Pinggy RDP tunnel or Guacamole without per-session approval",
       "lane": "MASTER_GROK",
@@ -116,7 +124,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-14",
       "title": "Zoho Assist first, TeamViewer as fallback if Zoho fails",
       "lane": "MASTER_GROK",
@@ -125,7 +133,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-15",
       "title": "50-minute Pinggy tunnel auto-reset loop with pinned timer alerting 10 minutes before expiry",
       "lane": "MASTER_GROK",
@@ -134,7 +142,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-16",
       "title": "Chief Dot handover: on every call, first log into remote desktop, open Chief Dot's chat, send Slot 1 start and default prompts request",
       "lane": "MASTER_GROK",
@@ -143,7 +151,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "COB-GROK-17",
       "title": "Save Chief Dot's default prompts to memory as stock standard",
       "lane": "MASTER_GROK",
@@ -157,7 +165,7 @@
       "lane": "MASTER_GROK",
       "status": "in_progress",
       "dashboard_push": true,
-      "slot": 17,
+      "slot": 18,
       "clocked_in_at": "2026-12-13T19:12:35+11:00",
       "completed": false
     },
@@ -167,12 +175,12 @@
       "lane": "MASTER_GROK",
       "status": "in_progress",
       "dashboard_push": true,
-      "slot": 18,
+      "slot": 19,
       "clocked_in_at": "2026-12-13T19:12:35+11:00",
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "COB-GROK-08",
       "title": "Extend voice-to-task, Claude build brief panel fixes, 20-task board, and slot leasing/crash-park/alerts to Chief of ChatGPT and Chief of Dot and deploy all three live",
       "lane": "MASTER_GROK",
@@ -181,7 +189,7 @@
       "completed": false
     },
     {
-      "slot": 20,
+      "slot": 21,
       "task_id": "COB-GROK-07",
       "title": "Verify permanent voice-to-task GitHub backlog webhook path live",
       "lane": "MASTER_GROK",
@@ -190,7 +198,7 @@
       "completed": false
     },
     {
-      "slot": 21,
+      "slot": 22,
       "task_id": "COB-GROK-06",
       "title": "Fix the Chief of Staff panel issue per the Claude build brief prompt and deploy live",
       "lane": "MASTER_GROK",
@@ -200,7 +208,7 @@
       "completed": false
     },
     {
-      "slot": 22,
+      "slot": 23,
       "task_id": "COB-GROK-01",
       "title": "Astra/Panel 1 — verify TOKEN_ASTRA via runtime secret manager, test one real Astra task in existing and new chat, report blocker if unavailable, never fake a heartbeat",
       "lane": "MASTER_GROK",
@@ -209,7 +217,7 @@
       "completed": false
     },
     {
-      "slot": 23,
+      "slot": 24,
       "task_id": "COB-GROK-02",
       "title": "Chief of Dot Tasks — check existing Fable 5.2 reply in Infinall before duplicating, fix intake loop (save once, #1 without refresh, confirm to Mars only after dashboard readback), show newest 20, fix #1 ordering (Panel 3 over Outlier), test duplicates/overflow/signed-out",
       "lane": "MASTER_GROK",
@@ -218,7 +226,7 @@
       "completed": false
     },
     {
-      "slot": 24,
+      "slot": 25,
       "task_id": "COB-GROK-03",
       "title": "Panel 3/Chief of Dots — continue existing preview not redesign, Dot 1/2/3 under heading with progress bars above rows; UPDATE 13 Dec 2026 5:18 PM AEDT (Tiffany, voice): change Panel 3 label from \"Chief of Dot\" to \"Chief of Dots\" (with an S)",
       "lane": "MASTER_GROK",
@@ -227,7 +235,7 @@
       "completed": false
     },
     {
-      "slot": 25,
+      "slot": 26,
       "task_id": "COB-GROK-04",
       "title": "Grok sleep verification",
       "lane": "MASTER_GROK",
@@ -236,7 +244,7 @@
       "completed": false
     },
     {
-      "slot": 26,
+      "slot": 27,
       "task_id": "COB-GROK-05",
       "title": "Dabble slate date",
       "lane": "MASTER_GROK",
@@ -246,7 +254,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-13 19:33 AEDT",
+  "updated": "2026-12-13 19:35 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-10",

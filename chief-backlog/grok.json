@@ -12,9 +12,11 @@
       "task_id": "COB-GROK-319",
       "title": "Research recommended dual GT Media monitor setup with Dell Latitude 5300 on Ubuntu and post a recommendation card",
       "lane": "MASTER_GROK",
-      "status": "open",
+      "status": "in_progress",
       "dashboard_push": true,
-      "completed": false
+      "completed": false,
+      "clocked_in_at": "2026-12-14T13:28:12+11:00",
+      "auto_claimed": true
     },
     {
       "slot": 2,
@@ -45,17 +47,6 @@
     },
     {
       "slot": 5,
-      "task_id": "COB-GROK-313",
-      "title": "Find and fix why Hub V2 workers drop tasks about 30 seconds after claiming them, then unpark and verify tasks are held",
-      "lane": "MASTER_GROK",
-      "status": "in_progress",
-      "dashboard_push": true,
-      "completed": false,
-      "clocked_in_at": "2026-12-14T13:04:44+11:00",
-      "auto_claimed": true
-    },
-    {
-      "slot": 6,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -64,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -73,7 +64,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -83,8 +74,20 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 13:27 AEDT",
+  "updated": "2026-12-14 13:28 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-313",
+      "title": "Find and fix why Hub V2 workers drop tasks about 30 seconds after claiming them, then unpark and verify tasks are held",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T13:04:44+11:00",
+      "auto_claimed": true,
+      "completed_at": "2026-12-14T13:28:12+11:00",
+      "clocked_out_at": "2026-12-14T13:28:12+11:00"
+    },
     {
       "task_id": "COB-GROK-317",
       "title": "Check Tiffany's remote desktop view screen: what's displayed, whether panel three build is visible, and any display issues from her PC setup",
@@ -185,17 +188,6 @@
       "clocked_in_at": "2026-12-14T12:47:55+11:00",
       "completed_at": "2026-12-14T12:47:55+11:00",
       "clocked_out_at": "2026-12-14T12:47:55+11:00"
-    },
-    {
-      "task_id": "COB-GROK-293",
-      "title": "Swap Dot's local model from Qwen 2.5 7B to Qwen 3 4B, verify it responds, report before and after memory and speed",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:44:19+11:00",
-      "completed_at": "2026-12-14T12:44:19+11:00",
-      "clocked_out_at": "2026-12-14T12:44:19+11:00"
     }
   ],
   "archived_active": [

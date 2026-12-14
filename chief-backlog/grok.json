@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-320",
+      "title": "Arrange second GT Media screen left of laptop, HDMI right, extended; confirm cursor moves across all three; move Chromium dashboard onto laptop screen",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-319",
       "title": "Research recommended dual GT Media monitor setup with Dell Latitude 5300 on Ubuntu and post a recommendation card",
       "lane": "MASTER_GROK",
@@ -19,7 +28,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-318",
       "title": "Detect and configure dual GT Media monitors (left and right, power in U3 port) as extended displays on mars-Latitude-5300 via Grok Terminal and verify both visible to Chromium",
       "lane": "MASTER_GROK",
@@ -28,7 +37,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -37,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -46,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -56,7 +65,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 13:28 AEDT",
+  "updated": "2026-12-14 13:29 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-315",

@@ -21,6 +21,7 @@ const LANES=Object.freeze({
   dot:{name:'Dot lane',chief:'DOT_CHIEF',queueOwner:'DOT_LANE',members:Object.freeze(['DOT_TWO','DOT_TWO_THREE','DOT_THREE'])},
   grok:{name:'Grok lane',chief:'MASTER_GROK',queueOwner:'GROK_LANE',members:Object.freeze(['GROK_BUILD','GROK_AGENT_3','GROK_AGENT_6'])},
   gemini:{name:'Gemini lane',chief:null,queueOwner:'GEMINI_LANE',members:Object.freeze(['GEMINI'])},
+  qn:{name:'Quinn lane',chief:null,queueOwner:'QN_LANE',members:Object.freeze(['QUINN'])}, // COB-GROK-326: Quinn (QN), laptop worker
 });
 for(const l of Object.values(LANES))if(l.members.length>MAX_AGENTS_PER_LANE)throw new Error('lane exceeds max_agents');
 function laneOf(agent){for(const [k,l] of Object.entries(LANES))if(l.members.includes(agent))return k;return null;}

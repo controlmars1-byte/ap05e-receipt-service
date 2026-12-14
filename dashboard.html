@@ -821,8 +821,9 @@ window.focusLane=function(ag){
 
 <script>
 (function(){
-var NAMES={ASTRA:'Astra 6.3 Terminal',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Claude'};
+var NAMES={ASTRA:'Astra 6.3 Terminal',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Claude',QUINN:'Quinn'};
 var ORDER=['ASTRA','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
+var ROTATION_EXTRA=['QUINN']; // COB-GROK-326: Quinn (lane 9) joins the rotation on the Sleep/Wake page only; main 4x2 card grid unchanged
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
 var S=null, busy=false, cardHash={}, cardEls={};
 var CHIEF_PANELS={ASTRA:'ASTRA',DOT_TWO_THREE:'DOT_CHIEF',MASTER_GROK:'MASTER_GROK'};
@@ -941,7 +942,7 @@ function render(){
   var sg=$('sleep-grid');
   if(sg){
     sg.textContent='';
-    ORDER.forEach(function(a,idx){
+    ORDER.concat(ROTATION_EXTRA).forEach(function(a,idx){
       var v=laneView(S,a); if(!v)return;
       var num=idx+1, asleep=!!v.sleeping;
       var btn=document.createElement('button');
@@ -951,7 +952,7 @@ function render(){
       var sn=v.sleep_snapshot||{};
       var snapLine=asleep
         ? ('Snapshot: '+(sn.task_id||'Idle')+' ('+(sn.progress_pct!=null?sn.progress_pct:0)+'%)'+(sn.last_commit?' · '+sn.last_commit:''))
-        : ('Active: '+(v.active_task||'Idle')+' ('+(v.progress_pct||0)+'%)');
+        : ('Active: '+(v.active_task||'Idle')+' ('+(v.progress_pct||0)+'%)'+(a==='QUINN'&&v.last_heartbeat_age_s!=null?' · heartbeat '+v.last_heartbeat_age_s+'s ago':''));
       btn.innerHTML='<div class="sleep-num">'+num+'</div><div style="font-weight:800;font-size:14px">'+(NAMES[a]||a)+'</div><div style="font-size:12px;font-weight:700;margin-top:3px;color:'+(asleep?'#a5b4fc':'#4ade80')+'">'+(asleep?'SLEEPING (0% usage)':'AWAKE — ON')+'</div><div class="sleep-snap">'+escapeHubText(snapLine)+'</div>';
       btn.onclick=function(){act(asleep?'/hub/wake':'/hub/sleep',{agent:a})};
       sg.appendChild(btn);

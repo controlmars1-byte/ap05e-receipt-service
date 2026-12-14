@@ -90,15 +90,6 @@
     },
     {
       "slot": 10,
-      "task_id": "COB-GROK-279",
-      "title": "Add a desktop voice-choice shortcut and per-agent voices for Dot (female) and QN (male), with automatic failover as the saved default",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 11,
       "task_id": "COB-GROK-272",
       "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
       "lane": "MASTER_GROK",
@@ -109,7 +100,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -118,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -128,8 +119,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 12:19 AEDT",
+  "updated": "2026-12-14 12:20 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-279",
+      "title": "Add a desktop voice-choice shortcut and per-agent voices for Dot (female) and QN (male), with automatic failover as the saved default",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T12:20:05+11:00",
+      "completed_at": "2026-12-14T12:20:05+11:00",
+      "clocked_out_at": "2026-12-14T12:20:05+11:00"
+    },
     {
       "task_id": "COB-GROK-278",
       "title": "Make Dot's voice a three-tier chain: VoiceStudio, then cloud edge-tts, then local Piper, and test each tier and the full cascade",
@@ -228,17 +230,6 @@
       "clocked_in_at": "2026-12-14T11:59:23+11:00",
       "completed_at": "2026-12-14T11:59:23+11:00",
       "clocked_out_at": "2026-12-14T11:59:23+11:00"
-    },
-    {
-      "task_id": "COB-GROK-263",
-      "title": "Add a one-command reversible toggle to roll the Hub V2 font size increase back",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:59:16+11:00",
-      "completed_at": "2026-12-14T11:59:16+11:00",
-      "clocked_out_at": "2026-12-14T11:59:16+11:00"
     }
   ],
   "archived_active": [

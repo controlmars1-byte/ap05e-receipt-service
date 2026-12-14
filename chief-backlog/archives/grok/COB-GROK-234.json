@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-234",
+  "title": "Check Dot patch status, run Dot-to-Chief hub status test, and prepare a reboot auto-start checklist without rebooting",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T11:27:12+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-234.json",
+  "folder_path": "/workspace/archives/grok/"
+}

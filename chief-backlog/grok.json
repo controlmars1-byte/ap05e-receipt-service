@@ -27,15 +27,6 @@
     },
     {
       "slot": 3,
-      "task_id": "COB-GROK-267",
-      "title": "Grant ChatGPT, Claude and future agents Tailscale, RDP tunnel and remote desktop access to the laptop and post the access summary",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 4,
       "task_id": "COB-GROK-266",
       "title": "Build 2-step, 3-step and 4-step Hub V2 font preview variants with screenshots of every page and a recommendation, deploy nothing",
       "lane": "MASTER_GROK",
@@ -44,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-265",
       "title": "Hold the Hub V2 font deploy and post TV-sized preview screenshots of every page for review first",
       "lane": "MASTER_GROK",
@@ -53,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-264",
       "title": "Extend the Hub V2 bigger fonts and rollback toggle to the agent tasks and agent AI desks pages",
       "lane": "MASTER_GROK",
@@ -62,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-263",
       "title": "Add a one-command reversible toggle to roll the Hub V2 font size increase back",
       "lane": "MASTER_GROK",
@@ -71,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-262",
       "title": "Increase all Hub V2 website font sizes two steps keeping the TV fit, deploy to Render",
       "lane": "MASTER_GROK",
@@ -80,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 8,
       "task_id": "COB-GROK-261",
       "title": "Review the Hub V2 website and dashboard on Render and post a prioritized next-edits list as a card, review only",
       "lane": "MASTER_GROK",
@@ -89,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 9,
       "task_id": "COB-GROK-254",
       "title": "Broaden Dot research to listening accuracy and speech quality with one combined recommendation, report only",
       "lane": "MASTER_GROK",
@@ -100,7 +91,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 11,
+      "slot": 10,
       "task_id": "COB-GROK-253",
       "title": "Recommend a replacement wake phrase for Dot and plan the exact edit, report only",
       "lane": "MASTER_GROK",
@@ -109,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-252",
       "title": "Recommend the fastest alternative speech route to get Dot talking today with VoiceStudio sidelined, recommend only",
       "lane": "MASTER_GROK",
@@ -118,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-250",
       "title": "Add a ranked VoiceStudio and Dot reliability fix plan to the audio pipeline report, report only",
       "lane": "MASTER_GROK",
@@ -127,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 13,
       "task_id": "COB-GROK-249",
       "title": "Investigate Dot wake phrase and audio pipeline logs and compare backup speech engines for VoiceStudio, research only",
       "lane": "MASTER_GROK",
@@ -136,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 14,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -145,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 15,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -155,8 +146,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 11:36 AEDT",
+  "updated": "2026-12-14 11:37 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-267",
+      "title": "Grant ChatGPT, Claude and future agents Tailscale, RDP tunnel and remote desktop access to the laptop and post the access summary",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:37:04+11:00",
+      "completed_at": "2026-12-14T11:37:04+11:00",
+      "clocked_out_at": "2026-12-14T11:37:04+11:00"
+    },
     {
       "task_id": "COB-GROK-271",
       "title": "Allow punctuation between Dot's wake words so Hey, Dot and Wake up, Dot wake Dot",
@@ -256,17 +258,6 @@
       "clocked_in_at": "2026-12-14T11:04:10+11:00",
       "completed_at": "2026-12-14T11:04:10+11:00",
       "clocked_out_at": "2026-12-14T11:04:10+11:00"
-    },
-    {
-      "task_id": "COB-GROK-248",
-      "title": "Dig into why Dot ignored Hey Doc between 10:55 and 11:00 and whether loosening the wake check would catch it",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:01:33+11:00",
-      "completed_at": "2026-12-14T11:01:33+11:00",
-      "clocked_out_at": "2026-12-14T11:01:33+11:00"
     }
   ],
   "archived_active": [

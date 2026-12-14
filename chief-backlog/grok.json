@@ -38,15 +38,6 @@
     },
     {
       "slot": 4,
-      "task_id": "COB-GROK-311",
-      "title": "Fix Dot's Chief of Dot handoff so she only confirms after a verified API result and reports failures honestly, then test it",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 5,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -64,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -74,8 +65,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 13:05 AEDT",
+  "updated": "2026-12-14 13:08 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-311",
+      "title": "Fix Dot's Chief of Dot handoff so she only confirms after a verified API result and reports failures honestly, then test it",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T13:08:04+11:00",
+      "completed_at": "2026-12-14T13:08:04+11:00",
+      "clocked_out_at": "2026-12-14T13:08:04+11:00"
+    },
     {
       "task_id": "COB-GROK-308",
       "title": "Research Piper local TTS versus Microsoft cloud as Dot's voice and recommend fallback or primary, post findings in chat",
@@ -176,17 +178,6 @@
       "clocked_in_at": "2026-12-14T12:41:05+11:00",
       "completed_at": "2026-12-14T12:41:05+11:00",
       "clocked_out_at": "2026-12-14T12:41:05+11:00"
-    },
-    {
-      "task_id": "COB-GROK-303",
-      "title": "Switch Dot's active voice engine to Piper with cloud inactive and VoiceStudio last resort, test and report latency",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:39:46+11:00",
-      "completed_at": "2026-12-14T12:39:46+11:00",
-      "clocked_out_at": "2026-12-14T12:39:46+11:00"
     }
   ],
   "archived_active": [

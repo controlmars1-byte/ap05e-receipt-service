@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-257",
+      "title": "Add Doc I need as a Dot wake phrase and include it in the detection test",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-256",
       "title": "Add wake up doc and more natural wake phrases for Dot and test detection per phrase",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-254",
       "title": "Broaden Dot research to listening accuracy and speech quality with one combined recommendation, report only",
       "lane": "MASTER_GROK",
@@ -28,7 +37,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-253",
       "title": "Recommend a replacement wake phrase for Dot and plan the exact edit, report only",
       "lane": "MASTER_GROK",
@@ -37,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-252",
       "title": "Recommend the fastest alternative speech route to get Dot talking today with VoiceStudio sidelined, recommend only",
       "lane": "MASTER_GROK",
@@ -46,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-250",
       "title": "Add a ranked VoiceStudio and Dot reliability fix plan to the audio pipeline report, report only",
       "lane": "MASTER_GROK",
@@ -55,7 +64,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-249",
       "title": "Investigate Dot wake phrase and audio pipeline logs and compare backup speech engines for VoiceStudio, research only",
       "lane": "MASTER_GROK",
@@ -64,7 +73,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -73,7 +82,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -82,7 +91,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-240",
       "title": "Have Grok Terminal check whether its own replies and input can run through VoiceStudio speech and dictation, wire it if feasible, and report",
       "lane": "MASTER_GROK",
@@ -91,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-239",
       "title": "Have Grok Terminal try routing Master Bot's spoken replies through VoiceStudio without disrupting the live call, and report",
       "lane": "MASTER_GROK",
@@ -100,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-238",
       "title": "Have Grok Terminal add wake phrases so Qwen, Dot and Grok each answer only to their own name while the others stay silent, and test it",
       "lane": "MASTER_GROK",
@@ -109,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-237",
       "title": "Have Grok Terminal give Qwen a natural, fast male voice from the local TTS models, keep Dot's voice, and test it with timing",
       "lane": "MASTER_GROK",
@@ -118,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-236",
       "title": "Have Grok Terminal research and build a Dot website-edit skill so Qwen 7B can safely edit Hub V2 code by voice, with backups, and test it with a label change",
       "lane": "MASTER_GROK",
@@ -127,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-235",
       "title": "Send Grok Terminal the reboot test plan and get it to verify Dot listening, the hub key, the 7B model, echo cancellation and the PIN all auto-start, without rebooting",
       "lane": "MASTER_GROK",
@@ -136,7 +145,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-234",
       "title": "Check Dot patch status, run Dot-to-Chief hub status test, and prepare a reboot auto-start checklist without rebooting",
       "lane": "MASTER_GROK",
@@ -145,7 +154,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "COB-GROK-232",
       "title": "Always handle Render work directly in the laptop's Chromium, and copy TOKEN_DOT_CHIEF into the private env file myself.",
       "lane": "MASTER_GROK",
@@ -154,7 +163,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 18,
       "task_id": "COB-GROK-230",
       "title": "Open the Render dashboard on the laptop at the Hub V2 environment page so Tiffany can copy TOKEN_DOT_CHIEF into the hidden box.",
       "lane": "MASTER_GROK",
@@ -163,7 +172,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 19,
       "task_id": "COB-GROK-229",
       "title": "Look for TOKEN_DOT_CHIEF in GitHub, save it to a private file on the laptop, and have Grok Terminal patch Dot to forward tasks.",
       "lane": "MASTER_GROK",
@@ -172,18 +181,9 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "COB-GROK-227",
       "title": "Get the Hub V2 access key from Render onto the laptop for Dot, and switch the boot report automation back on.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 20,
-      "task_id": "COB-GROK-225",
-      "title": "Have Grok Terminal put the Hub V2 access key from Render on the laptop for Dot, switch the boot report automation back on, and continue Dot's echo-cancellation fix.",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
@@ -191,7 +191,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 11:20 AEDT",
+  "updated": "2026-12-14 11:22 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-255",
@@ -306,6 +306,16 @@
     }
   ],
   "archived_active": [
+    {
+      "task_id": "COB-GROK-225",
+      "title": "Have Grok Terminal put the Hub V2 access key from Render on the laptop for Dot, switch the boot report automation back on, and continue Dot's echo-cancellation fix.",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-14T11:22:15+11:00"
+    },
     {
       "task_id": "COB-GROK-210",
       "title": "Get a full status update from Grok Terminal on the model upgrade, memory move, PIN build, front door and pending jobs.",
@@ -1106,16 +1116,6 @@
       "completed": false,
       "archive_reason": "Page 1 cap",
       "archived_at": "2026-12-13T22:51:00+11:00"
-    },
-    {
-      "task_id": "COB-GROK-58",
-      "title": "Save the universal plain-English writing rule for Tiffany across all Chief boards, Block Queue, agent task queues, and agent lanes so every item is saved in simple language with no jargon or abbreviations.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false,
-      "archive_reason": "Page 1 cap",
-      "archived_at": "2026-12-13T22:48:55+11:00"
     }
   ]
 }

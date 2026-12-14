@@ -467,6 +467,52 @@ html.tv-page-fit:fullscreen body,html.tv-page-fit body:fullscreen{overflow:hidde
 html.tv-page-fit #desk-fit-root{box-sizing:border-box;padding:clamp(8px,1.1vw,20px);}
 html.tv-page-fit::before{content:"";position:fixed;inset:2px;box-sizing:border-box;border:3px solid #00b3ff;pointer-events:none;z-index:80;box-shadow:0 0 12px 2px rgba(0,179,255,.95),0 0 22px 4px rgba(30,144,255,.55),inset 0 0 14px 2px rgba(30,144,255,.72),inset 0 0 0 1px #1e90ff;}
 </style>
+<style id="dot-tree-glow">
+/* ===== PANEL 3 DOT TREE - GLOW STYLES (all glow selectors + variables live in this one block; restyle here) =====
+   PLACEHOLDER styling until Tiffany's reference image arrives.
+   Node state comes from data-state on .dt-node: live (healthy heartbeat), slow (heartbeat going stale), dark (overdue, missing or lost). */
+#grid .dot-tree{
+  --dt-live:#4ade80; --dt-live-glow:0 0 14px rgba(74,222,128,.75),0 0 28px rgba(74,222,128,.35);
+  --dt-slow:#fbbf24; --dt-slow-glow:0 0 8px rgba(251,191,36,.45);
+  --dt-dark:#475569; --dt-dark-glow:none;
+  --dt-line:#334155; --dt-line-live:#4ade80;
+  --dt-node-bg:rgba(15,23,42,.85); --dt-text:#e2e8f0; --dt-muted:#94a3b8;
+  --dt-pulse:2.2s;
+}
+#grid .dot-tree .dt-node[data-state="live"]{border-color:var(--dt-live);box-shadow:var(--dt-live-glow);animation:dtPulse var(--dt-pulse) ease-in-out infinite}
+#grid .dot-tree .dt-node[data-state="slow"]{border-color:var(--dt-slow);box-shadow:var(--dt-slow-glow);opacity:.8}
+#grid .dot-tree .dt-node[data-state="dark"]{border-color:var(--dt-dark);box-shadow:var(--dt-dark-glow);opacity:.45}
+#grid .dot-tree .dt-node[data-state="live"] .dt-light{background:var(--dt-live);box-shadow:0 0 8px var(--dt-live)}
+#grid .dot-tree .dt-node[data-state="slow"] .dt-light{background:var(--dt-slow)}
+#grid .dot-tree .dt-node[data-state="dark"] .dt-light{background:var(--dt-dark)}
+#grid .dot-tree .dt-child[data-state="live"]::before,#grid .dot-tree .dt-child[data-state="live"]::after{border-color:var(--dt-line-live)}
+@keyframes dtPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+/* ===== end glow styles. Layout below is not part of the glow. ===== */
+#grid .dot-tree{margin:4px 0 4px;padding:5px 5px;border:1px solid var(--dt-line);border-radius:10px;background:rgba(2,6,23,.35);font-size:12px;color:var(--dt-text)}
+#grid .dot-tree .dt-title{display:none}
+#grid .dot-tree .dt-parentrow{display:flex;justify-content:center}
+#grid .dot-tree .dt-node{border:2px solid var(--dt-dark);border-radius:9px;background:var(--dt-node-bg);padding:2px 4px;text-align:center;line-height:1.15;transition:box-shadow .4s,border-color .4s,opacity .4s}
+#grid .dot-tree .dt-parent{min-width:96px}
+#grid .dot-tree .dt-name{font-weight:800;font-size:12px;color:#fff}
+#grid .dot-tree .dt-light{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle;background:var(--dt-dark)}
+#grid .dot-tree .dt-sub{font-size:9px;color:var(--dt-muted);margin-top:2px}
+#grid .dot-tree .dt-stem{width:0;height:8px;margin:0 auto;border-left:2px solid var(--dt-line)}
+#grid .dot-tree .dt-children{display:flex;justify-content:space-between;gap:4px;position:relative}
+#grid .dot-tree .dt-child{flex:1 1 0;min-width:0;position:relative;padding-top:8px}
+#grid .dot-tree .dt-child::before{content:"";position:absolute;top:0;left:50%;height:8px;border-left:2px solid var(--dt-line)}
+#grid .dot-tree .dt-child::after{content:"";position:absolute;top:0;left:0;right:0;border-top:2px solid var(--dt-line)}
+#grid .dot-tree .dt-child:first-child::after{left:50%}
+#grid .dot-tree .dt-child:last-child::after{right:50%}
+#grid .dot-tree .dt-lines{margin-top:5px;border-top:1px solid var(--dt-line);padding-top:3px}
+#grid .dot-tree .dt-line{display:block;font-size:11px;color:var(--dt-text);margin:3px 0;word-break:break-word}
+#grid .dot-tree .dt-line b{color:#fff}
+#grid .dot-tree .dt-line[data-state="dark"]{color:var(--dt-muted)}
+#grid .dot-tree .dt-line[data-state="slow"]{color:#fde68a}
+#grid .dot-tree .dt-parked{margin-top:4px;font-size:10px;color:var(--dt-muted)}
+/* Panel 3 note: the old progress bar, sparkline, pending list, pill and heartbeat line on this card are already hidden by the existing .card[data-chief-panel] rule, so heartbeat is shown on each node here. */
+#grid .dot-tree .dt-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:1px 0;font-size:10.5px}
+#grid .dot-tree .dt-line[data-state="dark"]{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+</style>
 </head><body>
 <svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="ASTRA"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="GROK_AGENT_3"></circle></svg><div id="desk-fit-root"><header id="grok-brand-row"><h1 id="grok-desk-status" data-hub-status="unknown" title="Hub status unavailable">Black Label AI Agent’s Desk</h1>
 <div id="overall-progression-bar" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#041a14;border:2px solid #22e5c4;box-shadow:0 0 18px rgba(34,229,196,.45)">
@@ -798,6 +844,7 @@ async function load(){
     var complete=tracked.length===8&&tracked.every(function(x){return x.dataset.lane==='ASTRA'||typeof agents?.[x.dataset.lane]?.clock_state==='string';});
     $('grid').dataset.hubReadAt=complete?String(Date.now()):'';
     render();
+    try{if(window.renderDotTree)window.renderDotTree(S);}catch(e){console.error('Dot tree failed: '+e.message);}
   }catch(e){say('Cannot read /hub/state: '+e.message,'err')}
 }
 function chiefPanelPresence(snapshot,id){
@@ -1945,6 +1992,87 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   new MutationObserver(schedule).observe(root,{childList:true,subtree:true});
   schedule();
   window.addEventListener('load',schedule);
+})();
+</script>
+<script id="dot-tree-panel3">
+/* Panel 3 tree: Chief of Dot (parent) with Dot 1, Dot 2, Dot 3 beneath it, plus one live work line per Dot.
+   Agent mapping (the dashboard has no Dot 1 lane; the Hub has no DOT_ONE): Dot 1 = DOT_TWO, Dot 2 = DOT_TWO_THREE, Dot 3 = DOT_THREE.
+   Node light comes from a genuine heartbeat, not the heartbeat the Hub writes when a task is claimed:
+   - Chief of Dot never claims tasks, so its heartbeat age is genuine.
+   - A worker holding a claim only counts as alive once this page has SEEN that same task's lease get renewed.
+     A fresh claim with no renewal seen shows as "claim only" (dim) and goes dark when it stays unrenewed past the stale limit.
+   Swap dtGenuineAge() if the Hub later exposes a genuine-heartbeat field itself. */
+(function(){
+var DT_CHIEF={label:'Chief of Dot',hub:['DOT_CHIEF'],presence:'DOT_TWO_THREE',healthy:120,stale:600};
+var DT_KIDS=[{label:'Dot 1',hub:'DOT_TWO'},{label:'Dot 2',hub:'DOT_TWO_THREE'},{label:'Dot 3',hub:'DOT_THREE'}];
+var DT_WORKER={healthy:20,stale:30}; // seconds: lane workers renew about every 15 s on a 30 s lease
+var seen={}; // hub agent -> {task, lease, renewAt}
+function fin(x){return x!==null&&x!==undefined&&Number.isFinite(Number(x))&&Number(x)>=0;}
+function ago(s){if(!fin(s))return 'never';s=Number(s);if(s<90)return Math.round(s)+'s ago';if(s<5400)return Math.round(s/60)+' min ago';return Math.round(s/3600)+' h ago';}
+function agentRow(S,id){return (S.agents||[]).filter(function(a){return a.agent===id;})[0]||null;}
+function taskRow(S,id){return (S.tasks||[]).filter(function(t){return t.task_id===id;})[0]||null;}
+// The Hub now stops claims writing a heartbeat and reports status active / stalled / no_heartbeat (COB-GROK-313). Once any agent shows
+// stalled or no_heartbeat the Hub's own status is genuine, so we use it directly. Before that fix is live, the renewal tracking below is used.
+function dtHubGenuine(S){return (S.agents||[]).some(function(a){return a.status==='stalled'||a.status==='no_heartbeat';});}
+function dtGenuineAge(S,id){
+  var a=agentRow(S,id); if(!a)return {age:null,note:'missing'};
+  if(dtHubGenuine(S)){var h0=fin(a.last_heartbeat_age_s)?Number(a.last_heartbeat_age_s):null;var cl=a.active_claims||[];return {age:h0,note:h0===null?'missing':'ok',hubStatus:a.status,task:cl.length?cl[0]:null};}
+  var claims=a.active_claims||[]; var hb=fin(a.last_heartbeat_age_s)?Number(a.last_heartbeat_age_s):null;
+  var rec=seen[id]||(seen[id]={});
+  if(!claims.length){rec.task=null;rec.lease=null;return {age:hb,note:hb===null?'missing':'ok',task:null};}
+  var tid=claims[0], t=taskRow(S,tid), lease=t&&t.lease_expires_at?Date.parse(t.lease_expires_at):null;
+  if(rec.task===tid&&lease&&rec.lease&&lease>rec.lease&&hb!==null)rec.renewAt=Date.now()-hb*1000; // same task, lease moved forward = a real renewal
+  if(rec.task!==tid){rec.renewAt=null;} // new claim: the heartbeat written by the claim itself does not count
+  rec.task=tid; rec.lease=lease;
+  if(rec.renewAt)return {age:(Date.now()-rec.renewAt)/1000,note:'ok',task:tid};
+  return {age:null,note:'claim-only',task:tid,sinceWrite:hb};
+}
+function dtState(kind,g){
+  if(g.hubStatus){return g.hubStatus==='active'?'live':(g.hubStatus==='stalled'?'slow':'dark');}
+  var lim=kind==='chief'?{healthy:DT_CHIEF.healthy,stale:DT_CHIEF.stale}:DT_WORKER;
+  if(g.note==='claim-only'){return (g.sinceWrite!==null&&g.sinceWrite>lim.stale)?'dark':'slow';}
+  if(g.age===null)return 'dark';
+  return g.age<=lim.healthy?'live':(g.age<=lim.stale?'slow':'dark');
+}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function node(cls,name,state,sub){var n=el('div','dt-node '+cls);n.setAttribute('data-state',state);var nm=el('div','dt-name');nm.appendChild(el('span','dt-light'));nm.appendChild(document.createTextNode(name));n.appendChild(nm);n.appendChild(el('div','dt-sub',sub));return n;}
+function stateWords(state,g,kind){
+  if(state==='live')return 'Heartbeat healthy · '+ago(g.age);
+  if(g.note==='claim-only')return state==='dark'?'Heartbeat lost · claimed a task, no renewal':'Claimed a task · no renewal seen yet';
+  if(g.note==='missing'||g.age===null)return 'Never reported';
+  return state==='slow'?'Heartbeat slowing · '+ago(g.age):'Heartbeat lost · '+ago(g.age);
+}
+window.renderDotTree=function(S){
+  var card=document.querySelector('#grid .card[data-agent="DOT_TWO_THREE"]'); if(!card||!S)return;
+  var tree=card.querySelector('.dot-tree');
+  if(!tree){tree=el('div','dot-tree');tree.setAttribute('data-panel','3');var btn=card.querySelector('button.pause,button.resume');if(btn)card.insertBefore(tree,btn);else card.appendChild(tree);}
+  // chief heartbeat: freshest genuine reading from the presence feed or the Chief of Dot agent row
+  var vals=[]; var pres=(S.chief_presence||{})[DT_CHIEF.presence]; if(pres&&fin(pres.age_s))vals.push(Number(pres.age_s));
+  var cr=agentRow(S,'DOT_CHIEF'); if(cr&&fin(cr.last_heartbeat_age_s))vals.push(Number(cr.last_heartbeat_age_s));
+  var cg=vals.length?{age:Math.min.apply(null,vals),note:'ok'}:{age:null,note:'missing'}; if(cr&&dtHubGenuine(S)){cg.hubStatus=cr.status;} var cst=dtState('chief',cg);
+  var kids=DT_KIDS.map(function(k){var g=dtGenuineAge(S,k.hub);var st=dtState('worker',g);var a=agentRow(S,k.hub);var t=g.task?taskRow(S,g.task):null;return {k:k,g:g,st:st,task:g.task||null,title:t?t.title:''};});
+  var parked=(S.counts&&S.counts.parked!==undefined)?S.counts.parked:(S.parked||[]).length;
+  var key=JSON.stringify([cst,stateWords(cst,cg),kids.map(function(x){return [x.st,stateWords(x.st,x.g),x.task,x.title];}),parked]);
+  var bucket=Math.floor(Date.now()/1000);
+  if(tree.dataset.key===key)return; tree.dataset.key=key; tree.textContent='';
+  tree.appendChild(el('div','dt-title','Chief of Dot and Dots'));
+  var pr=el('div','dt-parentrow');pr.appendChild(node('dt-parent','Chief of Dot',cst,stateWords(cst,cg)));tree.appendChild(pr);
+  tree.appendChild(el('div','dt-stem'));
+  var ch=el('div','dt-children');
+  kids.forEach(function(x){var c=el('div','dt-child');c.setAttribute('data-state',x.st);c.title=x.k.label+' (Hub lane '+x.k.hub+')';c.appendChild(node('',x.k.label,x.st,x.st==='live'?'Healthy':(x.st==='slow'?'Slowing':'Lost')));ch.appendChild(c);});
+  tree.appendChild(ch);
+  var lines=el('div','dt-lines');
+  kids.forEach(function(x){
+    var l=el('span','dt-line');l.setAttribute('data-state',x.st);var b=el('b','',x.k.label+': ');l.appendChild(b);
+    var txt;
+    if(x.st==='dark')txt='No live heartbeat ('+stateWords(x.st,x.g)+'). Not showing a task.';
+    else if(!x.task)txt='Idle. No task claimed.';
+    else txt=x.task+' · '+(x.title||'(no title)')+(x.st==='slow'?'  (heartbeat slowing)':'');
+    l.appendChild(document.createTextNode(txt));l.title=l.textContent;lines.appendChild(l);
+  });
+  tree.appendChild(lines);
+  tree.appendChild(el('div','dt-parked','Parked tasks: '+parked+' (held, not released)'));
+};
 })();
 </script>
 </body></html>

@@ -483,6 +483,7 @@ html.tv-page-fit::before{content:"";position:fixed;inset:2px;box-sizing:border-b
   --dt-live:#4ade80; --dt-live-glow:0 0 14px rgba(74,222,128,.75),0 0 28px rgba(74,222,128,.35);
   --dt-slow:#fbbf24; --dt-slow-glow:0 0 8px rgba(251,191,36,.45);
   --dt-dark:#475569; --dt-dark-glow:none;
+  --dt-down:#ef4444; --dt-down-glow:0 0 10px rgba(239,68,68,.6),0 0 20px rgba(239,68,68,.3);
   --dt-line:#334155; --dt-line-live:#4ade80;
   --dt-node-bg:rgba(15,23,42,.85); --dt-text:#e2e8f0; --dt-muted:#94a3b8;
   --dt-pulse:2.2s;
@@ -491,7 +492,9 @@ html.tv-page-fit::before{content:"";position:fixed;inset:2px;box-sizing:border-b
 }
 /* HTML GLOW: each node contains a dedicated <span class="dt-glow glow-live|glow-stale|glow-dead"> element (aria-hidden). All glow paint and animation is on that element. */
 #grid .dot-tree .dt-glow{position:absolute;inset:-2px;border-radius:10px;pointer-events:none;z-index:0;border:2px solid var(--dt-dark)}
-#grid .dot-tree .dt-glow.glow-live{border-color:var(--dt-live);box-shadow:var(--dt-live-glow);animation:dtGlowPulse var(--dt-pulse) ease-in-out infinite}
+#grid .dot-tree .dt-glow.glow-live{border-color:var(--dt-live);box-shadow:var(--dt-live-glow)}
+#grid .dot-tree .dt-glow.glow-down{border-color:var(--dt-down);box-shadow:var(--dt-down-glow)}
+#grid .dot-tree .dt-node[data-state="down"] .dt-light{background:var(--dt-down);box-shadow:0 0 6px var(--dt-down)}
 #grid .dot-tree .dt-glow.glow-stale{border-color:var(--dt-slow);box-shadow:var(--dt-slow-glow);opacity:.8}
 #grid .dot-tree .dt-glow.glow-dead{border-color:var(--dt-dark);box-shadow:var(--dt-dark-glow);opacity:.45}
 #grid .dot-tree .dt-node[data-state="dark"] .dt-name,#grid .dot-tree .dt-node[data-state="dark"] .dt-sub{opacity:.55}
@@ -1455,10 +1458,10 @@ window.updateOverallBar=function(steps,agMap){
         if(seat==='dot'){
           const heading=card.querySelector('.name');
           for(const part of heading?.childNodes||[]){
-            if(part.nodeType===3&&part.textContent.includes('Panel 3 · Dot 2.3'))part.textContent='Panel 3 · Chief of Dot';
+            if(part.nodeType===3&&part.textContent.includes('Panel 3 · Dot 2.3'))part.textContent='Panel 3 · Master of Grok';
           }
           const toggle=heading?.querySelector('.agent-icon-btn');
-          if(toggle?.title.includes('(Dot 2.3)'))toggle.title=toggle.title.replace('(Dot 2.3)','(Chief of Dot)');
+          if(toggle?.title.includes('(Dot 2.3)'))toggle.title=toggle.title.replace('(Dot 2.3)','(Master of Grok)');
         }
         card.classList.toggle('grok-chief-lane-selected',panel.dataset.chiefSeat===seat);
       }
@@ -2026,8 +2029,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
      A fresh claim with no renewal seen shows as "claim only" (dim) and goes dark when it stays unrenewed past the stale limit.
    Swap dtGenuineAge() if the Hub later exposes a genuine-heartbeat field itself. */
 (function(){
-var DT_CHIEF={label:'Chief of Dot',hub:['DOT_CHIEF'],presence:'DOT_TWO_THREE',healthy:120,stale:600};
-var DT_KIDS=[{label:'Dot 1',hub:'DOT_TWO'},{label:'Dot 2',hub:'DOT_TWO_THREE'},{label:'Dot 3',hub:'DOT_THREE'}];
+var DT_CHIEF={label:'Master of Grok',hub:['MASTER_GROK'],presence:'MASTER_GROK',healthy:120,stale:600};
+var DT_KIDS=[{label:'Grok Bot 1',hub:'GROK_BOT_1'},{label:'Grok Bot 2',hub:'GROK_BOT_2'},{label:'Grok Bot 3',hub:'GROK_BOT_3'}];
+var DT_BOT_FRESH=30; // seconds: a Grok Bot dot is green only while ITS OWN last beat is under 30 s old; otherwise red. Each bot is judged alone.
 var DT_WORKER={healthy:20,stale:30}; // seconds: lane workers renew about every 15 s on a 30 s lease
 var seen={}; // hub agent -> {task, lease, renewAt}
 function fin(x){return x!==null&&x!==undefined&&Number.isFinite(Number(x))&&Number(x)>=0;}
@@ -2058,7 +2062,7 @@ function dtState(kind,g){
   return g.age<=lim.healthy?'live':(g.age<=lim.stale?'slow':'dark');
 }
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
-function node(cls,name,state,sub){var n=el('div','dt-node '+cls);n.setAttribute('data-state',state);var gl=el('span','dt-glow '+(state==='live'?'glow-live':(state==='slow'?'glow-stale':'glow-dead')));gl.setAttribute('aria-hidden','true');n.appendChild(gl);var nm=el('div','dt-name');nm.appendChild(el('span','dt-light'));nm.appendChild(document.createTextNode(name));n.appendChild(nm);n.appendChild(el('div','dt-sub',sub));return n;}
+function node(cls,name,state,sub){var n=el('div','dt-node '+cls);n.setAttribute('data-state',state);var gl=el('span','dt-glow '+(state==='live'?'glow-live':(state==='slow'?'glow-stale':(state==='down'?'glow-down':'glow-dead'))));gl.setAttribute('aria-hidden','true');n.appendChild(gl);var nm=el('div','dt-name');nm.appendChild(el('span','dt-light'));nm.appendChild(document.createTextNode(name));n.appendChild(nm);n.appendChild(el('div','dt-sub',sub));return n;}
 function stateWords(state,g,kind){
   if(state==='live')return 'Heartbeat healthy · '+ago(g.age);
   if(g.note==='claim-only')return state==='dark'?'Heartbeat lost · claimed a task, no renewal':'Claimed a task · no renewal seen yet';
@@ -2071,24 +2075,24 @@ window.renderDotTree=function(S){
   if(!tree){tree=el('div','dot-tree');tree.setAttribute('data-panel','3');var btn=card.querySelector('button.pause,button.resume');if(btn)card.insertBefore(tree,btn);else card.appendChild(tree);}
   // chief heartbeat: freshest genuine reading from the presence feed or the Chief of Dot agent row
   var vals=[]; var pres=(S.chief_presence||{})[DT_CHIEF.presence]; if(pres&&fin(pres.age_s))vals.push(Number(pres.age_s));
-  var cr=agentRow(S,'DOT_CHIEF'); if(cr&&fin(cr.last_heartbeat_age_s))vals.push(Number(cr.last_heartbeat_age_s));
+  var cr=agentRow(S,'MASTER_GROK'); if(cr&&fin(cr.last_heartbeat_age_s))vals.push(Number(cr.last_heartbeat_age_s));
   var cg=vals.length?{age:Math.min.apply(null,vals),note:'ok'}:{age:null,note:'missing'}; if(cr&&dtHubGenuine(S)){cg.hubStatus=cr.status;} var cst=dtState('chief',cg);
-  var kids=DT_KIDS.map(function(k){var g=dtGenuineAge(S,k.hub);var st=dtState('worker',g);var a=agentRow(S,k.hub);var t=g.task?taskRow(S,g.task):null;return {k:k,g:g,st:st,task:g.task||null,title:t?t.title:''};});
+  var kids=DT_KIDS.map(function(k){var a0=agentRow(S,k.hub);var age0=(a0&&fin(a0.last_heartbeat_age_s))?Number(a0.last_heartbeat_age_s):null;var cl0=(a0&&a0.active_claims)||[];var g={age:age0,note:age0===null?'missing':'ok',task:cl0.length?cl0[0]:null};var st=(age0!==null&&age0<DT_BOT_FRESH&&!(a0&&(a0.sleeping||a0.paused)))?'live':'down';var a=agentRow(S,k.hub);var t=g.task?taskRow(S,g.task):null;return {k:k,g:g,st:st,task:g.task||null,title:t?t.title:''};});
   var parked=(S.counts&&S.counts.parked!==undefined)?S.counts.parked:(S.parked||[]).length;
   var key=JSON.stringify([cst,stateWords(cst,cg),kids.map(function(x){return [x.st,stateWords(x.st,x.g),x.task,x.title];}),parked]);
   var bucket=Math.floor(Date.now()/1000);
   if(tree.dataset.key===key)return; tree.dataset.key=key; tree.textContent='';
-  tree.appendChild(el('div','dt-title','Chief of Dot and Dots'));
-  var pr=el('div','dt-parentrow');pr.appendChild(node('dt-parent','Chief of Dot',cst,stateWords(cst,cg)));tree.appendChild(pr);
+  tree.appendChild(el('div','dt-title','Master of Grok and Grok Bots'));
+  var pr=el('div','dt-parentrow');pr.appendChild(node('dt-parent','Master of Grok',cst,stateWords(cst,cg)));tree.appendChild(pr);
   tree.appendChild(el('div','dt-stem'));
   var ch=el('div','dt-children');
-  kids.forEach(function(x){var c=el('div','dt-child');c.setAttribute('data-state',x.st);c.title=x.k.label+' (Hub lane '+x.k.hub+')';c.appendChild(node('',x.k.label,x.st,x.st==='live'?'Healthy':(x.st==='slow'?'Slowing':'Lost')));ch.appendChild(c);});
+  kids.forEach(function(x){var c=el('div','dt-child');c.setAttribute('data-state',x.st);c.title=x.k.label+' (Hub lane '+x.k.hub+')';c.appendChild(node('',x.k.label,x.st,x.st==='live'?'Healthy':'Down'));ch.appendChild(c);});
   tree.appendChild(ch);
   var lines=el('div','dt-lines');
   kids.forEach(function(x){
     var l=el('span','dt-line');l.setAttribute('data-state',x.st);var b=el('b','',x.k.label+': ');l.appendChild(b);
     var txt;
-    if(x.st==='dark')txt='No live heartbeat ('+stateWords(x.st,x.g)+'). Not showing a task.';
+    if(x.st==='down'||x.st==='dark')txt=(x.g.age===null?'No heartbeat yet.':('No heartbeat for '+ago(x.g.age)+'.'))+' Not showing a task.';
     else if(!x.task)txt='Idle. No task claimed.';
     else txt=x.task+' · '+(x.title||'(no title)')+(x.st==='slow'?'  (heartbeat slowing)':'');
     l.appendChild(document.createTextNode(txt));l.title=l.textContent;lines.appendChild(l);

@@ -9,15 +9,6 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-291",
-      "title": "Give one decisive Linux mini PC buy recommendation for Qwen 3 14B or 32B with setup steps, posted as a card",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 2,
       "task_id": "COB-GROK-287",
       "title": "Research portable memory and compute expansion options for the laptop to relieve VoiceStudio memory pressure, post as a card",
       "lane": "MASTER_GROK",
@@ -26,7 +17,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 2,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -35,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-272",
       "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
       "lane": "MASTER_GROK",
@@ -46,7 +37,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -67,6 +58,17 @@
   "backlog": [],
   "updated": "2026-12-14 12:22 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-291",
+      "title": "Give one decisive Linux mini PC buy recommendation for Qwen 3 14B or 32B with setup steps, posted as a card",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T12:22:13+11:00",
+      "completed_at": "2026-12-14T12:22:13+11:00",
+      "clocked_out_at": "2026-12-14T12:22:13+11:00"
+    },
     {
       "task_id": "COB-GROK-290",
       "title": "Add community recommendations for mini PCs under 1500 dollars for Qwen 3 to the Linux mini PC research",
@@ -165,17 +167,6 @@
       "clocked_in_at": "2026-12-14T12:19:58+11:00",
       "completed_at": "2026-12-14T12:19:58+11:00",
       "clocked_out_at": "2026-12-14T12:19:58+11:00"
-    },
-    {
-      "task_id": "COB-GROK-277",
-      "title": "Install the backup voice for Dot as a fallback behind VoiceStudio and prove it speaks when VoiceStudio is down",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:19:51+11:00",
-      "completed_at": "2026-12-14T12:19:51+11:00",
-      "clocked_out_at": "2026-12-14T12:19:51+11:00"
     }
   ],
   "archived_active": [

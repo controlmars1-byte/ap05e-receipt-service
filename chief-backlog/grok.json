@@ -9,15 +9,6 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-309",
-      "title": "Run Hey Dot start a project with Chief of Dot through Dot's pipeline to the Chief of Dot API and time each step",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 2,
       "task_id": "COB-GROK-308",
       "title": "Research Piper local TTS versus Microsoft cloud as Dot's voice and recommend fallback or primary, post findings in chat",
       "lane": "MASTER_GROK",
@@ -28,7 +19,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 3,
+      "slot": 2,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -37,7 +28,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -46,7 +37,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -56,8 +47,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 12:52 AEDT",
+  "updated": "2026-12-14 12:55 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-309",
+      "title": "Run Hey Dot start a project with Chief of Dot through Dot's pipeline to the Chief of Dot API and time each step",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T12:55:59+11:00",
+      "completed_at": "2026-12-14T12:55:59+11:00",
+      "clocked_out_at": "2026-12-14T12:55:59+11:00"
+    },
     {
       "task_id": "COB-GROK-272",
       "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
@@ -157,17 +159,6 @@
       "clocked_in_at": "2026-12-14T12:37:58+11:00",
       "completed_at": "2026-12-14T12:37:58+11:00",
       "clocked_out_at": "2026-12-14T12:37:58+11:00"
-    },
-    {
-      "task_id": "COB-GROK-300",
-      "title": "Check Piper and edge-tts readiness, then back-to-back test sentence cloud then Piper, report readiness and which engine Dot is on",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:33:45+11:00",
-      "completed_at": "2026-12-14T12:33:45+11:00",
-      "clocked_out_at": "2026-12-14T12:33:45+11:00"
     }
   ],
   "archived_active": [

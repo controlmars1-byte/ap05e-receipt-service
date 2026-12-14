@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-294",
+      "title": "Make edge-tts Dot's primary voice with Piper second and VoiceStudio last resort, keep auto cascade, verify fast replies",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-293",
       "title": "Swap Dot's local model from Qwen 2.5 7B to Qwen 3 4B, verify it responds, report before and after memory and speed",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-272",
       "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
       "lane": "MASTER_GROK",
@@ -37,7 +46,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -46,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",

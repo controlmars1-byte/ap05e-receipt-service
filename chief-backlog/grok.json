@@ -9,15 +9,6 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-300",
-      "title": "Check Piper and edge-tts readiness, then back-to-back test sentence cloud then Piper, report readiness and which engine Dot is on",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 2,
       "task_id": "COB-GROK-293",
       "title": "Swap Dot's local model from Qwen 2.5 7B to Qwen 3 4B, verify it responds, report before and after memory and speed",
       "lane": "MASTER_GROK",
@@ -26,7 +17,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 2,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -35,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-272",
       "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
       "lane": "MASTER_GROK",
@@ -46,7 +37,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -67,6 +58,17 @@
   "backlog": [],
   "updated": "2026-12-14 12:33 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-300",
+      "title": "Check Piper and edge-tts readiness, then back-to-back test sentence cloud then Piper, report readiness and which engine Dot is on",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T12:33:45+11:00",
+      "completed_at": "2026-12-14T12:33:45+11:00",
+      "clocked_out_at": "2026-12-14T12:33:45+11:00"
+    },
     {
       "task_id": "COB-GROK-298",
       "title": "Play Dot voice samples through each fallback tier, edge-tts and Piper male and female, then confirm auto failover default",
@@ -165,17 +167,6 @@
       "clocked_in_at": "2026-12-14T12:22:06+11:00",
       "completed_at": "2026-12-14T12:22:06+11:00",
       "clocked_out_at": "2026-12-14T12:22:06+11:00"
-    },
-    {
-      "task_id": "COB-GROK-289",
-      "title": "Refine mini PC research to Linux-only boxes for Qwen 3 14B or 32B with 32-64GB+ RAM and recommend one",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:21:59+11:00",
-      "completed_at": "2026-12-14T12:21:59+11:00",
-      "clocked_out_at": "2026-12-14T12:21:59+11:00"
     }
   ],
   "archived_active": [

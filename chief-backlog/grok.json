@@ -137,15 +137,6 @@
     },
     {
       "slot": 15,
-      "task_id": "COB-GROK-262",
-      "title": "Increase all Hub V2 website font sizes two steps keeping the TV fit, deploy to Render",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 16,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -154,7 +145,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 16,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -164,8 +155,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 11:58 AEDT",
+  "updated": "2026-12-14 11:59 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-262",
+      "title": "Increase all Hub V2 website font sizes two steps keeping the TV fit, deploy to Render",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:59:09+11:00",
+      "completed_at": "2026-12-14T11:59:09+11:00",
+      "clocked_out_at": "2026-12-14T11:59:09+11:00"
+    },
     {
       "task_id": "COB-GROK-275",
       "title": "Check VoiceStudio health on the laptop: running, responding, test clip latency and errors in the last 30 minutes",
@@ -265,17 +267,6 @@
       "clocked_in_at": "2026-12-14T11:39:42+11:00",
       "completed_at": "2026-12-14T11:39:42+11:00",
       "clocked_out_at": "2026-12-14T11:39:42+11:00"
-    },
-    {
-      "task_id": "COB-GROK-269",
-      "title": "Expand universal voice-agent access to Codex, all requested desktop apps and firewall rule changes, one key and one revoke switch",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:37:18+11:00",
-      "completed_at": "2026-12-14T11:37:18+11:00",
-      "clocked_out_at": "2026-12-14T11:37:18+11:00"
     }
   ],
   "archived_active": [

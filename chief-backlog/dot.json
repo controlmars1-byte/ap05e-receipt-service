@@ -6,7 +6,7 @@
   "window": 20,
   "exclusive": true,
   "rule": "Exclusive Chief of Dots list (Tiffany voice directive, Owner Instruction #74, 13 Dec 2026 AEDT). When 'exclusive' is true, the Chief of Dots panel shows ONLY the entries in this file, in file order; open DOT_CHIEF rows in hub_tasks that are not listed here are not shown and are not modified. Entries are plain instruction text only (Owner Instruction #72). New voice tasks are appended to the next available slot. An entry whose status here is 'completed', or whose hub_tasks row exists and is no longer open/claimed, leaves the list.",
-  "updated": "2026-12-13 19:24 AEDT",
+  "updated": "2026-12-14 13:54 AEDT",
   "active": [
     {
       "slot": 1,
@@ -18,6 +18,15 @@
       "completed": false,
       "clocked_in_at": "2026-12-13T19:24:22+11:00",
       "auto_claimed": true
+    },
+    {
+      "slot": 2,
+      "task_id": "COB-DOT-03",
+      "title": "Backup boot default on mars-Latitude-5300: on boot, once remote desktop connects, check that Master Bot's first-action startup (open Master Bot chat and start the outbound call to Tiffany) is installed, enabled and ran; if missing or failed, re-apply or restore it. Persist across reboots.",
+      "lane": "DOT_CHIEF",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
     }
   ],
   "backlog": [],

@@ -485,7 +485,7 @@ async function state(workers) {
     const h = hbBy[w]; const claims = tasks.rows.filter(t => t.status === 'claimed' && t.claimed_by === w).map(t => t.task_id);
     const age = h ? h.age_s : null;
     const cv = controlView(ctl, w, h);
-    const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'red'; // COB-GROK-313: >10 min without a real check-in = red (was grey)
+    const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= laneRules.heartbeatThreshold(w, RULES.GREEN_WITHIN_SECONDS) ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'red'; // COB-GROK-313: >10 min without a real check-in = red (was grey)
     // 4-color state machine on /hub/state too: progress >= 100 (not sleeping/paused/blocked) -> blue / complete
     return applyColorState({ agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
@@ -636,7 +636,7 @@ async function latestClockBy() {
 const CARD_DISPLAY_MODE = 'custom';
 // active_task = task id reported on the agent's last clock-on/heartbeat (only while clocked on); pending_tasks = open tasks assigned to it
 const taskFields = (agent, hbRow, paused, openRows) => ({ card_display_mode: CARD_DISPLAY_MODE,
-  active_task: !paused && hbRow && hbRow.last_task_id ? hbRow.last_task_id : null,
+  active_task: !paused && hbRow && hbRow.last_task_id && hbRow.age_s != null && hbRow.age_s <= laneRules.heartbeatThreshold(agent, RULES.GREEN_WITHIN_SECONDS) ? hbRow.last_task_id : null /* COB-GROK-313: no 'Working on' without a fresh real check-in */,
   last_task_id: hbRow && hbRow.last_task_id ? hbRow.last_task_id : null,
   ...(() => { const pending = openRows.filter(t => t.assigned_to === agent).map(t => ({ task_id: t.task_id, title: t.title })); return Object.assign({ pending_tasks: pending }, laneTasksFor(agent, pending)); })() });
 const clockFields = (agent, by) => Object.assign({ lane: laneFor(agent), last_clock_at: null, last_clock_action: null, last_session_usage_pct: null }, by[agent] || {});
@@ -665,10 +665,11 @@ async function readControls(q) {
 }
 // Effective dashboard status per the 3-part rule: paused -> grey; running + verified fresh heartbeat -> green;
 // running + overdue heartbeat -> red; running but never checked in -> grey (offline, never faked green).
-function effectiveStatus(paused, ageS) {
+function effectiveStatus(paused, ageS, agent) {
+  const greenWithin = laneRules.heartbeatThreshold(agent, RULES.GREEN_WITHIN_SECONDS); // COB-GROK-313: same cutoff as heartbeat.overdue (60 s lane agents, 120 s others)
   if (paused) return { status: 'paused', color: 'grey' };
   if (ageS === null || ageS === undefined) return { status: 'no_heartbeat', color: 'red' }; // COB-GROK-313: never checked in = no heartbeat (was offline/grey)
-  if (ageS <= RULES.GREEN_WITHIN_SECONDS) return { status: 'active', color: 'green' };
+  if (ageS <= greenWithin) return { status: 'active', color: 'green' };
   if (ageS <= RULES.AMBER_WITHIN_SECONDS) return { status: 'stalled', color: 'amber' }; // COB-GROK-313: 2-10 min since a real check-in
   return { status: 'no_heartbeat', color: 'red' }; // was 'overdue'
 }
@@ -677,7 +678,7 @@ function controlView(ctl, agent, hbRow) {
   const sleeping = !!rec.sleeping;
   const paused = !!rec.paused;
   const age = hbRow ? hbRow.age_s : null;
-  const eff = sleeping ? { status: 'sleeping', color: 'grey' } : effectiveStatus(paused, age);
+  const eff = sleeping ? { status: 'sleeping', color: 'grey' } : effectiveStatus(paused, age, agent);
   return Object.assign({ agent, controllable: CONTROL_AGENTS.includes(agent), paused, sleeping, sleep_snapshot: rec.sleep_snapshot || null, run_state: sleeping ? 'sleeping' : (paused ? 'paused' : 'active') },
     eff, { clock_state: sleeping ? 'SLEEPING' : (paused ? 'CLOCKED OFF' : (eff.color === 'green' ? 'CLOCKED ON' : eff.status === 'stalled' ? 'STALLED' : eff.status === 'no_heartbeat' ? 'NO HEARTBEAT' : 'OFFLINE')), can_claim_tasks: !paused && !sleeping, last_heartbeat_age_s: age,
       updated_by: rec.updated_by || null, updated_at: rec.updated_at || null });
@@ -882,7 +883,8 @@ async function scanHeartbeatOverdue() {
       if (h.age_s > laneRules.heartbeatThreshold(l.agent, RULES.GREEN_WITHIN_SECONDS)) {
         if (!hbOverdueFlag.get(l.agent)) {
           hbOverdueFlag.set(l.agent, true); // emit once per overdue transition
-          hooks.fireAsync('heartbeat.overdue', Object.assign({ agent: l.agent, status: 'red', overdue_seconds: h.age_s - laneRules.heartbeatThreshold(l.agent, RULES.GREEN_WITHIN_SECONDS), heartbeat_age_s: h.age_s, threshold_s: RULES.GREEN_WITHIN_SECONDS, last_heartbeat_at: new Date(h.last_persisted_at).toISOString() }, hookLaneFields(l.agent)), { dedupeKey: 'hbover:' + l.agent + ':' + new Date(h.last_persisted_at).toISOString() });
+          hooks.fireAsync('heartbeat.overdue', Object.assign({ agent: l.agent, status: 'red', overdue_seconds: h.age_s - laneRules.heartbeatThreshold(l.agent, RULES.GREEN_WITHIN_SECONDS), heartbeat_age_s: h.age_s, threshold_s: laneRules.heartbeatThreshold(l.agent, RULES.GREEN_WITHIN_SECONDS), // COB-GROK-313: report the threshold actually applied (60 s for lane agents)
+ last_heartbeat_at: new Date(h.last_persisted_at).toISOString() }, hookLaneFields(l.agent)), { dedupeKey: 'hbover:' + l.agent + ':' + new Date(h.last_persisted_at).toISOString() });
         }
       } else hbOverdueFlag.delete(l.agent);
     }

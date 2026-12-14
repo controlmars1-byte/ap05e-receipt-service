@@ -1,7 +1,17 @@
 {
-  "updated_at": "2026-12-14T11:32:38+11:00",
-  "count": 141,
+  "updated_at": "2026-12-14T11:33:48+11:00",
+  "count": 142,
   "entries": [
+    {
+      "task_id": "COB-GROK-240",
+      "board": "grok",
+      "board_name": "Chief of Grok",
+      "folder_path": "/workspace/archives/grok/",
+      "file_path": "/workspace/archives/grok/COB-GROK-240.json",
+      "archive_reason": "Page 1 cap",
+      "timestamp": "2026-12-14T11:33:48+11:00",
+      "timestamp_aedt": "2026-12-14 11:33 AEDT"
+    },
     {
       "task_id": "COB-GROK-239",
       "board": "grok",

@@ -27,15 +27,6 @@
     },
     {
       "slot": 3,
-      "task_id": "COB-GROK-296",
-      "title": "Find 3 to 5 compatible 16GB DDR4 laptop RAM modules from Australian retailers and post as cards",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 4,
       "task_id": "COB-GROK-293",
       "title": "Swap Dot's local model from Qwen 2.5 7B to Qwen 3 4B, verify it responds, report before and after memory and speed",
       "lane": "MASTER_GROK",
@@ -44,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -53,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-272",
       "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
       "lane": "MASTER_GROK",
@@ -64,7 +55,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -73,7 +64,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -83,8 +74,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 12:30 AEDT",
+  "updated": "2026-12-14 12:31 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-296",
+      "title": "Find 3 to 5 compatible 16GB DDR4 laptop RAM modules from Australian retailers and post as cards",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T12:31:23+11:00",
+      "completed_at": "2026-12-14T12:31:23+11:00",
+      "clocked_out_at": "2026-12-14T12:31:23+11:00"
+    },
     {
       "task_id": "COB-GROK-299",
       "title": "Set Dot to cloud-only edge-tts voice, Piper and VoiceStudio installed but inactive, test prompt replies",
@@ -183,17 +185,6 @@
       "clocked_in_at": "2026-12-14T12:21:53+11:00",
       "completed_at": "2026-12-14T12:21:53+11:00",
       "clocked_out_at": "2026-12-14T12:21:53+11:00"
-    },
-    {
-      "task_id": "COB-GROK-292",
-      "title": "Check laptop specs and recommend the largest Qwen 3 model that runs alongside VoiceStudio without memory pressure",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:21:29+11:00",
-      "completed_at": "2026-12-14T12:21:29+11:00",
-      "clocked_out_at": "2026-12-14T12:21:29+11:00"
     }
   ],
   "archived_active": [

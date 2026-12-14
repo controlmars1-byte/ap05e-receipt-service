@@ -12,9 +12,11 @@
       "task_id": "COB-GROK-255",
       "title": "Build a reusable swap Dot wake phrase skill and apply the recommended phrase restarting only Dot's listener",
       "lane": "MASTER_GROK",
-      "status": "open",
+      "status": "in_progress",
       "dashboard_push": true,
-      "completed": false
+      "completed": false,
+      "clocked_in_at": "2026-12-14T11:13:52+11:00",
+      "auto_claimed": true
     },
     {
       "slot": 2,

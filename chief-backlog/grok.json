@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-318",
+      "title": "Detect and configure dual GT Media monitors (left and right, power in U3 port) as extended displays on mars-Latitude-5300 via Grok Terminal and verify both visible to Chromium",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-317",
       "title": "Check Tiffany's remote desktop view screen: what's displayed, whether panel three build is visible, and any display issues from her PC setup",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-315",
       "title": "Fix Hub V2 Dot panel to show true worker and heartbeat status, correct the 30 second alert text to the 15 second heartbeat window, apply heartbeat fix, do not unpark yet",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-314",
       "title": "Standardize Hub V2 task lease to 240 seconds everywhere, fix the heartbeat window check that drops tasks at 32 seconds, verify tasks hold, then unpark",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-313",
       "title": "Find and fix why Hub V2 workers drop tasks about 30 seconds after claiming them, then unpark and verify tasks are held",
       "lane": "MASTER_GROK",
@@ -46,7 +55,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -55,7 +64,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -64,7 +73,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -74,7 +83,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 13:23 AEDT",
+  "updated": "2026-12-14 13:24 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-316",

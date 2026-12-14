@@ -81,15 +81,6 @@
     },
     {
       "slot": 9,
-      "task_id": "COB-GROK-280",
-      "title": "Test Dot routing a spoken request to Chief of Dots end to end, and QN answering separately in its male voice",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 10,
       "task_id": "COB-GROK-272",
       "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
       "lane": "MASTER_GROK",
@@ -100,7 +91,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 11,
+      "slot": 10,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -109,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -121,6 +112,17 @@
   "backlog": [],
   "updated": "2026-12-14 12:20 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-280",
+      "title": "Test Dot routing a spoken request to Chief of Dots end to end, and QN answering separately in its male voice",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T12:20:11+11:00",
+      "completed_at": "2026-12-14T12:20:11+11:00",
+      "clocked_out_at": "2026-12-14T12:20:11+11:00"
+    },
     {
       "task_id": "COB-GROK-279",
       "title": "Add a desktop voice-choice shortcut and per-agent voices for Dot (female) and QN (male), with automatic failover as the saved default",
@@ -219,17 +221,6 @@
       "clocked_in_at": "2026-12-14T11:59:29+11:00",
       "completed_at": "2026-12-14T11:59:29+11:00",
       "clocked_out_at": "2026-12-14T11:59:29+11:00"
-    },
-    {
-      "task_id": "COB-GROK-264",
-      "title": "Extend the Hub V2 bigger fonts and rollback toggle to the agent tasks and agent AI desks pages",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:59:23+11:00",
-      "completed_at": "2026-12-14T11:59:23+11:00",
-      "clocked_out_at": "2026-12-14T11:59:23+11:00"
     }
   ],
   "archived_active": [

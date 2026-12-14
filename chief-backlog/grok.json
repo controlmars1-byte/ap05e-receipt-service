@@ -12,9 +12,11 @@
       "task_id": "COB-GROK-308",
       "title": "Research Piper local TTS versus Microsoft cloud as Dot's voice and recommend fallback or primary, post findings in chat",
       "lane": "MASTER_GROK",
-      "status": "open",
+      "status": "in_progress",
       "dashboard_push": true,
-      "completed": false
+      "completed": false,
+      "clocked_in_at": "2026-12-14T12:51:06+11:00",
+      "auto_claimed": true
     },
     {
       "slot": 2,
@@ -27,17 +29,6 @@
     },
     {
       "slot": 3,
-      "task_id": "COB-GROK-272",
-      "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
-      "lane": "MASTER_GROK",
-      "status": "in_progress",
-      "dashboard_push": true,
-      "completed": false,
-      "clocked_in_at": "2026-12-14T11:42:20+11:00",
-      "auto_claimed": true
-    },
-    {
-      "slot": 4,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -46,7 +37,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -56,8 +47,20 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 12:48 AEDT",
+  "updated": "2026-12-14 12:51 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-272",
+      "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:42:20+11:00",
+      "auto_claimed": true,
+      "completed_at": "2026-12-14T12:51:06+11:00",
+      "clocked_out_at": "2026-12-14T12:51:06+11:00"
+    },
     {
       "task_id": "COB-GROK-307",
       "title": "Fix Dot's slow reply latency: measure STT, model and handoff times, swap to Qwen 3 4B instruct, free memory, keep cloud voice",
@@ -156,17 +159,6 @@
       "clocked_in_at": "2026-12-14T12:33:45+11:00",
       "completed_at": "2026-12-14T12:33:45+11:00",
       "clocked_out_at": "2026-12-14T12:33:45+11:00"
-    },
-    {
-      "task_id": "COB-GROK-298",
-      "title": "Play Dot voice samples through each fallback tier, edge-tts and Piper male and female, then confirm auto failover default",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:33:38+11:00",
-      "completed_at": "2026-12-14T12:33:38+11:00",
-      "clocked_out_at": "2026-12-14T12:33:38+11:00"
     }
   ],
   "archived_active": [

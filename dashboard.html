@@ -757,7 +757,7 @@ function showPage(n){
   if(window.fitDeskPage)window.fitDeskPage();
 }
 if(location.hash==='#page2'||location.search.indexOf('page=2')!==-1){ showPage(2); }
-setInterval(function(){document.querySelectorAll('.hb-age').forEach(function(el){var b=el.getAttribute('data-base'),t=Number(el.getAttribute('data-at')||0);if(b!==''&&b!=null&&t){var cur=Number(b)+Math.floor((Date.now()-t)/1000);el.textContent=age(cur);}});},1000);
+setInterval(function(){document.querySelectorAll('.hb-age').forEach(function(el){var b=el.getAttribute('data-base'),t=Number(el.getAttribute('data-at')||0);if(b!==''&&b!=null&&t){var cur=Number(b)+Math.floor((Date.now()-t)/1000);el.textContent=(function(s){if(s==null||!Number.isFinite(Number(s))||Number(s)<0)return 'never';s=Number(s);if(s<90)return Math.round(s)+'s ago';return Math.round(s/60)+' min ago'})(cur);}});},1000);
 
 window.setTheme=function(t){
   t=(t==='glass'||t==='standard')?t:'neon';

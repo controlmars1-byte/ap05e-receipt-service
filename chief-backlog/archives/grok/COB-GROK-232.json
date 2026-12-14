@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-232",
+  "title": "Always handle Render work directly in the laptop's Chromium, and copy TOKEN_DOT_CHIEF into the private env file myself.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T11:25:26+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-232.json",
+  "folder_path": "/workspace/archives/grok/"
+}

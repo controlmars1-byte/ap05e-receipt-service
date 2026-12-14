@@ -128,15 +128,6 @@
     },
     {
       "slot": 14,
-      "task_id": "COB-GROK-263",
-      "title": "Add a one-command reversible toggle to roll the Hub V2 font size increase back",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 15,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -145,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 15,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -157,6 +148,17 @@
   "backlog": [],
   "updated": "2026-12-14 11:59 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-263",
+      "title": "Add a one-command reversible toggle to roll the Hub V2 font size increase back",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:59:16+11:00",
+      "completed_at": "2026-12-14T11:59:16+11:00",
+      "clocked_out_at": "2026-12-14T11:59:16+11:00"
+    },
     {
       "task_id": "COB-GROK-262",
       "title": "Increase all Hub V2 website font sizes two steps keeping the TV fit, deploy to Render",
@@ -256,17 +258,6 @@
       "clocked_in_at": "2026-12-14T11:41:54+11:00",
       "completed_at": "2026-12-14T11:41:54+11:00",
       "clocked_out_at": "2026-12-14T11:41:54+11:00"
-    },
-    {
-      "task_id": "COB-GROK-273",
-      "title": "Route every completed research report to Dot and QN as a standing rule, with a summary in Tiffany's chat",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:39:42+11:00",
-      "completed_at": "2026-12-14T11:39:42+11:00",
-      "clocked_out_at": "2026-12-14T11:39:42+11:00"
     }
   ],
   "archived_active": [

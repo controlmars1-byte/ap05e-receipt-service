@@ -9,15 +9,6 @@
   "active": [
     {
       "slot": 1,
-      "task_id": "COB-GROK-275",
-      "title": "Check VoiceStudio health on the laptop: running, responding, test clip latency and errors in the last 30 minutes",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 2,
       "task_id": "COB-GROK-272",
       "title": "Rerun Dot's wake-phrase test for all five phrases through VoiceStudio after the punctuation fix and report before and after hit rates",
       "lane": "MASTER_GROK",
@@ -28,7 +19,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 3,
+      "slot": 2,
       "task_id": "COB-GROK-266",
       "title": "Build 2-step, 3-step and 4-step Hub V2 font preview variants with screenshots of every page and a recommendation, deploy nothing",
       "lane": "MASTER_GROK",
@@ -37,7 +28,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 3,
       "task_id": "COB-GROK-265",
       "title": "Hold the Hub V2 font deploy and post TV-sized preview screenshots of every page for review first",
       "lane": "MASTER_GROK",
@@ -46,7 +37,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-264",
       "title": "Extend the Hub V2 bigger fonts and rollback toggle to the agent tasks and agent AI desks pages",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-263",
       "title": "Add a one-command reversible toggle to roll the Hub V2 font size increase back",
       "lane": "MASTER_GROK",
@@ -64,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-262",
       "title": "Increase all Hub V2 website font sizes two steps keeping the TV fit, deploy to Render",
       "lane": "MASTER_GROK",
@@ -73,7 +64,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 7,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -82,7 +73,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 8,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -92,8 +83,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 11:49 AEDT",
+  "updated": "2026-12-14 11:50 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-275",
+      "title": "Check VoiceStudio health on the laptop: running, responding, test clip latency and errors in the last 30 minutes",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:50:29+11:00",
+      "completed_at": "2026-12-14T11:50:29+11:00",
+      "clocked_out_at": "2026-12-14T11:50:29+11:00"
+    },
     {
       "task_id": "COB-GROK-274",
       "title": "Apply the Dot recogniser hint and keep the mic open during transcription, restart only Dot's listener and confirm it is live",
@@ -193,17 +195,6 @@
       "clocked_in_at": "2026-12-14T11:37:18+11:00",
       "completed_at": "2026-12-14T11:37:18+11:00",
       "clocked_out_at": "2026-12-14T11:37:18+11:00"
-    },
-    {
-      "task_id": "COB-GROK-268",
-      "title": "Switch voice-channel agent laptop access to one shared universal credential with a single revoke switch, Master Bot and Grok untouched",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:37:11+11:00",
-      "completed_at": "2026-12-14T11:37:11+11:00",
-      "clocked_out_at": "2026-12-14T11:37:11+11:00"
     }
   ],
   "archived_active": [

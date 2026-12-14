@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-267",
+      "title": "Grant ChatGPT, Claude and future agents Tailscale, RDP tunnel and remote desktop access to the laptop and post the access summary",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-266",
       "title": "Build 2-step, 3-step and 4-step Hub V2 font preview variants with screenshots of every page and a recommendation, deploy nothing",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-265",
       "title": "Hold the Hub V2 font deploy and post TV-sized preview screenshots of every page for review first",
       "lane": "MASTER_GROK",
@@ -26,7 +35,7 @@
       "completed": false
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-264",
       "title": "Extend the Hub V2 bigger fonts and rollback toggle to the agent tasks and agent AI desks pages",
       "lane": "MASTER_GROK",
@@ -35,7 +44,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-263",
       "title": "Add a one-command reversible toggle to roll the Hub V2 font size increase back",
       "lane": "MASTER_GROK",
@@ -44,7 +53,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-262",
       "title": "Increase all Hub V2 website font sizes two steps keeping the TV fit, deploy to Render",
       "lane": "MASTER_GROK",
@@ -53,7 +62,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 7,
       "task_id": "COB-GROK-261",
       "title": "Review the Hub V2 website and dashboard on Render and post a prioritized next-edits list as a card, review only",
       "lane": "MASTER_GROK",
@@ -62,7 +71,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 8,
       "task_id": "COB-GROK-258",
       "title": "Correct the Dot I need wake phrase spelling and confirm address plus command flow",
       "lane": "MASTER_GROK",
@@ -71,7 +80,7 @@
       "completed": false
     },
     {
-      "slot": 8,
+      "slot": 9,
       "task_id": "COB-GROK-257",
       "title": "Add Doc I need as a Dot wake phrase and include it in the detection test",
       "lane": "MASTER_GROK",
@@ -80,7 +89,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 10,
       "task_id": "COB-GROK-256",
       "title": "Add wake up doc and more natural wake phrases for Dot and test detection per phrase",
       "lane": "MASTER_GROK",
@@ -89,7 +98,7 @@
       "completed": false
     },
     {
-      "slot": 10,
+      "slot": 11,
       "task_id": "COB-GROK-254",
       "title": "Broaden Dot research to listening accuracy and speech quality with one combined recommendation, report only",
       "lane": "MASTER_GROK",
@@ -100,7 +109,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 11,
+      "slot": 12,
       "task_id": "COB-GROK-253",
       "title": "Recommend a replacement wake phrase for Dot and plan the exact edit, report only",
       "lane": "MASTER_GROK",
@@ -109,7 +118,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 13,
       "task_id": "COB-GROK-252",
       "title": "Recommend the fastest alternative speech route to get Dot talking today with VoiceStudio sidelined, recommend only",
       "lane": "MASTER_GROK",
@@ -118,7 +127,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 14,
       "task_id": "COB-GROK-250",
       "title": "Add a ranked VoiceStudio and Dot reliability fix plan to the audio pipeline report, report only",
       "lane": "MASTER_GROK",
@@ -127,7 +136,7 @@
       "completed": false
     },
     {
-      "slot": 14,
+      "slot": 15,
       "task_id": "COB-GROK-249",
       "title": "Investigate Dot wake phrase and audio pipeline logs and compare backup speech engines for VoiceStudio, research only",
       "lane": "MASTER_GROK",
@@ -136,7 +145,7 @@
       "completed": false
     },
     {
-      "slot": 15,
+      "slot": 16,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -145,7 +154,7 @@
       "completed": false
     },
     {
-      "slot": 16,
+      "slot": 17,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -154,7 +163,7 @@
       "completed": false
     },
     {
-      "slot": 17,
+      "slot": 18,
       "task_id": "COB-GROK-240",
       "title": "Have Grok Terminal check whether its own replies and input can run through VoiceStudio speech and dictation, wire it if feasible, and report",
       "lane": "MASTER_GROK",
@@ -163,7 +172,7 @@
       "completed": false
     },
     {
-      "slot": 18,
+      "slot": 19,
       "task_id": "COB-GROK-239",
       "title": "Have Grok Terminal try routing Master Bot's spoken replies through VoiceStudio without disrupting the live call, and report",
       "lane": "MASTER_GROK",
@@ -172,18 +181,9 @@
       "completed": false
     },
     {
-      "slot": 19,
+      "slot": 20,
       "task_id": "COB-GROK-238",
       "title": "Have Grok Terminal add wake phrases so Qwen, Dot and Grok each answer only to their own name while the others stay silent, and test it",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 20,
-      "task_id": "COB-GROK-237",
-      "title": "Have Grok Terminal give Qwen a natural, fast male voice from the local TTS models, keep Dot's voice, and test it with timing",
       "lane": "MASTER_GROK",
       "status": "open",
       "dashboard_push": true,
@@ -191,7 +191,7 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 11:28 AEDT",
+  "updated": "2026-12-14 11:31 AEDT",
   "completed": [
     {
       "task_id": "COB-GROK-260",
@@ -306,6 +306,16 @@
     }
   ],
   "archived_active": [
+    {
+      "task_id": "COB-GROK-237",
+      "title": "Have Grok Terminal give Qwen a natural, fast male voice from the local TTS models, keep Dot's voice, and test it with timing",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false,
+      "archive_reason": "Page 1 cap",
+      "archived_at": "2026-12-14T11:31:00+11:00"
+    },
     {
       "task_id": "COB-GROK-236",
       "title": "Have Grok Terminal research and build a Dot website-edit skill so Qwen 7B can safely edit Hub V2 code by voice, with backups, and test it with a label change",
@@ -1103,16 +1113,6 @@
       "completed": false,
       "archive_reason": "Page 1 cap",
       "archived_at": "2026-12-13T23:15:12+11:00"
-    },
-    {
-      "task_id": "COB-GROK-88",
-      "title": "Connect to Tiffany's remote desktop via Guacamole in the cloud browser and open a terminal window ready with its current directory shown.",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false,
-      "archive_reason": "Page 1 cap",
-      "archived_at": "2026-12-13T23:14:23+11:00"
     }
   ]
 }

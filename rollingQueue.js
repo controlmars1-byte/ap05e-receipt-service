@@ -418,7 +418,7 @@ function startIdleLoop(ms){
 }
 function stopIdleLoop(){if(idle.timer){clearInterval(idle.timer);idle.timer=null;}}
 function idleStatus(){
-  return {ok:true,idle_poll_ms:clock.idlePollMs(),running:!!idle.timer,started_at:idle.startedAt,started_at_aedt:idle.startedAedt,lease_seconds:30,rules:['chief-only exclusive claim','30s worker lease','intra-lane help (same lane only)','1 active + 1 pending per agent, 3 agents per lane','circuit breaker: skip after 2 failures'],
+  return {ok:true,idle_poll_ms:clock.idlePollMs(),running:!!idle.timer,started_at:idle.startedAt,started_at_aedt:idle.startedAedt,lease_seconds:require('./laneRules').AGENT_LANE_LEASE_SECONDS,rules:['chief-only exclusive claim','240s worker lease','intra-lane help (same lane only)','1 active + 1 pending per agent, 3 agents per lane','circuit breaker: skip after 2 failures'],
     seats:Object.fromEntries(SEATS.map(s=>[s,Object.assign({board_name:CHIEF_LABELS[s]},idleSeat(s))])),
     circuit_broken:SEATS.flatMap(s=>(state.orders[s].items||[]).filter(it=>isBroken(s,it)).map(it=>({seat:s,board_name:CHIEF_LABELS[s],task_id:it.task_id,failures:failCount(s,it),flagged_for_owner:true}))),
     alerts:idle.alerts};

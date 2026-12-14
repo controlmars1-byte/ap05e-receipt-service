@@ -1,5 +1,5 @@
 'use strict';
-// Lane rules verification (13 Dec 2026): chief-only claims, agent-lane 30s lease + 60s heartbeat, same-lane auto-reassign,
+// Lane rules verification (13 Dec 2026): chief-only claims, agent-lane 240s lease + 60s heartbeat, same-lane auto-reassign,
 // cross-lane rejection, lane efficiency (max 3 agents, 1 active + 1 pending, auto-advance, event-driven idle dispatch, queue view).
 // Disposable Postgres only: TEST_DATABASE_URL.
 const assert = require('assert');
@@ -34,13 +34,16 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
   const row = async id => (await q('SELECT * FROM hub_tasks WHERE task_id=$1', [id])).rows[0];
   const reset = async () => { await q('DELETE FROM hub_tasks'); await q('DELETE FROM hub_cooldowns'); await q('DELETE FROM hub_heartbeats'); hookBodies.length = 0; };
   const settle = async () => { await sleep(300); await hub.dispatchAll(); await sleep(300); };
+  // COB-GROK-313: lane dispatch only auto-starts agents with a real recent check-in, so the tests' workers beat first.
+  const live = async (...ws) => { for (const w of ws) { const [c] = await call('POST', '/hub/heartbeat', w, {}); assert.ok(c === 200 || c === 202, 'heartbeat ' + w + ' ' + c); } };
+  const DOTS = ['DOT_TWO', 'DOT_TWO_THREE', 'DOT_THREE'];
 
-  await test('L0 config: 30s agent-lane lease (separate from chief lease), 60s heartbeat check, max 3 agents/lane, 1 active + 1 pending', async () => {
-    assert.strictEqual(laneRules.AGENT_LANE_LEASE_SECONDS, 30); assert.strictEqual(laneRules.AGENT_LANE_HEARTBEAT_CHECK_SECONDS, 60);
+  await test('L0 config: 240s agent-lane lease (separate from chief lease), 60s heartbeat check, max 3 agents/lane, 1 active + 1 pending', async () => {
+    assert.strictEqual(laneRules.AGENT_LANE_LEASE_SECONDS, 240); assert.strictEqual(laneRules.AGENT_LANE_HEARTBEAT_CHECK_SECONDS, 60);
     assert.strictEqual(laneRules.MAX_AGENTS_PER_LANE, 3); assert.strictEqual(laneRules.MAX_ACTIVE, 1); assert.strictEqual(laneRules.MAX_PENDING, 1);
     for (const l of Object.values(laneRules.LANES)) assert.ok(l.members.length <= 3);
     assert.strictEqual(laneRules.heartbeatThreshold('DOT_TWO', 120), 60); assert.strictEqual(laneRules.heartbeatThreshold('DOT_CHIEF', 120), 120);
-    assert.strictEqual(laneRules.leaseFor('DOT_TWO', 240), 30); assert.strictEqual(laneRules.leaseFor('DOT_CHIEF', 240), 240);
+    assert.strictEqual(laneRules.leaseFor('DOT_TWO', 240), 240); assert.strictEqual(laneRules.leaseFor('DOT_TWO', 300), 240); assert.strictEqual(laneRules.leaseFor('DOT_CHIEF', 240), 240);
   });
 
   await test('C1 chief-only: non-chief claim of a chief-board task -> 403 CHIEF_ONLY_FORBIDDEN + chief.claim_rejected alert; matching chief succeeds (all 3 boards)', async () => {
@@ -62,26 +65,28 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     const [cc, cj] = await call('POST', '/hub/complete', 'DOT_TWO', { task_id: 'CB-DOT' }); assert.strictEqual(cc, 403); assert.strictEqual(cj.code, 'CHIEF_ONLY_FORBIDDEN');
   });
 
-  await test('L1 agent lanes get the 30s lease; chiefs keep the calibrated lease', async () => {
-    await reset();
+  await test('L1 agent lanes get the 240s lease; chiefs keep the calibrated lease', async () => {
+    await reset(); await live('DOT_TWO');
     await mk('LS-1', { assigned_to: 'DOT_TWO' }); await mk('LS-2', { assigned_to: 'DOT_CHIEF' });
     await waitFor(async () => (await row('LS-1')).status === 'claimed', 5000, 'LS-1 auto-started'); // assigned to an idle lane agent -> auto-start
     const [, b] = await call('POST', '/hub/claim', 'DOT_CHIEF', { task_id: 'LS-2' });
     const secs = t => Math.round((new Date(t.lease_expires_at) - Date.now()) / 1000);
-    assert.ok(Math.abs(secs(await row('LS-1')) - 30) <= 3, 'lane lease ' + secs(await row('LS-1'))); assert.ok(secs(b.result.task) > 100, 'chief lease ' + secs(b.result.task));
+    assert.ok(Math.abs(secs(await row('LS-1')) - 240) <= 3, 'lane lease ' + secs(await row('LS-1'))); assert.ok(secs(b.result.task) > 100, 'chief lease ' + secs(b.result.task));
   });
 
-  await test('L2 stall: 30s lease expires -> parked + alert -> lane chief auto-reassigns to a SAME-lane peer who picks it up (new claim generation); audit event', async () => {
+  await test('L2 stall: lane lease expires -> parked + alert -> lane chief auto-reassigns to a SAME-lane peer who picks it up (new claim generation); audit event', async () => {
     await reset();
+    await live('DOT_TWO_THREE', 'DOT_THREE');
     await mk('AL-1', { assigned_to: 'DOT_TWO' }); await call('POST', '/hub/claim', 'DOT_TWO', { task_id: 'AL-1' });
+    await waitFor(async () => (await row('AL-1')).status === 'claimed', 5000, 'AL-1 claimed by DOT_TWO'); await settle();
     await q("UPDATE hub_tasks SET lease_expires_at = now() - interval '1 second' WHERE task_id='AL-1'");
     await hub.sweepNow(); await settle();
     const r = await row('AL-1');
-    assert.strictEqual(r.status, 'claimed'); assert.strictEqual(r.claimed_by, 'DOT_TWO_THREE', 'next available same-lane agent after DOT_TWO'); assert.strictEqual(r.claim_generation, 2);
+    assert.strictEqual(r.status, 'claimed'); assert.strictEqual(r.claimed_by, 'DOT_TWO_THREE', 'next available same-lane agent after DOT_TWO, got ' + r.claimed_by + '/' + r.status); assert.strictEqual(r.claim_generation, 2);
     assert.ok(laneRules.laneOf(r.claimed_by) === 'dot');
     const e = (await q("SELECT payload FROM hub_events WHERE type='TASK_UNPARKED' AND task_id='AL-1'")).rows; assert.strictEqual(e.length, 1); assert.strictEqual(e[0].payload.auto, true); assert.strictEqual(e[0].payload.previous_worker, 'DOT_TWO'); assert.strictEqual(e[0].payload.reassigned_to, 'DOT_TWO_THREE');
     await waitFor(() => ev('task.parked', b => b.task_id === 'AL-1').length === 1, 4000, 'task.parked alert'); await waitFor(() => ev('lane.task_reassigned', b => b.task_id === 'AL-1').length === 1, 4000, 'reassign event');
-    const secs = Math.round((new Date(r.lease_expires_at) - Date.now()) / 1000); assert.ok(Math.abs(secs - 30) <= 3, 'new claim also on 30s lease');
+    const secs = Math.round((new Date(r.lease_expires_at) - Date.now()) / 1000); assert.ok(Math.abs(secs - 240) <= 3, 'new claim also on 240s lease');
     // the stalled worker can no longer complete it
     const [c, j] = await call('POST', '/hub/complete', 'DOT_TWO', { task_id: 'AL-1' }); assert.ok(c === 409 || c === 403, JSON.stringify(j));
     const [c2, j2] = await call('POST', '/hub/complete', 'DOT_TWO_THREE', { task_id: 'AL-1', claim_generation: 2 }); assert.strictEqual(c2, 200, JSON.stringify(j2));
@@ -89,6 +94,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
 
   await test('L3 strict lane isolation: cross-lane pickup -> 403 CROSS_LANE_FORBIDDEN + alert; same-lane stays allowed', async () => {
     await reset();
+    await live('DOT_THREE');
     await mk('XL-1', { assigned_to: 'DOT_THREE' }); await waitFor(async () => (await row('XL-1')).status === 'claimed', 5000, 'XL-1 auto-start'); await settle();
     for (const intruder of ['GEMINI', 'GROK_AGENT_3', 'GROK_BUILD', 'MASTER_GROK']) {
       const [c, j] = await call('POST', '/hub/claim', intruder, { task_id: 'XL-1' }); assert.strictEqual(c, 403, intruder + ' ' + JSON.stringify(j)); assert.strictEqual(j.code, 'CROSS_LANE_FORBIDDEN', intruder);
@@ -102,10 +108,11 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
 
   await test('E1 lane efficiency: max 1 active per agent; queue fills active then pending (1 active + 1 pending), event-driven (no polling)', async () => {
     await reset();
+    await live(...DOTS);
     for (let i = 1; i <= 7; i++) await mk('Q' + i, { assigned_to: 'DOT_LANE' });
     await settle(); await settle();
     const view = (await call('GET', '/hub/lane-queues', 'MASTER_GROK'))[1].lanes.dot;
-    assert.strictEqual(view.max_agents, 3); assert.strictEqual(view.agents.length, 3); assert.strictEqual(view.lease_seconds, 30); assert.strictEqual(view.heartbeat_check_seconds, 60);
+    assert.strictEqual(view.max_agents, 3); assert.strictEqual(view.agents.length, 3); assert.strictEqual(view.lease_seconds, 240); assert.strictEqual(view.heartbeat_check_seconds, 60);
     for (const a of view.agents) { assert.ok(a.active, a.agent + ' has an active task'); assert.ok(a.pending, a.agent + ' has a pending task'); assert.strictEqual(a.state, 'busy'); }
     assert.strictEqual(view.queue.length, 1, 'one task left in the lane queue'); assert.strictEqual(view.next_up, view.queue[0].task_id); assert.strictEqual(view.queue[0].next, true);
     const [c, j] = await call('POST', '/hub/claim', 'DOT_TWO', { task_id: view.agents.find(a => a.agent === 'DOT_TWO').pending.task_id }); assert.strictEqual(c, 409); assert.strictEqual(j.code, 'LANE_ACTIVE_CAP');
@@ -129,6 +136,20 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
     await mk('Q-NEW', { assigned_to: 'DOT_LANE' });
     await waitFor(async () => { const r = await row('Q-NEW'); return r.status === 'claimed' && r.claimed_by === 'DOT_TWO_THREE'; }, 6000, 'idle agent assignment + start');
     assert.strictEqual((await row('Q-NEW')).claim_generation, 1);
+  });
+
+  await test('L4 COB-GROK-313: no live worker -> lane task stays pending (never claimed, never parked); once the worker beats it starts and bound beats hold it past the lease', async () => {
+    await reset(); hookBodies.length = 0;
+    // GEMINI has never beaten in this process
+    await mk('LV-1', { assigned_to: 'GEMINI' }); await settle(); await settle();
+    let r = await row('LV-1'); assert.strictEqual(r.status, 'open', 'not auto-claimed for a dead worker'); assert.strictEqual(r.assigned_to, 'GEMINI'); assert.strictEqual(r.attempt_count, 0);
+    assert.strictEqual(ev('task.parked', b => b.task_id === 'LV-1').length, 0, 'no park churn');
+    await live('GEMINI'); await settle();
+    await waitFor(async () => (await row('LV-1')).status === 'claimed', 5000, 'starts once GEMINI beats');
+    r = await row('LV-1'); assert.strictEqual(r.claimed_by, 'GEMINI'); const gen = r.claim_generation;
+    // bound renewals every 10 s for 40 s (each re-arms the 240 s lease) keep it held
+    for (let i = 0; i < 4; i++) { await sleep(10000); const [c, j] = await call('POST', '/hub/heartbeat', 'GEMINI', { task_id: 'LV-1', claim_generation: gen }); assert.ok(c === 200 || c === 202, JSON.stringify(j)); assert.strictEqual(j.result ? j.result.lease_seconds : j.lease_seconds, 240); }
+    await hub.sweepNow(); r = await row('LV-1'); assert.strictEqual(r.status, 'claimed', 'still held after 40 s of renewals'); assert.strictEqual(r.claim_generation, gen);
   });
 
   const p = results.filter(r => r[0] === 'PASS').length;

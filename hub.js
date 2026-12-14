@@ -8,7 +8,7 @@ const {dashboardPolicy} = require('./dashboardSecurity');
 const hubFont = require('./hubFont');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
 const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
-const laneRules = require('./laneRules'); // 13 Dec 2026: chief-only claims, agent-lane 30s lease, same-lane help, lane efficiency dispatch
+const laneRules = require('./laneRules'); // 13 Dec 2026: chief-only claims, agent-lane 240s lease (was 30s until 14 Dec 2026), same-lane help, lane efficiency dispatch
 const leasePark = require('./leasePark'); // NPS-212: calibrated lease, claim generation, crash-park schema
 'use strict';
 // Black Label AI Hub V2 — Postgres-backed task hub.
@@ -120,7 +120,7 @@ async function tx(fn) {
 }
 function emitParked(list) {
   for (const t of list) {
-    const alert = leasePark.parkedAlertPayload(t, laneFor(t.parked_worker));
+    const alert = leasePark.parkedAlertPayload(t, laneFor(t.parked_worker), laneRules.leaseFor(t.parked_worker, leasePark.effective()));
     const key = 'task.parked:' + t.task_id + ':' + t.parked_claim_generation + ':' + new Date(t.parked_at).toISOString();
     hooks.emitHubEvent('task.parked', alert, { dedupeKey: key })
       .catch(e => ({ ok: false, error: e.message }))
@@ -149,7 +149,12 @@ async function releaseFailed(c, row, reason, eventType, agent) {
 // NPS-212: an expired lease means the worker crashed or went silent. The task is PARKED (never blindly requeued/retried), the
 // worker's slot is freed (claimed_by cleared), and Tiffany is alerted once. A chief releases it deliberately via /hub/unpark.
 async function parkExpired(c, row) {
-  const reason = 'lease expired: ' + row.claimed_by + ' stopped renewing (lease ' + laneRules.leaseFor(row.claimed_by, leasePark.effective()) + 's)';
+  // COB-GROK-313: state the real cause - no renewal from the worker for the whole lease - with the real numbers (lease applied, seconds since the
+  // last renewal, and the 15 s heartbeat batching window, which only limits persisted check-ins and never parks a task).
+  const leaseApplied = laneRules.leaseFor(row.claimed_by, leasePark.effective());
+  const sinceRenew = Math.max(0, Math.round((Date.now() - new Date(row.lease_renewed_at || row.claimed_at).getTime()) / 1000));
+  const reason = 'lease expired: no heartbeat or renewal from ' + row.claimed_by + ' for ' + sinceRenew + 's since ' + (row.lease_renewed_at ? 'its last renewal' : 'the claim') +
+    ' (lease ' + leaseApplied + 's; heartbeat window ' + RULES.HEARTBEAT_WINDOW_SECONDS + 's) - worker not running or not renewing';
   const { rows: [t] } = await c.query(`UPDATE hub_tasks SET status = 'parked', claimed_by = NULL, claimed_at = NULL, lease_expires_at = NULL, lease_renewed_at = NULL,
       parked_at = now(), parked_reason = $2, parked_worker = $3, parked_claim_generation = $4, parked_claimed_at = $5, parked_last_renewed_at = $6,
       parked_runtime_seconds = GREATEST(0, EXTRACT(EPOCH FROM now() - $5::timestamptz))::int, parked_alert_status = 'pending', parked_alert_at = NULL,
@@ -160,7 +165,7 @@ async function parkExpired(c, row) {
   await ev(c, 'LEASE_EXPIRED', row.claimed_by, row.task_id, { attempt_count: row.attempt_count, reason, parked: true });
   await ev(c, 'TASK_FAILED', row.claimed_by, row.task_id, { reason, parked: true, retried: false, attempt_count: row.attempt_count });
   await ev(c, 'TASK_PARKED', row.claimed_by, row.task_id, { worker: row.claimed_by, claim_generation: row.claim_generation, reason,
-    elapsed_runtime_seconds: t.parked_runtime_seconds, last_renewed_at: t.parked_last_renewed_at, lease_seconds: leasePark.effective(), attempt_count: row.attempt_count });
+    elapsed_runtime_seconds: t.parked_runtime_seconds, last_renewed_at: t.parked_last_renewed_at, lease_seconds: laneRules.leaseFor(row.claimed_by, leasePark.effective()), attempt_count: row.attempt_count });
   if (c._parked) c._parked.push(t);
   await autoReassign(c, t, row);
   return t;
@@ -236,8 +241,8 @@ async function claimInner(agent, taskId) {
     await ev(c, 'TASK_CLAIMED', agent, t.task_id, { attempt_count: t.attempt_count, lease_expires_at: t.lease_expires_at, claim_generation: t.claim_generation, lease_seconds: laneRules.leaseFor(agent, leasePark.effective()) });
     // Auto Blue -> Green on new task claim: reset progress to 0% and update active heartbeat task
     await upsertProgress(c, agent, 0, 'Working on ' + t.task_id);
-    await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
-      'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = $2, pings_in_window = 1', [agent, t.task_id]);
+    // COB-GROK-313: a claim is not a check-in. Only record the active task id; green comes solely from real heartbeats/renewals.
+    await c.query('UPDATE hub_heartbeats SET last_task_id = $2 WHERE agent = $1', [agent, t.task_id]);
     return { task: t, swept };
   });
 }
@@ -342,7 +347,7 @@ async function heartbeat(agent, taskId, gen) {
   const now = Date.now();
   const m = hbMemo.get(agent) || { lastPersistedMs: 0, suppressed: 0, lastSeenMs: 0 };
   m.lastSeenMs = now; hbMemo.set(agent, m);
-  const boundInfo = bnd ? { claim_generation: bnd.claim_generation, lease_expires_at: bnd.lease_expires_at, lease_seconds: leasePark.effective() } : {};
+  const boundInfo = bnd ? { claim_generation: bnd.claim_generation, lease_expires_at: bnd.lease_expires_at, lease_seconds: laneRules.leaseFor(agent, leasePark.effective()) } : {};
   if (now - m.lastPersistedMs < RULES.HEARTBEAT_WINDOW_SECONDS * 1000) { m.suppressed++; return Object.assign({ persisted: false, batched: true, suppressed_in_window: m.suppressed }, boundInfo); }
   const r = await tx(async c => {
     const up = await c.query(`INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, $3)
@@ -480,7 +485,7 @@ async function state(workers) {
     const h = hbBy[w]; const claims = tasks.rows.filter(t => t.status === 'claimed' && t.claimed_by === w).map(t => t.task_id);
     const age = h ? h.age_s : null;
     const cv = controlView(ctl, w, h);
-    const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'grey';
+    const light = cv.paused ? 'grey' : age === null ? 'grey' : age <= RULES.GREEN_WITHIN_SECONDS ? 'green' : age <= RULES.AMBER_WITHIN_SECONDS ? 'amber' : 'red'; // COB-GROK-313: >10 min without a real check-in = red (was grey)
     // 4-color state machine on /hub/state too: progress >= 100 (not sleeping/paused/blocked) -> blue / complete
     return applyColorState({ agent: w, heartbeat: light, last_heartbeat_at: h ? h.last_persisted_at : null, active_claims: claims,
       assigned_open: tasks.rows.filter(t => t.status === 'open' && t.assigned_to === w).map(t => t.task_id),
@@ -662,9 +667,10 @@ async function readControls(q) {
 // running + overdue heartbeat -> red; running but never checked in -> grey (offline, never faked green).
 function effectiveStatus(paused, ageS) {
   if (paused) return { status: 'paused', color: 'grey' };
-  if (ageS === null || ageS === undefined) return { status: 'offline', color: 'grey' };
+  if (ageS === null || ageS === undefined) return { status: 'no_heartbeat', color: 'red' }; // COB-GROK-313: never checked in = no heartbeat (was offline/grey)
   if (ageS <= RULES.GREEN_WITHIN_SECONDS) return { status: 'active', color: 'green' };
-  return { status: 'overdue', color: 'red' };
+  if (ageS <= RULES.AMBER_WITHIN_SECONDS) return { status: 'stalled', color: 'amber' }; // COB-GROK-313: 2-10 min since a real check-in
+  return { status: 'no_heartbeat', color: 'red' }; // was 'overdue'
 }
 function controlView(ctl, agent, hbRow) {
   const rec = ctl.agents[agent] || {};
@@ -673,7 +679,7 @@ function controlView(ctl, agent, hbRow) {
   const age = hbRow ? hbRow.age_s : null;
   const eff = sleeping ? { status: 'sleeping', color: 'grey' } : effectiveStatus(paused, age);
   return Object.assign({ agent, controllable: CONTROL_AGENTS.includes(agent), paused, sleeping, sleep_snapshot: rec.sleep_snapshot || null, run_state: sleeping ? 'sleeping' : (paused ? 'paused' : 'active') },
-    eff, { clock_state: sleeping ? 'SLEEPING' : (paused ? 'CLOCKED OFF' : (eff.color === 'green' ? 'CLOCKED ON' : 'OFFLINE')), can_claim_tasks: !paused && !sleeping, last_heartbeat_age_s: age,
+    eff, { clock_state: sleeping ? 'SLEEPING' : (paused ? 'CLOCKED OFF' : (eff.color === 'green' ? 'CLOCKED ON' : eff.status === 'stalled' ? 'STALLED' : eff.status === 'no_heartbeat' ? 'NO HEARTBEAT' : 'OFFLINE')), can_claim_tasks: !paused && !sleeping, last_heartbeat_age_s: age,
       updated_by: rec.updated_by || null, updated_at: rec.updated_at || null });
 }
 function applyColorState(view, blockedAgents) {
@@ -1434,6 +1440,13 @@ async function autoReassign(c, t, row) {
   return peer;
 }
 let dispatching = null;
+// COB-GROK-313: true only when the agent itself POSTed /hub/heartbeat to this process within the lane heartbeat check window.
+// (Claims write hub_heartbeats too, so that table cannot prove a worker is running.) HUB_LANE_REQUIRE_LIVE=0 restores the old behaviour.
+function laneAgentLive(agent) {
+  if (process.env.HUB_LANE_REQUIRE_LIVE === '0') return true;
+  const m = hbMemo.get(agent);
+  return !!(m && m.lastSeenMs && Date.now() - m.lastSeenMs <= laneRules.AGENT_LANE_HEARTBEAT_CHECK_SECONDS * 1000);
+}
 const idleSeen = new Map(); // agent -> true while already reported idle to its lane chief
 function dispatchSoon() { setImmediate(() => { dispatchAll().catch(() => {}); }); }
 async function dispatchAll() {
@@ -1462,12 +1475,18 @@ async function dispatchLane(lane, depth) {
         }
       }
       if (m.active > 0 || pending) idleSeen.delete(m.agent);
-      if (m.active === 0 && pending) starts.push(m.agent);
+      if (m.active === 0 && pending) {
+        // COB-GROK-313: only auto-start (server-side claim) for an agent with a REAL recent check-in. Starting a claim for an agent with
+        // no running worker meant nobody renewed the (then 30s) lane lease, so every task parked ~31 s later and the chief re-dispatched it
+        // (claim -> park -> reassign churn). Without a live heartbeat the task stays pending (open, assigned) until the worker beats.
+        if (laneAgentLive(m.agent)) starts.push(m.agent);
+        else actions.push({ type: 'lane.start_deferred', agent: m.agent, lane, reason: 'no live heartbeat within ' + laneRules.AGENT_LANE_HEARTBEAT_CHECK_SECONDS + 's' });
+      }
     }
   });
   for (const a of starts) {
     try {
-      const r = await claimInner(a, null); // own assigned pending task (assigned_to = agent first); lease = 30s agent-lane lease
+      const r = await claimInner(a, null); // own assigned pending task (assigned_to = agent first); lease = agent-lane lease (240s)
       actions.push({ type: 'lane.started', agent: a, task_id: r.task.task_id, lane, lease_seconds: laneRules.leaseFor(a, leasePark.effective()) });
     } catch (e) { actions.push({ type: 'lane.start_failed', agent: a, lane, code: e.code || 'ERR' }); }
   }

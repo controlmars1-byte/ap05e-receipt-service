@@ -37,3 +37,11 @@ Note: a lease is a *renewal* timeout, not a task-duration cap: a task may run fo
 
 ## Tests
 `TEST_DATABASE_URL=postgres://.../<disposable_test_db> node test-worker-lease-park.js` (one scenario runs ~55 s in real time).
+
+
+## Agent-lane lease and live-worker dispatch (COB-GROK-313, 14 Dec 2026)
+* **Agent-lane lease is now 240 s** (HUB_AGENT_LANE_LEASE_SECONDS, default was 30). Chiefs keep the calibrated lease (HUB_LEASE_SECONDS, default 240). The alert reason text, lease_seconds in task.parked payloads, bound-heartbeat replies and /hub/lane-queues now all report the lease that was actually applied, so they agree.
+* **Root cause of the 31-32 s parks (12:53-13:00 AEDT):** lane dispatch claimed tasks server-side for lane agents (DOT_TWO, DOT_TWO_THREE, DOT_THREE, GEMINI, GROK_BUILD, GROK_AGENT_3, GROK_AGENT_6) that had no running worker to renew them. Nothing called /hub/heartbeat, so each 30 s lease expired and the next sweep (claims, /hub/state, 15 s sweeper) parked it at ~31-32 s; the lane chief then auto-reassigned and re-dispatched it (claim -> park -> reassign churn; BLK-208 reached attempt 16). The 15 s heartbeat window was not involved. Each churned claim also reset the agent's progress to 0 % and wrote a heartbeat row, which made those agents look green and collapsed the Page 1 milestone bars.
+* **Fix:** lane dispatch only auto-starts an agent that has itself POSTed /hub/heartbeat within HUB_AGENT_LANE_HEARTBEAT_SECONDS (60 s). Otherwise the task stays pending (open, assigned) and starts as soon as the worker checks in. HUB_LANE_REQUIRE_LIVE=0 restores the old behaviour.
+* **Status colours (same change):** a claim no longer writes a heartbeat (it only records the active task id), so green means a real check-in within 120 s. 120-600 s since a real check-in = amber STALLED; longer, or never = red NO HEARTBEAT (previously red "overdue" / grey "offline").
+* **Park reason text:** now reads "lease expired: no heartbeat or renewal from <worker> for Ns since its last renewal (lease 240s; heartbeat window 15s) - worker not running or not renewing".

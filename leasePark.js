@@ -88,7 +88,7 @@ function recompute(gaps) { cur = Object.assign(computeLease(gaps), { at: new Dat
 function _reset() { cur = null; }
 
 // Alert payload for Tiffany (webhook event task.parked). Contains no secrets: only ids, titles, worker names, timings.
-function parkedAlertPayload(t, laneLabel) {
+function parkedAlertPayload(t, laneLabel, leaseSecs) {
   const mins = Math.round((t.parked_runtime_seconds || 0) / 60);
   const sinceRenew = t.parked_last_renewed_at && t.parked_at ? Math.max(0, Math.round((new Date(t.parked_at) - new Date(t.parked_last_renewed_at)) / 1000)) : null;
   return {
@@ -96,7 +96,7 @@ function parkedAlertPayload(t, laneLabel) {
     task_id: t.task_id, title: t.title, agent: t.parked_worker, worker: t.parked_worker, lane: laneLabel || null,
     claim_generation: t.parked_claim_generation, claimed_at: t.parked_claimed_at, last_renewed_at: t.parked_last_renewed_at,
     parked_at: t.parked_at, elapsed_runtime_seconds: t.parked_runtime_seconds, seconds_since_last_renewal: sinceRenew,
-    lease_seconds: effective(), attempt_count: t.attempt_count, reason: t.parked_reason,
+    lease_seconds: Number.isInteger(leaseSecs) ? leaseSecs : effective(), attempt_count: t.attempt_count, reason: t.parked_reason, // COB-GROK-313: the lease actually applied (agent-lane lease for lane workers)
     action: 'Parked, not retried. Release deliberately with POST /hub/unpark (MASTER_GROK or DOT_CHIEF) after checking the worker.',
     message: 'ALERT Tiffany: task ' + t.task_id + ' parked — ' + (t.parked_worker || 'worker') + ' stopped renewing its lease after ' + mins + ' min of work (' + t.parked_reason + '). Not retried; release it when ready.',
   };

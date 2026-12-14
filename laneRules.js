@@ -2,14 +2,14 @@
 // Standing lane rules (Tiffany, 13 Dec 2026 7:05-7:07 PM AEDT).
 //  1. Chief-only exclusive claim: tasks on a Chief board (assigned_to DOT_CHIEF / MASTER_GROK / ASTRA) may be claimed, started,
 //     completed or failed ONLY by that chief. Anyone else -> 403 CHIEF_ONLY_FORBIDDEN + chief.claim_rejected alert for Tiffany.
-//  2. Agent lanes (non-chief workers) use their own 30-second worker lease (AGENT_LANE_LEASE_SECONDS, separate from the chiefs'
+//  2. Agent lanes (non-chief workers) use their own worker lease (AGENT_LANE_LEASE_SECONDS, 240 s since 14 Dec 2026 1:05 PM AEDT, was 30 s; separate from the chiefs'
 //     calibrated lease) and a 60-second heartbeat check (AGENT_LANE_HEARTBEAT_CHECK_SECONDS).
 //  3. When an agent-lane lease expires the task is parked (alert, no blind retry) and that lane's chief automatically reassigns it
 //     to the next available agent in the SAME lane (audit event TASK_UNPARKED auto:true, new claim generation on pickup).
 //  4. Strict lane isolation: an agent outside the task's lane (and not that lane's chief) is rejected 403 CROSS_LANE_FORBIDDEN +
 //     lane.cross_lane_rejected alert. Agents never enter Chief boards or another lane.
 function intEnv(name,def,min,max,env){const raw=(env||process.env)[name];if(raw===undefined||raw===null||String(raw).trim()==='')return def;const n=Number(raw);return Number.isInteger(n)&&n>=min&&n<=max?n:def;}
-const AGENT_LANE_LEASE_SECONDS=intEnv('HUB_AGENT_LANE_LEASE_SECONDS',30,5,1800);
+const AGENT_LANE_LEASE_SECONDS=intEnv('HUB_AGENT_LANE_LEASE_SECONDS',240,5,1800);
 const AGENT_LANE_HEARTBEAT_CHECK_SECONDS=intEnv('HUB_AGENT_LANE_HEARTBEAT_SECONDS',60,5,3600);
 // Chief board owner == assigned_to value of that board's tasks.
 const CHIEF_BOARD_OWNERS=Object.freeze(['DOT_CHIEF','MASTER_GROK','ASTRA']);
@@ -27,7 +27,7 @@ function laneOf(agent){for(const [k,l] of Object.entries(LANES))if(l.members.inc
 function laneOfOwner(owner){return laneOf(owner)||(Object.entries(LANES).find(([,l])=>l.queueOwner===owner)||[null])[0];}
 function isChiefBoardOwner(agent){return CHIEF_BOARD_OWNERS.includes(agent);}
 function isLaneWorker(agent){return laneOf(agent)!==null;}
-// Lease seconds for a claimant: agent-lane workers get the dedicated 30s lease, everyone else (chiefs) the calibrated chief lease.
+// Lease seconds for a claimant: agent-lane workers get the dedicated agent-lane lease (240s), everyone else (chiefs) the calibrated chief lease.
 // HUB_LANE_RULES=0 switches every lane rule off (legacy hub behaviour) — only the pre-existing NPS-212/Hub V2 test suites set it.
 function enabled(){return process.env.HUB_LANE_RULES!=='0';}
 function leaseFor(agent,chiefLease){return enabled()&&isLaneWorker(agent)?AGENT_LANE_LEASE_SECONDS:chiefLease;}

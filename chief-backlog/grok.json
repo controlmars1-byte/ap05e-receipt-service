@@ -29,15 +29,6 @@
     },
     {
       "slot": 3,
-      "task_id": "COB-GROK-318",
-      "title": "Detect and configure dual GT Media monitors (left and right, power in U3 port) as extended displays on mars-Latitude-5300 via Grok Terminal and verify both visible to Chromium",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 4,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -46,7 +37,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 4,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -65,8 +56,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 13:52 AEDT",
+  "updated": "2026-12-14 13:53 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-318",
+      "title": "Detect and configure dual GT Media monitors (left and right, power in U3 port) as extended displays on mars-Latitude-5300 via Grok Terminal and verify both visible to Chromium",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T13:53:02+11:00",
+      "completed_at": "2026-12-14T13:53:02+11:00",
+      "clocked_out_at": "2026-12-14T13:53:02+11:00"
+    },
     {
       "task_id": "COB-GROK-321",
       "title": "Start Chief of Dot with Dot 1, 2 and 3 as Hub workers; release the 29 parked tasks only after all four heartbeats hold green for one minute; confirm panel three live and dashboard visible",
@@ -167,18 +169,6 @@
       "clocked_in_at": "2026-12-14T13:08:04+11:00",
       "completed_at": "2026-12-14T13:08:04+11:00",
       "clocked_out_at": "2026-12-14T13:08:04+11:00"
-    },
-    {
-      "task_id": "COB-GROK-308",
-      "title": "Research Piper local TTS versus Microsoft cloud as Dot's voice and recommend fallback or primary, post findings in chat",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:51:06+11:00",
-      "auto_claimed": true,
-      "completed_at": "2026-12-14T13:04:44+11:00",
-      "clocked_out_at": "2026-12-14T13:04:44+11:00"
     }
   ],
   "archived_active": [

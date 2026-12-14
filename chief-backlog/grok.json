@@ -9,6 +9,15 @@
   "active": [
     {
       "slot": 1,
+      "task_id": "COB-GROK-324",
+      "title": "Replace the laptop boot default: once the laptop boots and remote desktop is up, Master Bot opens its chat and starts the outbound call to Tiffany before any other task",
+      "lane": "MASTER_GROK",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 2,
       "task_id": "COB-GROK-323",
       "title": "Chief of Dot unblocks or reassigns the three blocked Dot game tasks: two 3D mesh exports and one game build on real hardware, then reports each Dot's status",
       "lane": "MASTER_GROK",
@@ -17,7 +26,7 @@
       "completed": false
     },
     {
-      "slot": 2,
+      "slot": 3,
       "task_id": "COB-GROK-322",
       "title": "On boot, once the laptop connects to the remote hub, Master Bot's first action is to call out to the hub automatically, saved permanently in the startup config",
       "lane": "MASTER_GROK",
@@ -28,7 +37,7 @@
       "auto_claimed": true
     },
     {
-      "slot": 3,
+      "slot": 4,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -37,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 4,
+      "slot": 5,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -46,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 5,
+      "slot": 6,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",

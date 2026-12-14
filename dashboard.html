@@ -37,6 +37,14 @@ button.lock.on{border-color:var(--amber);color:var(--amber)}button.all{border-co
 .sleep-num{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;font-size:18px;font-weight:900;margin-bottom:8px}
 .sleep-tile.awake .sleep-num{background:rgba(34,197,94,.18);color:#4ade80;border:1px solid #22c55e}
 .sleep-tile.asleep .sleep-num{background:rgba(99,102,241,.2);color:#a5b4fc;border:1px solid #6366f1}
+.swap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:10px}
+.swap-card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px;font-size:12px}
+.swap-card.awake{border-color:#22c55e}.swap-card.asleep{border-color:#6366f1;background:#0e1220}
+.swap-card button{padding:6px 10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;cursor:pointer;font-weight:700;margin:4px 4px 0 0}
+.swap-card button.sl{border-color:#6366f1}.swap-card button.ac{border-color:#22c55e}
+.swap-card select{background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:6px;padding:4px;max-width:100%}
+.swap-meter{height:8px;border-radius:6px;background:#1e293b;overflow:hidden;margin:4px 0}.swap-meter>div{height:100%;background:#22c55e}
+.swap-meter.low>div{background:#ef4444}
 .sleep-snap{font-size:11px;color:var(--mut);margin-top:6px;line-height:1.35}
 .top-ctl-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .top-ctl-label{font-size:12px;font-weight:700;color:var(--mut);margin-right:2px}
@@ -736,6 +744,13 @@ html.tv-page-fit::before{content:"";position:fixed;inset:2px;box-sizing:border-b
     <h2 style="margin:0 0 6px;font-size:17px">Sleep Mode — Lane Toggles (1–8)</h2>
     <div style="font-size:13px;color:var(--mut)">Click any numbered lane icon to toggle full Sleep Mode or Wake. <strong>Snapshot-on-Sleep / Resume-on-Wake</strong> is permanently enabled: sleeping saves current task, progress %, PR branch, last commit, and context before stopping heartbeats and claims; waking restores the exact saved state.</div>
     <div id="sleep-grid" class="sleep-grid"></div>
+    <div id="agent-swap" style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+      <h2 style="margin:0 0 6px;font-size:17px">Agent Swap — Sleep · Activate · Usage</h2>
+      <div style="font-size:13px;color:var(--mut)">One card per agent tile above. <strong>Sleep</strong> writes a handoff snapshot first, then puts the agent to sleep. <strong>Activate</strong> wakes the agent picked in the list (optionally Low-power) and hands it the latest handoff. Needs your Hub token (top bar).</div>
+      <div id="swap-auto" style="font-size:13px;margin-top:8px"></div>
+      <div id="swap-grid" class="swap-grid"></div>
+      <div id="swap-msg" style="font-size:12px;margin-top:6px;color:var(--mut)" aria-live="polite"></div>
+    </div>
   </div>
 </div>
 <div id="page-astra-wrap" style="display:none" lang="en">
@@ -2083,4 +2098,52 @@ window.renderDotTree=function(S){
 };
 })();
 </script>
+<script>
+(function(){
+  var g=function(id){return document.getElementById(id)};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function tok(){try{return sessionStorage.getItem('hubtok')||''}catch(e){return ''}}
+  var ST=null,busy=false;
+  function msg(t,err){var m=g('swap-msg');if(m){m.textContent=t;m.style.color=err?'#f87171':'#94a3b8'}}
+  async function load(){
+    if(!g('swap-grid'))return;
+    try{var r=await fetch('/hub/swap/state',{cache:'no-store'});if(!r.ok)throw Error('state '+r.status);ST=await r.json();render()}catch(e){msg('Agent Swap state unavailable: '+e.message,true)}
+  }
+  function nm(a){var x=(ST.agents||[]).find(function(y){return y.agent===a});return x?x.name:a}
+  function render(){
+    var grid=g('swap-grid');if(!grid||!ST)return;grid.textContent='';var have=!!tok();
+    var au=ST.auto_sleep||{};var ae=g('swap-auto');
+    if(ae)ae.innerHTML='<strong>Master Bot auto-sleep threshold:</strong> '+esc(au.threshold_left_pct)+'% weekly Grok usage left → sleep + hand off to '+esc(nm(au.target))+'. Now: '+(au.current_left_pct==null?'no figure entered':esc(au.current_left_pct)+'% left'+(au.as_of?' (as of '+esc(new Date(au.as_of).toLocaleString('en-AU',{timeZone:'Australia/Melbourne',hour12:true}))+' AEDT)':''))+' · '+(au.below_threshold?'<span style="color:#f87171;font-weight:700">BELOW threshold</span>':'above threshold')+' · watcher '+(au.armed?'<span style="color:#4ade80">ARMED</span>':'<span style="color:#fbbf24">NOT armed</span>');
+    (ST.agents||[]).forEach(function(a){
+      var c=document.createElement('div');c.className='swap-card '+(a.sleeping?'asleep':'awake');c.setAttribute('data-agent',a.agent);
+      var u=a.usage||{};var meter='';
+      if(u.measured){var left=Number(u.left_pct);meter='<div class="swap-meter'+(left<10?' low':'')+'"><div style="width:'+Math.max(0,Math.min(100,left))+'%"></div></div><div>'+esc(u.label)+': <strong>'+esc(u.used_pct)+'% used · '+esc(u.left_pct)+'% left</strong>'+(u.resets_at_melbourne?' · resets '+esc(u.resets_at_melbourne):'')+'<br><span style="color:#94a3b8">as of '+esc(u.as_of_melbourne)+'</span></div>'}
+      else meter='<div style="color:#94a3b8">Usage: '+esc(u.label)+'</div>';
+      var opts=[a.agent].concat(a.escalate_to||[]).filter(function(x,i,arr){return arr.indexOf(x)===i});
+      var sel='<select aria-label="Replacement / escalate target for '+esc(a.name)+'">'+opts.map(function(x){return '<option value="'+esc(x)+'"'+(x===a.default_replacement?' selected':'')+'>'+(x===a.agent?'This agent ('+esc(a.name)+')':esc(nm(x)))+'</option>'}).join('')+'</select>';
+      var ho=a.last_handoff?('Last handoff #'+a.last_handoff.id+' · '+esc(a.last_handoff.created_at_melbourne)):'No handoff yet';
+      c.innerHTML='<div style="font-weight:800;font-size:14px">'+esc(a.name)+'</div><div style="font-weight:700;color:'+(a.sleeping?'#a5b4fc':'#4ade80')+'">'+(a.sleeping?'ASLEEP':'AWAKE')+(a.low_power?' · LOW POWER':'')+(a.replaced_by?' · replaced by '+esc(nm(a.replaced_by)):'')+(a.replacing?' · covering for '+esc(nm(a.replacing)):'')+'</div>'+meter+
+        (a.agent==='MASTER_GROK'&&au.threshold_left_pct!=null?'<div style="margin-top:3px">Auto-sleep below <strong>'+esc(au.threshold_left_pct)+'% left</strong> → '+esc(nm(au.target))+'</div>':'')+
+        '<div style="color:#94a3b8;margin-top:3px">'+ho+(a.pending_handoff_id?' · pending #'+a.pending_handoff_id+(a.handoff_acked_at?' (read)':' (unread)'):'')+'</div>'+
+        '<div style="margin-top:6px"><button type="button" class="sl">Sleep</button></div>'+
+        '<div style="margin-top:6px">Activate: '+sel+' <label><input type="checkbox" class="lp"> Low-power</label><br><button type="button" class="ac">Activate</button></div>'+
+        '<details style="margin-top:4px;color:#94a3b8"><summary>What Sleep does</summary>'+esc(a.sleep_effect)+'</details>';
+      var sb=c.querySelector('button.sl'),ab=c.querySelector('button.ac');
+      sb.disabled=ab.disabled=!have||busy;
+      sb.addEventListener('click',function(){if(!confirm('Sleep '+a.name+'? A handoff snapshot is written first.'))return;post('/hub/swap/sleep',{agent:a.agent,reason:'Sleep button (dashboard)'})});
+      ab.addEventListener('click',function(){var t=c.querySelector('select').value;var lp=c.querySelector('input.lp').checked;post('/hub/swap/activate',{agent:t,from:t===a.agent?null:a.agent,low_power:lp})});
+      grid.appendChild(c);
+    });
+    if(!have)msg('Enter your Hub token in the top bar to use Sleep / Activate.');
+  }
+  async function post(path,body){
+    busy=true;render();msg('Working…');
+    try{var r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok()},body:JSON.stringify(body)});var j=await r.json().catch(function(){return{}});
+      if(!r.ok)msg('Error '+r.status+': '+(j.error||''),true);else{msg(path.indexOf('sleep')>0?('Asleep. Handoff #'+(j.handoff&&j.handoff.id)+' written.'):('Activated '+nm(j.agent)+(j.low_power?' (low power)':'')+(j.pending_handoff_id?' with handoff #'+j.pending_handoff_id:'')+'.'));if(j.state)ST=j.state}
+    }catch(e){msg('Request failed: '+e.message,true)}
+    busy=false;render();
+  }
+  load();setInterval(load,15000);
+})();
+<\/script>
 </body></html>

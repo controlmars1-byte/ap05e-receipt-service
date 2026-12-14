@@ -952,6 +952,60 @@ function renderDeployAuth(req, identify) {
   return a.length === b.length && crypto18.timingSafeEqual(a, b);
 }
 
+// Shared Sleep/Wake core (used by /hub/sleep, /hub/wake and the Agent Swap module). Behaviour unchanged.
+async function sleepWakeCore(agent, target, isSleep, b) {
+    let snapshotOut = null;
+    await tx(async c => {
+      const { rows: [curCtl] } = await c.query('SELECT payload FROM hub_role_controls WHERE role_key = $1', [AGENT_KEY_PREFIX + target]);
+      const { rows: [curHb] } = await c.query('SELECT last_task_id FROM hub_heartbeats WHERE agent = $1', [target]);
+      const { rows: [curPrg] } = await c.query('SELECT progress_pct, progress_label FROM hub_agent_progress WHERE agent = $1', [target]);
+      if (isSleep) {
+        const snap = {
+          agent: target,
+          task_id: (typeof b.task_id === 'string' && b.task_id.trim()) ? b.task_id.trim() : (curHb && curHb.last_task_id ? curHb.last_task_id : null),
+          progress_pct: clampPct(b.progress_pct) !== null ? clampPct(b.progress_pct) : (curPrg ? Number(curPrg.progress_pct) || 0 : 0),
+          progress_label: optStr(b.progress_label, 160) || (curPrg ? curPrg.progress_label : null),
+          pr_branch: optStr(b.pr_branch, 160),
+          last_commit: optStr(b.last_commit, 64),
+          context: optStr(b.context, 500),
+          slept_at: new Date().toISOString()
+        };
+        snapshotOut = snap;
+        await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload, updated_at)
+            VALUES ($1,$2,'sleeping',$3,$4::jsonb,now())
+            ON CONFLICT (role_key) DO UPDATE SET holder = EXCLUDED.holder, mode = 'sleeping', updated_by = EXCLUDED.updated_by, payload = EXCLUDED.payload, updated_at = now()`,
+          [AGENT_KEY_PREFIX + target, target, agent, JSON.stringify({ paused: true, sleeping: true, snapshot: snap })]);
+        await c.query('DELETE FROM hub_heartbeats WHERE agent = $1', [target]);
+        hbMemo.delete(target);
+        hbBatchQueue.delete(target);
+        await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5)',
+          [target, laneFor(target), 'SLEEP', usagePct(b.usage_pct), optStr(b.note, 300) || 'Snapshot saved; full sleep mode']);
+        await evSoft(c, 'AGENT_SLEEP', agent, { agent: target, snapshot: snap });
+      } else {
+        const saved = (curCtl && curCtl.payload && curCtl.payload.snapshot) ? curCtl.payload.snapshot : {};
+        const restoredTask = (typeof b.task_id === 'string' && b.task_id.trim()) ? b.task_id.trim() : (saved.task_id || null);
+        const restoredPct = clampPct(b.progress_pct) !== null ? clampPct(b.progress_pct) : (saved.progress_pct != null ? Number(saved.progress_pct) : 0);
+        const restoredLabel = optStr(b.progress_label, 160) || saved.progress_label || null;
+        snapshotOut = Object.assign({}, saved, { task_id: restoredTask, progress_pct: restoredPct, progress_label: restoredLabel, woken_at: new Date().toISOString() });
+        await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload, updated_at)
+            VALUES ($1,$2,'active',$3,$4::jsonb,now())
+            ON CONFLICT (role_key) DO UPDATE SET holder = EXCLUDED.holder, mode = 'active', updated_by = EXCLUDED.updated_by, payload = EXCLUDED.payload, updated_at = now()`,
+          [AGENT_KEY_PREFIX + target, target, agent, JSON.stringify({ paused: false, sleeping: false, snapshot: snapshotOut })]);
+        await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
+          'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = $2, pings_in_window = 1',
+          [target, restoredTask]);
+        hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
+        await upsertProgress(c, target, restoredPct, restoredLabel);
+        await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5)',
+          [target, laneFor(target), 'WAKE', null, 'Resumed from sleep snapshot']);
+        await evSoft(c, 'AGENT_WAKE', agent, { agent: target, snapshot: snapshotOut });
+      }
+    });
+    hooks.fireAsync('agent.sleep_toggled', { lane: laneFor(target), agent: target, sleeping: isSleep, clock_state: isSleep ? 'SLEEPING' : 'CLOCKED ON', by: agent });
+    return snapshotOut;
+}
+let _agentSwap = null;
+const agentSwapRouter = () => _agentSwap || (_agentSwap = require('./agentSwap').create({ CONTROL_AGENTS, normAgent, readControls, sleepWake: sleepWakeCore, CHIEFS }));
 function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
   tokenCheckWorkers = WORKERS;
   // Idle-loop lane guard (1 active + 1 pending per agent, 3 agents per lane): a board is "busy" while its chief owns an in-flight (claimed) hub task,
@@ -970,6 +1024,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
     if (!p.startsWith('/hub')) return false;
     try {
       if (await require('./chiefOfStaff').route({req,res,p,send,readJson})) return true;
+      if (await agentSwapRouter().route({req,res,p,url,pool,send,readJson,identify,CORS,ready:!!pool&&dbState.connected})) return true; // Agent Swap: /hub/swap/*, /hub/usage
       if (await require('./autopilot').route({req,res,p,send,readJson})) return true;
       if (await require('./chiefChat').route({req,res,p,url,send})) return true;
       if (await chiefTasks.route({req,res,p,url,pool,tx,send,readJson,ready:!!pool&&dbState.connected})) return true;
@@ -1236,54 +1291,7 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
         const isSleep = p === '/hub/sleep';
         const target = normAgent(b.agent || agent);
         if (!CONTROL_AGENTS.includes(target)) throw new HubError(400, 'VALIDATION', 'agent must be one of ' + CONTROL_AGENTS.join(', '));
-        let snapshotOut = null;
-        await tx(async c => {
-          const { rows: [curCtl] } = await c.query('SELECT payload FROM hub_role_controls WHERE role_key = $1', [AGENT_KEY_PREFIX + target]);
-          const { rows: [curHb] } = await c.query('SELECT last_task_id FROM hub_heartbeats WHERE agent = $1', [target]);
-          const { rows: [curPrg] } = await c.query('SELECT progress_pct, progress_label FROM hub_agent_progress WHERE agent = $1', [target]);
-          if (isSleep) {
-            const snap = {
-              agent: target,
-              task_id: (typeof b.task_id === 'string' && b.task_id.trim()) ? b.task_id.trim() : (curHb && curHb.last_task_id ? curHb.last_task_id : null),
-              progress_pct: clampPct(b.progress_pct) !== null ? clampPct(b.progress_pct) : (curPrg ? Number(curPrg.progress_pct) || 0 : 0),
-              progress_label: optStr(b.progress_label, 160) || (curPrg ? curPrg.progress_label : null),
-              pr_branch: optStr(b.pr_branch, 160),
-              last_commit: optStr(b.last_commit, 64),
-              context: optStr(b.context, 500),
-              slept_at: new Date().toISOString()
-            };
-            snapshotOut = snap;
-            await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload, updated_at)
-                VALUES ($1,$2,'sleeping',$3,$4::jsonb,now())
-                ON CONFLICT (role_key) DO UPDATE SET holder = EXCLUDED.holder, mode = 'sleeping', updated_by = EXCLUDED.updated_by, payload = EXCLUDED.payload, updated_at = now()`,
-              [AGENT_KEY_PREFIX + target, target, agent, JSON.stringify({ paused: true, sleeping: true, snapshot: snap })]);
-            await c.query('DELETE FROM hub_heartbeats WHERE agent = $1', [target]);
-            hbMemo.delete(target);
-            hbBatchQueue.delete(target);
-            await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5)',
-              [target, laneFor(target), 'SLEEP', usagePct(b.usage_pct), optStr(b.note, 300) || 'Snapshot saved; full sleep mode']);
-            await evSoft(c, 'AGENT_SLEEP', agent, { agent: target, snapshot: snap });
-          } else {
-            const saved = (curCtl && curCtl.payload && curCtl.payload.snapshot) ? curCtl.payload.snapshot : {};
-            const restoredTask = (typeof b.task_id === 'string' && b.task_id.trim()) ? b.task_id.trim() : (saved.task_id || null);
-            const restoredPct = clampPct(b.progress_pct) !== null ? clampPct(b.progress_pct) : (saved.progress_pct != null ? Number(saved.progress_pct) : 0);
-            const restoredLabel = optStr(b.progress_label, 160) || saved.progress_label || null;
-            snapshotOut = Object.assign({}, saved, { task_id: restoredTask, progress_pct: restoredPct, progress_label: restoredLabel, woken_at: new Date().toISOString() });
-            await c.query(`INSERT INTO hub_role_controls (role_key, holder, mode, updated_by, payload, updated_at)
-                VALUES ($1,$2,'active',$3,$4::jsonb,now())
-                ON CONFLICT (role_key) DO UPDATE SET holder = EXCLUDED.holder, mode = 'active', updated_by = EXCLUDED.updated_by, payload = EXCLUDED.payload, updated_at = now()`,
-              [AGENT_KEY_PREFIX + target, target, agent, JSON.stringify({ paused: false, sleeping: false, snapshot: snapshotOut })]);
-            await c.query('INSERT INTO hub_heartbeats (agent, last_persisted_at, last_task_id, pings_in_window) VALUES ($1, now(), $2, 1) ' +
-              'ON CONFLICT (agent) DO UPDATE SET last_persisted_at = now(), last_task_id = $2, pings_in_window = 1',
-              [target, restoredTask]);
-            hbMemo.set(target, { lastPersistedMs: Date.now(), pings: 1 });
-            await upsertProgress(c, target, restoredPct, restoredLabel);
-            await c.query('INSERT INTO hub_clock_events (agent, lane, action, usage_pct, note) VALUES ($1,$2,$3,$4,$5)',
-              [target, laneFor(target), 'WAKE', null, 'Resumed from sleep snapshot']);
-            await evSoft(c, 'AGENT_WAKE', agent, { agent: target, snapshot: snapshotOut });
-          }
-        });
-        hooks.fireAsync('agent.sleep_toggled', { lane: laneFor(target), agent: target, sleeping: isSleep, clock_state: isSleep ? 'SLEEPING' : 'CLOCKED ON', by: agent });
+        const snapshotOut = await sleepWakeCore(agent, target, isSleep, b);
         return send(res, 200, Object.assign({ ok: true, agent: target, sleeping: isSleep, clock_state: isSleep ? 'SLEEPING' : 'CLOCKED ON', snapshot: snapshotOut }, await getControls()), CORS), true;
       }
       if (p === '/hub/reset-card') {

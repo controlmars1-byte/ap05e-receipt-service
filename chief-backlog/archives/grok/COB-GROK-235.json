@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-235",
+  "title": "Send Grok Terminal the reboot test plan and get it to verify Dot listening, the hub key, the 7B model, echo cancellation and the PIN all auto-start, without rebooting",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T11:27:59+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-235.json",
+  "folder_path": "/workspace/archives/grok/"
+}

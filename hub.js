@@ -5,6 +5,7 @@ const chiefIntake = require('./chiefIntake');
 const agentTraces = require('./agentTraces'); // step-level run tracing (detail layer beside heartbeats)
 const stateVisibility = require('./stateVisibility');
 const {dashboardPolicy} = require('./dashboardSecurity');
+const hubFont = require('./hubFont');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
 const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
 const laneRules = require('./laneRules'); // 13 Dec 2026: chief-only claims, agent-lane 30s lease, same-lane help, lane efficiency dispatch
@@ -1016,6 +1017,8 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
             html = html.replace('</head>', '<script>window.__chiefOfStaff=' + boot + ';</script></head>');
           }
         } catch {}
+        const fontSteps = hubFont.resolveSteps(process.env.HUB_FONT_STEPS, url && url.searchParams && url.searchParams.get('font'));
+        html = hubFont.applyHtml(html, fontSteps);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
           'Content-Security-Policy': dashboardPolicy(html) });
         return res.end(html), true;

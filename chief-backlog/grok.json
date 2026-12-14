@@ -65,15 +65,6 @@
     },
     {
       "slot": 7,
-      "task_id": "COB-GROK-261",
-      "title": "Review the Hub V2 website and dashboard on Render and post a prioritized next-edits list as a card, review only",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 8,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -82,7 +73,7 @@
       "completed": false
     },
     {
-      "slot": 9,
+      "slot": 8,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -92,8 +83,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 11:42 AEDT",
+  "updated": "2026-12-14 11:43 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-261",
+      "title": "Review the Hub V2 website and dashboard on Render and post a prioritized next-edits list as a card, review only",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:43:02+11:00",
+      "completed_at": "2026-12-14T11:43:02+11:00",
+      "clocked_out_at": "2026-12-14T11:43:02+11:00"
+    },
     {
       "task_id": "COB-GROK-254",
       "title": "Broaden Dot research to listening accuracy and speech quality with one combined recommendation, report only",
@@ -193,17 +195,6 @@
       "clocked_in_at": "2026-12-14T11:37:04+11:00",
       "completed_at": "2026-12-14T11:37:04+11:00",
       "clocked_out_at": "2026-12-14T11:37:04+11:00"
-    },
-    {
-      "task_id": "COB-GROK-271",
-      "title": "Allow punctuation between Dot's wake words so Hey, Dot and Wake up, Dot wake Dot",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:36:45+11:00",
-      "completed_at": "2026-12-14T11:36:45+11:00",
-      "clocked_out_at": "2026-12-14T11:36:45+11:00"
     }
   ],
   "archived_active": [

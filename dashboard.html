@@ -2102,6 +2102,126 @@ window.renderDotTree=function(S){
 };
 })();
 </script>
+<style id="agent-desk-4-style">
+/* Agent Desk 4-panel group (14 Dec 2026): occupies the space of Panel 3 (top) and Panel 6 (below it), same column. Other panels untouched. */
+#grid .card.ad-host{position:relative;overflow:visible!important;z-index:4;background:transparent;border-color:transparent;box-shadow:none}
+#grid .card.ad-host > :not(.ad-group){display:none!important}
+#grid .ad-group{position:absolute;left:0;top:0;width:100%;height:100%;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.7fr) minmax(0,.85fr);grid-template-rows:1fr 1fr;gap:6px;box-sizing:border-box}
+#grid .ad-panel{min-width:0;min-height:0;overflow:auto;border:1px solid var(--line,#334155);border-radius:10px;background:var(--panel,#0f172a);padding:5px 6px;box-sizing:border-box;color:#e2e8f0;font-size:10.5px;line-height:1.2}
+#grid .ad-master{grid-column:1;grid-row:1 / span 2}
+#grid .ad-chatgpt{grid-column:2;grid-row:1}
+#grid .ad-grok{grid-column:2;grid-row:2}
+#grid .ad-vice{grid-column:3;grid-row:1 / span 2}
+#grid .ad-head{font-weight:800;font-size:12px;color:#fff;margin:0 0 3px;display:flex;align-items:center;gap:5px}
+#grid .ad-head .ad-pos{font:700 9px ui-monospace,monospace;color:#38bdf8;border:1px solid #334155;border-radius:4px;padding:0 3px}
+#grid .ad-bot{border:1px solid #1e293b;border-radius:7px;padding:3px 5px;margin:3px 0;background:rgba(2,6,23,.45)}
+#grid .ad-chatgpt .ad-bots,#grid .ad-grok .ad-bots{display:grid;grid-template-columns:1fr;gap:3px}
+#grid .ad-bot .ad-line.ad-prog{display:none}
+#grid .ad-panel,#grid .ad-panel *{overflow-wrap:normal;word-break:normal;hyphens:none}
+#grid .ad-bot{padding:2px 4px;margin:2px 0}
+#grid .ad-name{font-size:10px}
+#grid .ad-line{margin-top:0}
+#grid .ad-head{margin-bottom:1px}
+#grid .ad-name .ad-st{font-size:9.5px;margin-left:2px}
+#grid .ad-bot{line-height:1.15}
+#grid .ad-task{color:#cbd5e1;font-weight:400}
+#grid .ad-chatgpt .ad-bot,#grid .ad-grok .ad-bot{padding:1px 3px;margin:1px 0}
+#grid .ad-chatgpt,#grid .ad-grok{padding:2px 3px}
+#grid .ad-chatgpt .ad-name,#grid .ad-grok .ad-name,#grid .ad-chatgpt .ad-st,#grid .ad-grok .ad-st,#grid .ad-task{font-size:8.5px;white-space:nowrap}
+#grid .ad-chatgpt .ad-head,#grid .ad-grok .ad-head{font-size:10px;margin-bottom:0}
+#grid .ad-chatgpt .ad-name,#grid .ad-grok .ad-name{font-size:9.5px}
+#grid .ad-master .ad-name,#grid .ad-vice .ad-name{font-size:10px}
+#grid .ad-panel{padding:4px;font-size:9.5px}
+#grid .ad-head{font-size:11px;flex-wrap:wrap}
+#grid .ad-chatgpt .ad-bot,#grid .ad-grok .ad-bot{margin:0}
+#grid .ad-name{font-weight:800;color:#fff;font-size:11px}
+#grid .ad-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle;background:#475569}
+#grid .ad-bot[data-state="live"] .ad-dot,#grid .ad-solo[data-state="live"] .ad-dot{background:#4ade80;box-shadow:0 0 7px #4ade80}
+#grid .ad-bot[data-state="down"] .ad-dot,#grid .ad-solo[data-state="down"] .ad-dot{background:#ef4444;box-shadow:0 0 6px #ef4444}
+#grid .ad-st{font-weight:700}
+#grid .ad-bot[data-state="live"] .ad-st,#grid .ad-solo[data-state="live"] .ad-st{color:#4ade80}
+#grid .ad-bot[data-state="down"] .ad-st,#grid .ad-solo[data-state="down"] .ad-st{color:#f87171}
+#grid .ad-muted{color:#94a3b8}
+#grid .ad-nofeed{color:#94a3b8;font-style:italic}
+#grid .ad-line{margin-top:1px;word-break:break-word}
+</style>
+<script id="agent-desk-4">
+/* Agent Desk: 4 panels in the space of Panel 3 + Panel 6.
+   Left flank: Master Bot. Top centre: ChatGPT (Dot 1, Dot 2, Dot 3). Below centre: Grok (Grok Bot 1, 2, 3). Right flank: Vice Chief of Grok.
+   Every status comes only from that agent's OWN Hub row (last_heartbeat_age_s). Nothing is shared between bots and nothing is faked.
+   Agents with no Hub identity / no heartbeat ever recorded show "no live feed". */
+(function(){
+var BOTS={
+  DOT1:{label:'Dot 1',hub:'DOT_TWO',fresh:60},
+  DOT2:{label:'Dot 2',hub:'DOT_TWO_THREE',fresh:60},
+  DOT3:{label:'Dot 3',hub:'DOT_THREE',fresh:60},
+  GB1:{label:'Grok Bot 1',hub:'GROK_BOT_1',fresh:30},
+  GB2:{label:'Grok Bot 2',hub:'GROK_BOT_2',fresh:30},
+  GB3:{label:'Grok Bot 3',hub:'GROK_BOT_3',fresh:30},
+  MASTER:{label:'Master Bot',hub:'MASTER_GROK',fresh:120},
+  VICE:{label:'Vice Chief of Grok',hub:null,fresh:0}
+};
+var LAST=null;
+function fin(x){return x!==null&&x!==undefined&&Number.isFinite(Number(x))&&Number(x)>=0;}
+function ago(s){s=Number(s);if(s<90)return Math.round(s)+'s ago';if(s<5400)return Math.round(s/60)+' min ago';return Math.round(s/3600)+' h ago';}
+function mel(iso){try{return new Date(iso).toLocaleTimeString('en-AU',{timeZone:'Australia/Melbourne',hour12:true})}catch(e){return iso}}
+function row(S,id){if(!id)return null;return (S.agents||[]).filter(function(a){return a.agent===id;})[0]||null;}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+function view(S,b){
+  var a=row(S,b.hub);
+  if(!b.hub||!a||!fin(a.last_heartbeat_age_s)){
+    var why=!b.hub?'no heartbeat source registered':(!a?'not on the Hub':'never reported a heartbeat');
+    var extra='';
+    if(a&&(a.sleeping||a.paused))extra='Hub state: '+(a.sleeping?'sleeping':'paused')+(a.last_clock_at?' · last clock '+String(a.last_clock_action||'').toLowerCase()+' '+mel(a.last_clock_at):'');
+    return {state:'nofeed',status:'no live feed',detail:why,task:extra,src:b.hub?('Hub row '+b.hub):'no Hub identity'};
+  }
+  var age=Number(a.last_heartbeat_age_s), live=age<b.fresh&&!(a.sleeping||a.paused);
+  var task;
+  if(a.active_task)task='Task: '+a.active_task;
+  else if((a.active_claims||[]).length)task='Claimed: '+a.active_claims.join(', ');
+  else task='Idle · no task claimed';
+  var prog=a.progress_label?String(a.progress_label).replace(/^"|"$/g,''):'';
+  return {state:live?'live':'down',status:(live?'Live':'Down')+' · beat '+ago(age),detail:a.sleeping?'sleeping':'',task:task,prog:prog,src:'Hub row '+b.hub};
+}
+function botBox(S,key,solo){
+  var b=BOTS[key],v=view(S,b);
+  var d=el('div',solo?'ad-solo':'ad-bot');d.dataset.state=v.state;d.dataset.bot=key;d.title=b.label+' · source: '+v.src+(row(S,b.hub)&&row(S,b.hub).last_heartbeat_at?' · last beat '+mel(row(S,b.hub).last_heartbeat_at)+' AEDT':'')+(v.prog?' · '+v.prog:'');
+  if(!solo){var n=el('div','ad-name');n.appendChild(el('span','ad-dot'));n.appendChild(document.createTextNode(b.label));n.appendChild(el('span','ad-st'+(v.state==='nofeed'?' ad-nofeed':''),' · '+v.status.replace(' · beat ',' ')));d.appendChild(n);}
+  else {var n=el('div','ad-name');n.appendChild(el('span','ad-dot'));d.appendChild(n);}
+  if(solo)d.appendChild(el('div','ad-st'+(v.state==='nofeed'?' ad-nofeed':''),v.status));
+  if(v.detail)d.appendChild(el('div','ad-line ad-muted',v.detail));
+  if(v.state!=='nofeed'){if(!solo)n.appendChild(el('span','ad-line ad-task',' · '+v.task.replace('Idle · no task claimed','idle')));else d.appendChild(el('div','ad-line',v.task));if(v.prog)d.appendChild(el('div','ad-line ad-muted ad-prog',v.prog));}
+  else if(v.task)d.appendChild(el('div','ad-line ad-muted',v.task));
+  return d;
+}
+function panel(cls,pos,title){var p=el('div','ad-panel '+cls);var h=el('div','ad-head');if(pos)h.appendChild(el('span','ad-pos',pos));h.appendChild(document.createTextNode(title));p.appendChild(h);return p;}
+function build(S){
+  var g=el('div','ad-group');g.setAttribute('data-agent-desk','4');
+  var m=panel('ad-master','','Master Bot');m.appendChild(botBox(S,'MASTER',true));g.appendChild(m);
+  var c=panel('ad-chatgpt','','ChatGPT');var cb=el('div','ad-bots');['DOT1','DOT2','DOT3'].forEach(function(k){cb.appendChild(botBox(S,k));});c.appendChild(cb);g.appendChild(c);
+  var k=panel('ad-grok','','Grok');var kb=el('div','ad-bots');['GB1','GB2','GB3'].forEach(function(x){kb.appendChild(botBox(S,x));});k.appendChild(kb);g.appendChild(k);
+  var v=panel('ad-vice','','Vice Chief of Grok');v.appendChild(botBox(S,'VICE',true));g.appendChild(v);
+  return g;
+}
+function place(){
+  var S=LAST;if(!S)return;
+  var host=document.querySelector('#grid .card[data-agent="DOT_TWO_THREE"]');
+  if(!host)return;
+  host.classList.add('ad-host');
+  var grp=host.querySelector(':scope > .ad-group');
+  var snap=JSON.stringify(Object.keys(BOTS).map(function(k){var v=view(S,BOTS[k]);return [v.state,v.status.replace(/last beat \d+s ago/,'last beat'),v.task,v.prog,v.detail];}));
+  if(grp&&grp.dataset.key===snap)return;
+  var ng=build(S);ng.dataset.key=snap;
+  if(grp)host.replaceChild(ng,grp);else host.appendChild(ng);
+}
+window.renderAgentDesk4=function(S){LAST=S;place();};
+var grid=document.getElementById('grid');
+if(grid)new MutationObserver(function(){place();}).observe(grid,{childList:true});
+setInterval(function(){
+  fetch('/hub/state',{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.hub){LAST=j.hub;place();}}).catch(function(){});
+},5000);
+})();
+</script>
 <script>
 (function(){
   var g=function(id){return document.getElementById(id)};

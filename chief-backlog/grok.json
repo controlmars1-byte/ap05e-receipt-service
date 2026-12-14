@@ -38,15 +38,6 @@
     },
     {
       "slot": 4,
-      "task_id": "COB-GROK-314",
-      "title": "Standardize Hub V2 task lease to 240 seconds everywhere, fix the heartbeat window check that drops tasks at 32 seconds, verify tasks hold, then unpark",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 5,
       "task_id": "COB-GROK-281",
       "title": "Rename Chief of Dots to Chief of Dot everywhere on the laptop and confirm the API path still works",
       "lane": "MASTER_GROK",
@@ -55,7 +46,7 @@
       "completed": false
     },
     {
-      "slot": 6,
+      "slot": 5,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -64,7 +55,7 @@
       "completed": false
     },
     {
-      "slot": 7,
+      "slot": 6,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -76,6 +67,17 @@
   "backlog": [],
   "updated": "2026-12-14 13:28 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-314",
+      "title": "Standardize Hub V2 task lease to 240 seconds everywhere, fix the heartbeat window check that drops tasks at 32 seconds, verify tasks hold, then unpark",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T13:28:19+11:00",
+      "completed_at": "2026-12-14T13:28:19+11:00",
+      "clocked_out_at": "2026-12-14T13:28:19+11:00"
+    },
     {
       "task_id": "COB-GROK-313",
       "title": "Find and fix why Hub V2 workers drop tasks about 30 seconds after claiming them, then unpark and verify tasks are held",
@@ -177,17 +179,6 @@
       "auto_claimed": true,
       "completed_at": "2026-12-14T12:51:06+11:00",
       "clocked_out_at": "2026-12-14T12:51:06+11:00"
-    },
-    {
-      "task_id": "COB-GROK-307",
-      "title": "Fix Dot's slow reply latency: measure STT, model and handoff times, swap to Qwen 3 4B instruct, free memory, keep cloud voice",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T12:47:55+11:00",
-      "completed_at": "2026-12-14T12:47:55+11:00",
-      "clocked_out_at": "2026-12-14T12:47:55+11:00"
     }
   ],
   "archived_active": [

@@ -1,0 +1,14 @@
+{
+  "task_id": "COB-GROK-227",
+  "title": "Get the Hub V2 access key from Render onto the laptop for Dot, and switch the boot report automation back on.",
+  "lane": "MASTER_GROK",
+  "status": "open",
+  "dashboard_push": true,
+  "completed": false,
+  "archive_reason": "Page 1 cap",
+  "archived_at": "2026-12-14T11:22:57+11:00",
+  "archived_from": "Chief of Grok",
+  "board": "grok",
+  "file_path": "/workspace/archives/grok/COB-GROK-227.json",
+  "folder_path": "/workspace/archives/grok/"
+}

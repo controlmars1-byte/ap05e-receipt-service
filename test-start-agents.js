@@ -29,12 +29,16 @@ const SECRET = 'webhook-secret-fixture';
   const base = 'http://127.0.0.1:' + server.address().port;
   const call = (method, auth) => fetch(base + '/hub/start-agents', { method, headers: auth ? { Authorization: 'Bearer ' + auth, 'Content-Type': 'application/json' } : {}, body: method === 'POST' ? '{}' : undefined });
 
-  // 1. No key is needed (owner-key gate removed): anonymous callers reach the webhook; only methods are restricted.
+  assert.equal((await call('POST', null)).status, 401);
+  assert.equal((await call('POST', DOT)).status, 401);
+  for (const path of ['/hub/chief-of-staff','/hub/autopilot','/hub/autopilot/clock-in','/hub/autopilot/watchdog-check']) {
+    assert.equal((await fetch(base + path, {method:'POST'})).status, 401);
+  }
   assert.equal((await call('PUT', null)).status, 405);
   assert.equal(hits.length, 0);
 
-  // 2. Anonymous POST succeeds, webhook gets signed payload.
-  const ok = await call('POST', null);
+  // 2. Owner POST succeeds, webhook gets signed payload.
+  const ok = await call('POST', OWNER);
   assert.equal(ok.status, 202);
   const body = await ok.json();
   assert.equal(body.ok, true); assert.equal(body.forwarded, true); assert.equal(body.state, 'starting');
@@ -48,7 +52,7 @@ const SECRET = 'webhook-secret-fixture';
   assert.ok(!JSON.stringify(body).includes(SECRET), 'secret never returned');
 
   // 3. Rapid second click is deduped (no second webhook hit).
-  const again = await (await call('POST', null)).json();
+  const again = await (await call('POST', OWNER)).json();
   assert.equal(again.deduped, true); assert.equal(hits.length, 1);
 
   // 4. Owner status feedback.

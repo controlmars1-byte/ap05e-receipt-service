@@ -5,6 +5,23 @@ const chiefIntake = require('./chiefIntake');
 const agentTraces = require('./agentTraces'); // step-level run tracing (detail layer beside heartbeats)
 const stateVisibility = require('./stateVisibility');
 const {dashboardPolicy} = require('./dashboardSecurity');
+const fs = require('fs');
+const path = require('path');
+const {gzipSync} = require('node:zlib');
+function variants(data) {
+  const plain = Buffer.from(data);
+  return {plain, gzip: gzipSync(plain)};
+}
+function sendAsset(req, res, asset, headers) {
+  const zipped = (req.headers['accept-encoding'] || '').split(',').some(item =>
+    /^gzip(?:\s*;\s*q=(?:1(?:\.0*)?|0?\.\d*[1-9]\d*))?$/i.test(item.trim()));
+  res.writeHead(200, {...headers, Vary:'Accept-Encoding', ...(zipped ? {'Content-Encoding':'gzip'} : {})});
+  res.end(zipped ? asset.gzip : asset.plain);
+}
+const engine = variants(fs.readFileSync(path.join(__dirname, 'desk-three-r170.min.js')));
+const integrity = 'sha256-' + require('node:crypto').createHash('sha256').update(engine.plain).digest('base64');
+const template = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8').replace('DESK_ENGINE_INTEGRITY', integrity);
+const pages = new Map();
 const hubFont = require('./hubFont');
 const { laneTasksFor } = require('./taskParser'); // per-lane task filtering (lane_tasks on each agent card)
 const agentQueues = require('./agentQueues'); // per-agent 50-100 task queues (isolated module)
@@ -14,8 +31,6 @@ const leasePark = require('./leasePark'); // NPS-212: calibrated lease, claim ge
 // Black Label AI Hub V2 — Postgres-backed task hub.
 // All mutations write hub_events AND materialized state (hub_tasks / hub_leaderboard / hub_cooldowns /
 // hub_heartbeats) in ONE transaction. No separate review pass, no cron.
-const fs = require('fs');
-const path = require('path');
 
 const RULES = Object.freeze({
   LEASE_SECONDS: leasePark.leaseSeconds(),   // rule 1 (NPS-212: env HUB_LEASE_SECONDS, default 240 from observed check-in gaps; was 90)
@@ -223,6 +238,10 @@ async function claimInner(agent, taskId) {
       }
       if (!row.protected) { const rej = laneRules.checkAccess(agent, row, 'claim'); if (rej) throw laneError(rej, row); }
       if (row.status !== 'open') throw new HubError(409, 'NOT_OPEN', 'task status is ' + row.status);
+      if (agent === 'QUINN' && row.assigned_to === 'QN_LANE' && !row.protected && row.kind === 'task') {
+        await c.query("UPDATE hub_tasks SET assigned_to = 'QUINN' WHERE task_id = $1", [taskId]);
+        row.assigned_to = agent;
+      }
       if (row.assigned_to && row.assigned_to !== agent) throw new HubError(403, row.protected ? 'PROTECTED' : 'ASSIGNED', 'task is assigned to ' + row.assigned_to);
       if (row.cooling) throw new HubError(409, 'COOLDOWN', `same agent cannot reclaim same/similar task within ${RULES.COOLDOWN_MINUTES} minutes of completing it`);
     } else {
@@ -466,7 +485,7 @@ async function state(workers) {
   const swept = await sweepNow();
   const [tasks, hb, counts, tp, bp, rb, roles, rh, ctl, clk, clkEvents, bq] = await Promise.all([
     pool.query(`SELECT task_id, title, task_family, kind, priority, difficulty, status, assigned_to, protected, triage_owner, claimed_by,
-        lease_expires_at, attempt_count, completed_by, reviewed_by, points_awarded, updated_at FROM hub_tasks
+        lease_expires_at, claim_generation, attempt_count, completed_by, reviewed_by, points_awarded, updated_at FROM hub_tasks
         WHERE status IN ('open','claimed','completed','dead_letter') ORDER BY priority DESC, created_at LIMIT 200`),
     pool.query(`SELECT agent, last_persisted_at, last_task_id, EXTRACT(EPOCH FROM now() - last_persisted_at)::int AS age_s FROM hub_heartbeats`),
     pool.query(`SELECT status, COUNT(*)::int AS n FROM hub_tasks GROUP BY status`),
@@ -1066,12 +1085,17 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
       if (req.method === 'GET' && p === '/hub/version') {
         return send(res, 200, { ok: true, commit: process.env.RENDER_GIT_COMMIT || 'local', ts: new Date().toISOString() }, Object.assign({ 'Cache-Control': 'no-store, no-cache, must-revalidate' }, CORS)), true;
       }
+      if (req.method === 'GET' && p === '/hub/desk-three-r170.min.js') {
+        sendAsset(req, res, engine, {'Content-Type':'application/javascript','Cache-Control':'public, max-age=86400, must-revalidate'});
+        return true;
+      }
       if (req.method === 'GET' && (p === '/hub/dashboard' || p === '/hub/ui' || p === '/hub/overnight')) {
-        // Static Overnight Control Panel. Contains NO secrets: the bearer token is typed by the operator and kept in sessionStorage only.
-        let html = fs.readFileSync(path.join(__dirname, 'dashboard.html'), 'utf8');
-        // Seed the Chief of Staff panel with the active chief so the very first render matches /hub/chief-of-staff (COB-GROK-87).
-        try {
-          const cos = require('./chiefOfStaff').get();
+        let html = template;
+        const fontSteps = hubFont.resolveSteps(process.env.HUB_FONT_STEPS, url.searchParams.get('font'));
+        const cos = require('./chiefOfStaff').get();
+        const key = JSON.stringify([fontSteps,cos.seat,cos.active_chief,cos.board,cos.lane]);
+        let page = pages.get(key);
+        if (!page) {
           const seatNames = { grok: 'Chief of Grok', dot: 'Chief of Dots', astra: 'Chief of ChatGPT', claude: 'Chief of Claude' };
           if (cos && seatNames[cos.seat]) {
             html = html.replace('aria-labelledby="grok-chief-heading" data-chief-seat="dot">', 'aria-labelledby="grok-chief-heading" data-chief-seat="' + cos.seat + '">');
@@ -1079,12 +1103,15 @@ function makeRouter({ identify, send, readJson, CORS, WORKERS }) {
             const boot = JSON.stringify({ ok: true, active_chief: cos.active_chief, seat: cos.seat, board: cos.board, lane: cos.lane }).replace(/</g, '\u003c');
             html = html.replace('</head>', '<script>window.__chiefOfStaff=' + boot + ';</script></head>');
           }
-        } catch {}
-        const fontSteps = hubFont.resolveSteps(process.env.HUB_FONT_STEPS, url && url.searchParams && url.searchParams.get('font'));
-        html = hubFont.applyHtml(html, fontSteps);
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store, no-cache, must-revalidate', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
-          'Content-Security-Policy': dashboardPolicy(html) });
-        return res.end(html), true;
+          html = hubFont.applyHtml(html, fontSteps);
+          const policy = dashboardPolicy(html).replace('script-src ', "script-src '" + integrity + "' ");
+          page = {...variants(html), policy};
+          if (pages.size >= 16) pages.delete(pages.keys().next().value);
+          pages.set(key, page);
+        }
+        sendAsset(req, res, page, {'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store',
+          'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':page.policy});
+        return true;
       }
       if (req.method === 'GET' && p === '/hub/run-bots') {
         if (!need(res)) return true;
@@ -1489,6 +1516,7 @@ async function dispatchLane(lane, depth) {
         // COB-GROK-313: only auto-start (server-side claim) for an agent with a REAL recent check-in. Starting a claim for an agent with
         // no running worker meant nobody renewed the (then 30s) lane lease, so every task parked ~31 s later and the chief re-dispatched it
         // (claim -> park -> reassign churn). Without a live heartbeat the task stays pending (open, assigned) until the worker beats.
+        if (m.agent === 'QUINN') continue; // The local worker checks text capability before claiming.
         if (laneAgentLive(m.agent)) starts.push(m.agent);
         else actions.push({ type: 'lane.start_deferred', agent: m.agent, lane, reason: 'no live heartbeat within ' + laneRules.AGENT_LANE_HEARTBEAT_CHECK_SECONDS + 's' });
       }

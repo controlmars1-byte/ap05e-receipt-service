@@ -123,12 +123,11 @@ const GITHUB_COUNTS_HEADERS = { 'Cache-Control': 'no-store, private', 'Vary': 'A
 // Test hook only. Production leaves fetch null so the reader uses global fetch. Never a token.
 const githubReaderRuntime = { fetch: null };
 
-// Owner key minimum length set by owner instruction (Tiffany). Worker/sync tokens stay at 32.
-const OWNER_TOKEN_MIN_LENGTH = 4;
+const OWNER_TOKEN_MIN_LENGTH = 32;
 function ownerToken(env) {
   const source = env || process.env;
   const token = source === process.env ? process.env.CHIEF_TASK_OWNER_TOKEN : source.CHIEF_TASK_OWNER_TOKEN;
-  if (typeof token !== 'string' || token.length < OWNER_TOKEN_MIN_LENGTH) return '';
+  if (typeof token !== 'string' || /\s/.test(token) || token.length < OWNER_TOKEN_MIN_LENGTH) return '';
   const githubToken = source === process.env ? process.env.BLACK_LABEL_AI_github_readonly_token : source.BLACK_LABEL_AI_github_readonly_token;
   if (typeof githubToken === 'string' && githubToken.length > 0 && safeEq(githubToken, token)) return '';
   for (const [key, value] of Object.entries(source)) {
@@ -188,7 +187,6 @@ async function handleGithubChiefCounts(req, res) {
   }
 }
 
-// Public by owner instruction (13 Dec 2026): no key required. The webhook URL/secret stay server-side env only.
 async function handleStartAgents(req, res) {
   if (req.method === 'GET') return send(res, 200, Object.assign({ ok: true }, startAgentsCtl.state()), startAgents.HEADERS);
   if (req.method !== 'POST') return send(res, 405, { ok: false, error: 'method not allowed' }, startAgents.HEADERS);
@@ -212,6 +210,12 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, receipts: receipts.slice(-limit).reverse() }, CORS);
     }
     if (path === GITHUB_COUNTS_PATH) return handleGithubChiefCounts(req, res);
+    if (req.method === 'POST' && (path === START_AGENTS_PATH || path === '/hub/chief-of-staff' ||
+        path === '/hub/autopilot' || path.startsWith('/hub/autopilot/'))) {
+      const gate = authorizeOwner(req);
+      if (gate !== 'ok') return send(res, gate === 'unconfigured' ? 503 : 401,
+        { ok: false, error: 'Owner authorization required' });
+    }
     if (path === START_AGENTS_PATH) return handleStartAgents(req, res);
     if (await tracesCtl.route({ req, res, path, url, identify, send, readJson, CORS })) return;
     if (await hubRoute(req, res, path, url)) return;

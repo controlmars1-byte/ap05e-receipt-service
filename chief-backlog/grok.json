@@ -83,15 +83,6 @@
     },
     {
       "slot": 9,
-      "task_id": "COB-GROK-253",
-      "title": "Recommend a replacement wake phrase for Dot and plan the exact edit, report only",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 10,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -100,7 +91,7 @@
       "completed": false
     },
     {
-      "slot": 11,
+      "slot": 10,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -112,6 +103,17 @@
   "backlog": [],
   "updated": "2026-12-14 11:42 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-253",
+      "title": "Recommend a replacement wake phrase for Dot and plan the exact edit, report only",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:42:14+11:00",
+      "completed_at": "2026-12-14T11:42:14+11:00",
+      "clocked_out_at": "2026-12-14T11:42:14+11:00"
+    },
     {
       "task_id": "COB-GROK-252",
       "title": "Recommend the fastest alternative speech route to get Dot talking today with VoiceStudio sidelined, recommend only",
@@ -210,17 +212,6 @@
       "clocked_in_at": "2026-12-14T11:35:07+11:00",
       "completed_at": "2026-12-14T11:35:07+11:00",
       "clocked_out_at": "2026-12-14T11:35:07+11:00"
-    },
-    {
-      "task_id": "COB-GROK-257",
-      "title": "Add Doc I need as a Dot wake phrase and include it in the detection test",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:35:00+11:00",
-      "completed_at": "2026-12-14T11:35:00+11:00",
-      "clocked_out_at": "2026-12-14T11:35:00+11:00"
     }
   ],
   "archived_active": [

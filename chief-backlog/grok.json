@@ -92,15 +92,6 @@
     },
     {
       "slot": 10,
-      "task_id": "COB-GROK-252",
-      "title": "Recommend the fastest alternative speech route to get Dot talking today with VoiceStudio sidelined, recommend only",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 11,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -109,7 +100,7 @@
       "completed": false
     },
     {
-      "slot": 12,
+      "slot": 11,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -121,6 +112,17 @@
   "backlog": [],
   "updated": "2026-12-14 11:42 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-252",
+      "title": "Recommend the fastest alternative speech route to get Dot talking today with VoiceStudio sidelined, recommend only",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:42:07+11:00",
+      "completed_at": "2026-12-14T11:42:07+11:00",
+      "clocked_out_at": "2026-12-14T11:42:07+11:00"
+    },
     {
       "task_id": "COB-GROK-250",
       "title": "Add a ranked VoiceStudio and Dot reliability fix plan to the audio pipeline report, report only",
@@ -219,17 +221,6 @@
       "clocked_in_at": "2026-12-14T11:35:00+11:00",
       "completed_at": "2026-12-14T11:35:00+11:00",
       "clocked_out_at": "2026-12-14T11:35:00+11:00"
-    },
-    {
-      "task_id": "COB-GROK-256",
-      "title": "Add wake up doc and more natural wake phrases for Dot and test detection per phrase",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:34:53+11:00",
-      "completed_at": "2026-12-14T11:34:53+11:00",
-      "clocked_out_at": "2026-12-14T11:34:53+11:00"
     }
   ],
   "archived_active": [

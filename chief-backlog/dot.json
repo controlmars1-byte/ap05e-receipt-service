@@ -6,7 +6,7 @@
   "window": 20,
   "exclusive": true,
   "rule": "Exclusive Chief of Dots list (Tiffany voice directive, Owner Instruction #74, 13 Dec 2026 AEDT). When 'exclusive' is true, the Chief of Dots panel shows ONLY the entries in this file, in file order; open DOT_CHIEF rows in hub_tasks that are not listed here are not shown and are not modified. Entries are plain instruction text only (Owner Instruction #72). New voice tasks are appended to the next available slot. An entry whose status here is 'completed', or whose hub_tasks row exists and is no longer open/claimed, leaves the list.",
-  "updated": "2026-12-14 15:04 AEDT",
+  "updated": "2026-12-14 15:08 AEDT",
   "active": [
     {
       "slot": 1,
@@ -32,6 +32,15 @@
       "slot": 3,
       "task_id": "COB-DOT-04",
       "title": "From Tiffany via Dot: Chief of Dot, free up Dot 1.2 (Dot 2) and Dot 3 and get them started working on the NBA game (LoL NBA Street) now. Dot 2 is blocked at 50% and Dot 3 at 0% waiting on the Slot 5 head mesh, which only exists in the Meshy account; reassign them to unblocked NBA game tasks meanwhile.",
+      "lane": "DOT_CHIEF",
+      "status": "open",
+      "dashboard_push": true,
+      "completed": false
+    },
+    {
+      "slot": 4,
+      "task_id": "COB-DOT-05",
+      "title": "From Tiffany: build a quick agent-swap control on Hub V2 (extend the existing Sleep/Wake page). One tile per agent (Master Bot, QN, Dot, Chief of Dot, Dot 2, Dot 3) showing remaining usage where it can be measured (Grok Bot weekly % is reported by Master Bot; local Qwen agents show unlimited), plus one-click Standby / Activate. Handoff: on swap, the outgoing agent writes a context snapshot (current task, decisions, open items, last 20 conversation turns, file paths) to a shared store on the laptop at ~/agent-handoff/active.md plus state.json, and the incoming agent reads it first on activation. Fastest build: shared snapshot file plus the existing Hub sleep/wake flags; no new database. Keep Grok usage minimal, so build it with ChatGPT/local models.",
       "lane": "DOT_CHIEF",
       "status": "open",
       "dashboard_push": true,

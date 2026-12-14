@@ -108,7 +108,10 @@ function fitCss() {
     on + ' #page-2-wrap th,',
     on + ' #sleep-grid .sleep-snap{overflow-wrap:anywhere;}',
     on + ' #hub-color-legend{max-width:100%;overflow:hidden;}',
-    on + ' #grid .agent-icon-btn{overflow:hidden;text-overflow:ellipsis;}'
+    on + ' #grid .agent-icon-btn{overflow:hidden;text-overflow:ellipsis;}',
+    /* Colored agent/desk names match the 11px card meta around them. The 4-step add still applies once. */
+    'html[data-font-steps="4"] #grid .agent-name-label,',
+    'html[data-font-steps="4"] #grok-selected-chief{font-size:calc(11px + var(--hub-font-add, 0px))!important;}'
   ].join('');
 }
 

@@ -101,15 +101,6 @@
     },
     {
       "slot": 11,
-      "task_id": "COB-GROK-250",
-      "title": "Add a ranked VoiceStudio and Dot reliability fix plan to the audio pipeline report, report only",
-      "lane": "MASTER_GROK",
-      "status": "open",
-      "dashboard_push": true,
-      "completed": false
-    },
-    {
-      "slot": 12,
       "task_id": "COB-GROK-242",
       "title": "Only request now: Grok Terminal wires itself into VoiceStudio for speech in and out, or explains why not; hold all other queued messages",
       "lane": "MASTER_GROK",
@@ -118,7 +109,7 @@
       "completed": false
     },
     {
-      "slot": 13,
+      "slot": 12,
       "task_id": "COB-GROK-241",
       "title": "Top priority: have Grok Terminal check and wire its own voice through VoiceStudio speech output and dictation input, or explain the closest alternative",
       "lane": "MASTER_GROK",
@@ -128,8 +119,19 @@
     }
   ],
   "backlog": [],
-  "updated": "2026-12-14 11:41 AEDT",
+  "updated": "2026-12-14 11:42 AEDT",
   "completed": [
+    {
+      "task_id": "COB-GROK-250",
+      "title": "Add a ranked VoiceStudio and Dot reliability fix plan to the audio pipeline report, report only",
+      "lane": "MASTER_GROK",
+      "status": "completed",
+      "dashboard_push": true,
+      "completed": true,
+      "clocked_in_at": "2026-12-14T11:42:01+11:00",
+      "completed_at": "2026-12-14T11:42:01+11:00",
+      "clocked_out_at": "2026-12-14T11:42:01+11:00"
+    },
     {
       "task_id": "COB-GROK-249",
       "title": "Investigate Dot wake phrase and audio pipeline logs and compare backup speech engines for VoiceStudio, research only",
@@ -228,17 +230,6 @@
       "clocked_in_at": "2026-12-14T11:34:53+11:00",
       "completed_at": "2026-12-14T11:34:53+11:00",
       "clocked_out_at": "2026-12-14T11:34:53+11:00"
-    },
-    {
-      "task_id": "COB-GROK-270",
-      "title": "Test Grok's voice output and listening pipeline end to end and report errors, no service changes",
-      "lane": "MASTER_GROK",
-      "status": "completed",
-      "dashboard_push": true,
-      "completed": true,
-      "clocked_in_at": "2026-12-14T11:33:59+11:00",
-      "completed_at": "2026-12-14T11:33:59+11:00",
-      "clocked_out_at": "2026-12-14T11:33:59+11:00"
     }
   ],
   "archived_active": [

@@ -3,7 +3,7 @@
 // HUB_FONT_STEPS is 0, 2, 3 or 4. 0 is the exact current size.
 // DEFAULT_STEPS is what the server uses when HUB_FONT_STEPS is unset.
 // The three preview branches differ only by this number.
-const DEFAULT_STEPS = 2;
+const DEFAULT_STEPS = 4;
 const ALLOWED = new Set([0, 2, 3, 4]);
 const ADD_MARK = '--hub-font-add';
 

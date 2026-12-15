@@ -18,7 +18,8 @@
     "test:traces": "node test-agent-traces.js",
     "test:lease-park": "node test-worker-lease-park.js",
     "test:chief-parity": "node test-chief-parity.js",
-    "test:swap": "node test-agent-swap.js"
+    "test:swap": "node test-agent-swap.js",
+    "test:team-queue": "node test-team-queue.js"
   },
   "engines": {
     "node": ">=18"

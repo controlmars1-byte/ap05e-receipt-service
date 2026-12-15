@@ -2440,9 +2440,9 @@ setInterval(function(){
 #mapfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:9px 12px;background:#0c0b19;border:1px solid #302c46;border-radius:9px}#detail{flex:1 1 260px;overflow-wrap:anywhere}
 
 :host{display:block;color:#f0eeff;font:14px/1.45 Arial,sans-serif;--panel:#10101e;--dim:#bcb9d2;}#mapwrap{background:var(--panel);border:1px solid #403661}button{font:inherit;font-size:13px;background:#18162a;border:1px solid #403854;color:inherit;border-radius:6px;padding:7px 10px;cursor:pointer}button:focus-visible,[tabindex]:focus-visible{outline:2px solid #d5c8ff;outline-offset:2px}.mono{font:12px ui-monospace,monospace}.legend{font-size:11px}[hidden]{display:none!important} @media(max-width:800px){.node b{display:none}.node span{width:28px;height:28px}.map{height:260px}} @media(min-width:1200px) and (max-aspect-ratio:58/100){button,.mono,.legend,.node b{font-size:15px}.node span{width:38px;height:38px;font-size:15px}}
-</style><section id="mapwrap" aria-label="Agent network map">
-<header><h2><em>✦</em> Agent network</h2><span id="signal" class="mono"></span><span id="count" class="mono"></span><div class="legend"><span><i style="--s:#3ee08f"></i>Verified</span><span><i style="--s:#8f8ba8"></i>Unverified</span></div><button id="motion" type="button"></button><button id="reset" type="button">Reset view</button><button id="back" type="button">Hide map</button></header>
-<div id="mapbody"><div class="map" tabindex="0" role="group" aria-label="Agent network. Drag sideways or use arrow keys to tilt the ring. Press 0 to reset."><canvas aria-hidden="true"></canvas><div class="core">COURT KINGZ<small>AGENT HUB</small></div></div>
+</style><section id="mapwrap" aria-label="Chief AI map">
+<header><h2><em>✦</em> Chief AI</h2><span id="signal" class="mono"></span><span id="count" class="mono"></span><div class="legend"><span><i style="--s:#3ee08f"></i>Verified</span><span><i style="--s:#8f8ba8"></i>Unverified</span></div><button id="motion" type="button"></button><button id="reset" type="button">Reset view</button><button id="back" type="button">Hide map</button></header>
+<div id="mapbody"><div class="map" tabindex="0" role="group" aria-label="Chief AI. Drag sideways or use arrow keys to tilt the ring. Press 0 to reset."><canvas aria-hidden="true"></canvas><div class="core">Chief AI<small>Antigravity</small></div></div>
 <div id="mapfoot"><div id="detail"><small></small><div></div></div><small id="renderer" class="mono">Map: 2D canvas</small><button id="open" type="button">Open lane ↓</button></div></div></section>`;
   const get = sel => root.querySelector(sel);
   const canvas = get('canvas'), ctx = canvas.getContext('2d');
@@ -2466,7 +2466,7 @@ setInterval(function(){
     return {arc,node,x,y,num,color:colors[i]};
   });
   // Read the existing desk view only; do not fetch, claim, or issue agent commands.
-  const laneLabels=['Astra 6.3 Terminal','Dot 2','Chief of Dots','Dot 3','Gemini','Master Bot','Grok 4.7 Build','Claude'];
+  const laneLabels=['Astra 6.3 Terminal','Codex','Chief of Dots','Dot 3','Gemini','Grok','Grok 4.7 Build','Claude'];
   const unverified=new Set(['DOT_TWO','DOT_TWO_THREE','DOT_THREE','MASTER_GROK','GROK_AGENT_3']);
   function cardFor(arc){
     return grid.querySelector('.card[data-agent="'+arc.dataset.lane+'"]');

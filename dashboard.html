@@ -925,7 +925,7 @@ window.focusLane=function(ag){
 
 <script>
 (function(){
-var NAMES={ASTRA:'Astra 6.3 Terminal',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Dot 2',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Master Bot',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Claude',QUINN:'Quinn'};
+var NAMES={ASTRA:'Astra 6.3 Terminal',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Codex',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Grok',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Claude',QUINN:'Quinn'};
 var ORDER=['ASTRA','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 var ROTATION_EXTRA=['QUINN']; // COB-GROK-326: Quinn (lane 9) joins the rotation on the Sleep/Wake page only; main 4x2 card grid unchanged
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
@@ -1409,7 +1409,7 @@ load();setInterval(load,2000);
 </script>
 <script>
 (function(){
-  var NAMES={ASTRA:'Astra 6.3 Terminal (lane 1)',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Dot 2 (lane 2)',DOT_TWO_THREE:'Dot 2.3 (lane 3)',DOT_THREE:'Dot 3 (lane 4)',GEMINI:'Gemini (lane 5)',MASTER_GROK:'Master Bot (lane 6)',GROK_BUILD:'Grok 4.7 Build (lane 7)',GROK_AGENT_3:'Claude (lane 8)'};
+  var NAMES={ASTRA:'Astra 6.3 Terminal (lane 1)',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Codex (lane 2)',DOT_TWO_THREE:'Dot 2.3 (lane 3)',DOT_THREE:'Dot 3 (lane 4)',GEMINI:'Gemini (lane 5)',MASTER_GROK:'Grok (lane 6)',GROK_BUILD:'Grok 4.7 Build (lane 7)',GROK_AGENT_3:'Claude (lane 8)'};
   function el(i){return document.getElementById(i)}
   async function qpf(){
     try{

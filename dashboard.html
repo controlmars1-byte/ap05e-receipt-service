@@ -2677,4 +2677,151 @@ setInterval(function(){
   if(page.style.display!=='none'){visibility(true);start3D();}
 })();
 </script>
+<style id="mira-feed-css">
+/* Mira workforce feed (preview). Panel shows only with ?mira=1; TV read-only view with ?tv=1. Default view unchanged. */
+#mira-workforce{background:#05080f;border:1.5px solid #38bdf8;border-radius:12px;padding:14px 16px;margin-bottom:16px;color:#e2e8f0}
+#mira-workforce h2{margin:0;font-size:1.1rem;color:#7dd3fc}
+#mira-workforce .mw-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+#mira-workforce .mw-feed{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;border:1px solid #64748b;color:#cbd5e1}
+#mira-workforce .mw-feed[data-feed=live]{border-color:#22c55e;color:#bbf7d0}
+#mira-workforce .mw-feed[data-feed=offline]{border-color:#94a3b8;color:#cbd5e1}
+#mira-workforce .mw-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:#94a3b8;margin-bottom:8px}
+#mira-workforce table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+#mira-workforce th{color:#94a3b8;text-align:left;font-weight:700;padding:4px;border-bottom:1px solid #334155}
+#mira-workforce td{padding:4px;border-bottom:1px solid #1e293b;vertical-align:top;overflow-wrap:anywhere}
+#mira-workforce h3{margin:12px 0 4px;font-size:13px;color:#7dd3fc}
+#mira-workforce .mw-sub{font-size:12px;color:#cbd5e1;margin:2px 0}
+#mira-workforce ol{margin:0;padding-left:18px;font-size:12px}
+.mw-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:#94a3b8}
+.mw-dot[data-ind=working]{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:mwPulse 1.6s ease-out infinite}
+.mw-dot[data-ind=available]{background:#3b82f6}
+.mw-dot[data-ind=approval]{background:#eab308}
+.mw-dot[data-ind=usage_reset]{background:#f97316}
+.mw-dot[data-ind=blocked]{background:#ef4444}
+.mw-dot[data-ind=unknown]{background:#94a3b8}
+.mw-dot[data-ind=review]{background:#a855f7}
+.mw-dot[data-ind=done]{background:transparent;width:auto;height:auto;border-radius:0;color:#22c55e;font-weight:900}
+.mw-dot[data-ind=done]::before{content:"\2714"}
+@keyframes mwPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media(prefers-reduced-motion:reduce){.mw-dot[data-ind=working]{animation:none;outline:2px solid #86efac}}
+html.tv-readonly #mira-tv-badge{position:fixed;right:10px;bottom:8px;z-index:90;font:800 12px system-ui,sans-serif;color:#bae6fd;background:rgba(2,6,23,.85);border:1px solid #38bdf8;border-radius:999px;padding:3px 10px;pointer-events:none}
+html.tv-readonly details:has(#desk-owner),html.tv-readonly #desk-feedback,html.tv-readonly .bar:has(#tok){display:none!important}
+</style>
+<div id="mira-tv-badge" hidden>TV view · read-only</div>
+<script id="mira-feed-client">
+(function(){
+  var qs=location.search||'', hash=location.hash||'';
+  var TV=/[?&]tv=1\b/.test(qs);
+  var SHOW=/[?&]mira=1\b/.test(qs)||hash.indexOf('mira')!==-1;
+  var TZ='Australia/Melbourne', V=null, offset=0, lastMsg=0, es=null;
+  var LABEL={working:'Verified working',available:'Available',approval:'Waiting for approval',usage_reset:'Waiting for usage reset',blocked:'Blocked or failed',unknown:'Offline or unknown',review:'Independent review',done:'Verified completion'};
+  var FUND={mira_credit:'Mira credit',space_credit:'Space credit',own_account:'Own agent account',default:'Default source (Credit panel)',unknown:'Unknown'};
+  var ENG={claude:'Claude',codex:'ChatGPT (Codex)',grok:'Grok',gemini:'Gemini'};
+  var EV={assigned:'New assignment',completed:'Completed',state:'Status change',usage_paused:'Paused for usage reset',resumed:'Resumed after reset',usage_exhausted:'Allowance used up',usage_restored:'Allowance restored',funding_switch:'Funding switched',reassigned:'Reassigned',feed_connected:'Feed connected',feed_reconnected:'Feed reconnected'};
+  function $(i){return document.getElementById(i)}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function t(iso){if(!iso)return 'Unknown';try{return new Date(iso).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:TZ}).toUpperCase()}catch(e){return 'Unknown'}}
+  function srvNow(){return Date.now()+offset}
+  function left(iso){if(!iso)return 'Unknown';var s=Math.round((Date.parse(iso)-srvNow())/1000);if(!isFinite(s))return 'Unknown';if(s<=0)return 'Due now';var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return d?d+'d '+h+'h '+m+'m':h?h+'h '+m+'m '+x+'s':m+'m '+x+'s'}
+  function ago(iso){if(!iso)return 'never';var s=Math.max(0,Math.round((srvNow()-Date.parse(iso))/1000));return s<90?s+'s ago':s<5400?Math.round(s/60)+' min ago':Math.round(s/3600)+' h ago'}
+  function dot(ind){ind=LABEL[ind]?ind:'unknown';return '<span class="mw-dot" data-ind="'+ind+'" title="'+esc(LABEL[ind])+'" aria-label="'+esc(LABEL[ind])+'"></span>'}
+  function stale(){return !V||!V.connected||V.stale||(srvNow()-Date.parse(V.received_at))>V.stale_after_ms}
+  function win(u,label){return (u&&u.windows||[]).filter(function(w){return w.label===label})[0]||null}
+  function pctTxt(w){return w&&w.remaining_pct!=null?w.remaining_pct+'% left':'Unknown'}
+
+  // --- TV: read-only, no credentials on screen. Writes already need a token server-side; this tab holds none. ---
+  if(TV){
+    document.documentElement.classList.add('tv-readonly');
+    try{sessionStorage.removeItem('hubtok')}catch(e){}
+    var b=$('mira-tv-badge');if(b)b.hidden=false;
+    var o=$('desk-owner');if(o){o.value='';o.disabled=true}
+    var tok=$('tok');if(tok){tok.value='';tok.disabled=true}
+  }
+
+  // --- Subscriptions & Credits: fill live values only when Mira reports them; otherwise leave the table as it is. ---
+  var ROWS={Claude:'claude',ChatGPT:'codex',Grok:'grok'}, orig=new Map();
+  function subsTable(){var c=$('subscriptions-page2');return c&&c.querySelector('tbody')}
+  function paintSubs(){
+    var tb=subsTable(); if(!tb||!V||!V.connected)return;
+    var off=stale();
+    Array.prototype.forEach.call(tb.rows,function(r){
+      var name=(r.cells[0]&&r.cells[0].textContent||'').trim(), eng=ROWS[name]; if(!eng||r.cells.length<5)return;
+      if(!orig.has(r))orig.set(r,[1,2,3,4].map(function(i){return r.cells[i].innerHTML}));
+      var u=(V.usage||[]).filter(function(x){return x.engine===eng})[0];
+      if(!u||!u.windows||!u.windows.length){var o=orig.get(r);[1,2,3,4].forEach(function(i,k){r.cells[i].innerHTML=o[k]});return}
+      var w5=win(u,'5h'),w7=win(u,'7d'),soon=[w5,w7].filter(function(w){return w&&w.reset_at}).sort(function(a,b){return Date.parse(a.reset_at)-Date.parse(b.reset_at)})[0];
+      var o0=orig.get(r);
+      r.cells[1].innerHTML=u.plan?esc(u.plan+' · '+u.windows.map(function(w){return w.label}).join(' + ')+' windows'):o0[0];
+      r.cells[2].innerHTML=off?'Unknown (feed offline)':'<strong>'+esc(u.windows.map(function(w){return (w.label==='7d'?'Weekly':w.label)+' '+pctTxt(w)}).join(' · '))+'</strong>'+(u.status==='limit_reached'?' '+dot('usage_reset')+'Waiting for reset':'');
+      r.cells[3].innerHTML=soon?esc(t(soon.reset_at))+' · <span data-mw-reset="'+esc(soon.reset_at)+'">'+esc(left(soon.reset_at))+'</span>':'Unknown';
+      r.cells[4].innerHTML=esc('Live from Mira · verified '+ago(u.checked_at||V.captured_at));
+    });
+    var mr=$('mira-credit-row');
+    if(V.credits&&V.credits.remaining_pct!=null){
+      if(!mr){mr=document.createElement('tr');mr.id='mira-credit-row';mr.style.borderTop='1px solid #1e293b';mr.innerHTML='<td style="padding:8px"><strong>Mira credits</strong></td><td style="padding:8px"></td><td style="padding:8px"></td><td style="padding:8px"></td><td style="padding:8px"></td>';tb.appendChild(mr)}
+      var c=V.credits;
+      mr.cells[1].textContent=c.budget!=null?Math.round(c.budget).toLocaleString('en-AU')+' per '+(c.window||'period'):'Unknown';
+      mr.cells[2].innerHTML=off?'Unknown (feed offline)':'<strong>'+esc(c.remaining_pct+'% left')+'</strong>'+(c.used!=null&&c.budget!=null?esc(' ('+Math.round(c.budget-c.used).toLocaleString('en-AU')+' of '+Math.round(c.budget).toLocaleString('en-AU')+')'):'');
+      mr.cells[3].textContent=c.reset_at?t(c.reset_at):'Unknown';
+      mr.cells[4].textContent='Mira plan ledger · verified '+ago(c.checked_at||V.captured_at);
+    }
+  }
+
+  // --- Mira Workforce panel (preview, ?mira=1) ---
+  function panel(){
+    var p=$('mira-workforce'); if(p||!SHOW)return p;
+    var host=$('grok-p2-left'); if(!host)return null;
+    p=document.createElement('section');p.id='mira-workforce';p.setAttribute('aria-label','Mira workforce');
+    host.insertBefore(p,host.firstChild);
+    return p;
+  }
+  function paintPanel(){
+    var p=panel(); if(!p)return;
+    var off=stale(), feed=!V||!V.connected?'offline':off?'offline':'live';
+    var head='<div class="mw-head"><h2>Mira Workforce</h2><span class="mw-feed" data-feed="'+feed+'" id="mw-feed">'+(feed==='live'?'Live · updated <span data-mw-ago="'+esc(V.received_at)+'">'+esc(ago(V.received_at))+'</span>':V&&V.connected?'Feed offline · all states unknown · last update '+esc(ago(V.received_at)):'No Mira feed connected · unknown')+'</span></div>';
+    var legend='<div class="mw-legend">'+Object.keys(LABEL).map(function(k){return '<span>'+dot(k)+esc(LABEL[k])+'</span>'}).join('')+'</div>';
+    if(!V||!V.connected){p.innerHTML=head+legend;return}
+    var rows=(V.workers||[]).map(function(w){
+      var mine=(V.assignments||[]).filter(function(a){return a.worker_id===w.id});
+      var cur=mine.filter(function(a){return (a.last_known||a.state)==='working'})[0]||mine.filter(function(a){return ['approval','usage_reset','blocked'].indexOf(a.last_known||a.state)!==-1})[0]||null;
+      var doneN=mine.filter(function(a){return (a.last_known||a.state)==='done'}).length;
+      var more=mine.filter(function(a){return a!==cur&&(a.last_known||a.state)==='working'}).length;
+      return '<tr><td>'+dot(w.indicator)+esc(LABEL[w.indicator]||'Unknown')+'</td><td><strong>'+esc(w.name)+'</strong><br><span style="color:#94a3b8">'+esc(w.model||'Default model')+' · '+esc(FUND[w.funding]||'Unknown')+'</span></td><td>'+(cur?esc(cur.title)+(more?' <span style="color:#86efac">+'+more+' more active</span>':'')+'<br><span style="color:#94a3b8">'+esc(cur.project)+' · started '+esc(t(cur.started_at))+'</span>':'None')+'</td><td>'+(cur&&cur.blocker?esc(cur.blocker):'None')+'</td><td>'+doneN+' done (48 h)<br><span style="color:#94a3b8">Next: none queued</span></td><td>'+(cur?esc(ago(cur.updated_at||V.captured_at)):esc(ago(V.captured_at)))+'</td></tr>';
+    }).join('');
+    var table='<table><thead><tr><th style="width:15%">Status</th><th style="width:19%">Agent · model · funding</th><th style="width:30%">Current task · project · start</th><th style="width:15%">Blocker</th><th style="width:12%">Completed · next</th><th style="width:9%">Last verified</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    var done=(V.assignments||[]).filter(function(a){return (a.last_known||a.state)==='done'}).slice(0,8).map(function(a){var w=(V.workers||[]).filter(function(x){return x.id===a.worker_id})[0];return '<li>'+dot('done')+' '+esc(a.title)+' — '+esc(w?w.name:'')+' · '+esc(t(a.completed_at))+'</li>'}).join('')||'<li>None in the last 48 hours</li>';
+    var usage=(V.usage||[]).map(function(u){var w5=win(u,'5h'),w7=win(u,'7d');return '<tr><td>'+dot(u.status==='limit_reached'?'usage_reset':u.status==='unknown'?'unknown':'available')+esc(ENG[u.engine]||u.engine)+'</td><td>'+esc(u.plan||'Unknown')+'</td><td>'+esc(pctTxt(w5))+'</td><td>'+(w5&&w5.reset_at?'<span data-mw-reset="'+esc(w5.reset_at)+'">'+esc(left(w5.reset_at))+'</span>':'Unknown')+'</td><td>'+esc(pctTxt(w7))+'</td><td>'+(w7&&w7.reset_at?'<span data-mw-reset="'+esc(w7.reset_at)+'">'+esc(left(w7.reset_at))+'</span>':'Unknown')+'</td></tr>'}).join('');
+    var c=V.credits;
+    var sched=(V.schedules||[]).filter(function(s){return s.enabled&&s.next_run_at}).sort(function(a,b){return Date.parse(a.next_run_at)-Date.parse(b.next_run_at)})[0];
+    var sw=(V.events||[]).filter(function(e){return e.kind==='funding_switch'}).slice(0,5);
+    var ev=(V.events||[]).slice(0,10).map(function(e){return '<li>'+esc(t(e.at))+' · <strong>'+esc(EV[e.kind]||e.kind)+'</strong> · '+esc(e.worker||'')+(e.title?' — '+esc(e.title):'')+(e.from&&e.to?' ('+esc(LABEL[e.from]||FUND[e.from]||e.from)+' → '+esc(LABEL[e.to]||FUND[e.to]||e.to)+')':'')+'</li>'}).join('')||'<li>No changes recorded yet</li>';
+    p.innerHTML=head+legend+table+
+      '<h3>Completed work (48 h)</h3><ol>'+done+'</ol>'+
+      '<h3>Usage windows</h3><table><thead><tr><th>Engine</th><th>Plan</th><th>5-hour</th><th>5h resets in</th><th>Weekly</th><th>Weekly resets in</th></tr></thead><tbody>'+usage+'</tbody></table>'+
+      '<p class="mw-sub">Mira credits: '+(c&&c.remaining_pct!=null?esc(c.remaining_pct+'% left'+(c.used!=null&&c.budget!=null?' ('+Math.round(c.budget-c.used).toLocaleString('en-AU')+' of '+Math.round(c.budget).toLocaleString('en-AU')+' this '+(c.window||'period')+')':'')):'Unknown')+'</p>'+
+      '<p class="mw-sub">Next scheduled automatic restart: '+(sched?esc(sched.title+' · '+t(sched.next_run_at)):'None scheduled')+'</p>'+
+      '<p class="mw-sub">Automatic switching history: '+(sw.length?sw.map(function(e){return esc(t(e.at)+' '+e.worker+': '+(FUND[e.from]||e.from)+' → '+(FUND[e.to]||e.to))}).join('; '):'None recorded')+'</p>'+
+      '<h3>Activity</h3><ol>'+ev+'</ol>';
+  }
+  function paint(){try{paintSubs()}catch(e){}try{paintPanel()}catch(e){}}
+  function take(j){if(!j||!j.ok)return;V=j;lastMsg=Date.now();if(j.server_now)offset=Date.parse(j.server_now)-Date.now();paint()}
+  function poll(){fetch('/hub/mira-feed',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(take).catch(function(){})}
+  function connect(){
+    if(!window.EventSource){poll();return}
+    try{es=new EventSource('/hub/mira-feed/stream');es.addEventListener('snapshot',function(m){try{take(JSON.parse(m.data))}catch(e){}});
+      es.onerror=function(){ if(es&&es.readyState===2){es=null;setTimeout(connect,5000)} };}catch(e){poll()}
+  }
+  function tick(){
+    document.querySelectorAll('[data-mw-reset]').forEach(function(el){el.textContent=left(el.getAttribute('data-mw-reset'))});
+    document.querySelectorAll('[data-mw-ago]').forEach(function(el){el.textContent=ago(el.getAttribute('data-mw-ago'))});
+    if(V&&V.connected&&!V.stale&&stale()){V.stale=true;(V.workers||[]).forEach(function(w){w.last_known=w.indicator;w.indicator='unknown'});paint()}
+  }
+  function start(){
+    connect(); poll();
+    setInterval(function(){ if(Date.now()-lastMsg>60000)poll() },30000); // backup refresh if the live stream goes quiet
+    setInterval(tick,1000);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
 </body></html>

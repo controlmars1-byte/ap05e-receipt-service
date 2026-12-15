@@ -23,6 +23,7 @@ const agentTraces = require('./agentTraces');
 const tracesCtl = agentTraces.create({ getPool: () => hub._pool(), isConnected: () => hub.publicDb().connected, env: process.env });
 const startAgentsCtl = startAgents.create({ env: () => process.env, presence: chiefPresence });
 const START_AGENTS_PATH = '/hub/start-agents';
+const miraFeed = require('./miraFeed').create(); // Mira workforce feed (preview): bridge-only POST, public read-only GET + live stream
 
 const receipts = [];            // newest last
 const runs = new Map();         // key worker|task -> { attempt, run_id, state: 'on'|'off', keys:Set }
@@ -217,6 +218,7 @@ const server = http.createServer(async (req, res) => {
         { ok: false, error: 'Owner authorization required' });
     }
     if (path === START_AGENTS_PATH) return handleStartAgents(req, res);
+    if (path.startsWith('/hub/mira-feed') && await miraFeed.route({ req, res, path, send, readJson, CORS })) return;
     if (await tracesCtl.route({ req, res, path, url, identify, send, readJson, CORS })) return;
     if (await hubRoute(req, res, path, url)) return;
     if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {
@@ -239,4 +241,4 @@ if (require.main === module) {
   require('./rollingQueue').startBackgroundSync(); // self-running chief board clock sync (60s), alongside the GitHub push webhook
   hub.init(process.env.DATABASE_URL).then(async d => { try { const w = await require('./autopilot').loadDb(() => hub._pool()); console.log('watchdog state from database: ' + JSON.stringify(w)); } catch (_) {} return d; }).then(d => console.log('hub v2 postgres: configured=' + d.configured + ' connected=' + d.connected + ' migrated=' + d.migrated + (d.error ? ' error=' + d.error : '')));
 }
-module.exports = { server, hub, WORKERS, githubReaderRuntime, GITHUB_COUNTS_PATH, ownerToken };
+module.exports = { server, hub, miraFeed, WORKERS, githubReaderRuntime, GITHUB_COUNTS_PATH, ownerToken };

@@ -172,7 +172,7 @@ body.theme-glass #rm-stacked-bars .rm-layer-hdr strong,body.theme-glass #rm-stac
 @media(max-width:620px){#rm-stacked-bars{grid-template-columns:repeat(2,minmax(0,1fr));}}
 #grok-brand-row #ultra-usage-bar{margin-left:auto;text-align:right;font-size:12px;font-weight:700;color:var(--tx)!important;background:transparent!important;border:0!important;box-shadow:none!important;}
 body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
-#page-tabs{flex-wrap:wrap;position:sticky;top:0;z-index:6;background:var(--bg);padding:14px 0 6px;}
+#page-tabs{flex-wrap:wrap;position:relative;z-index:6;background:var(--bg);padding:14px 0 6px;}
 .grok-layout-module{padding:10px;margin:10px 0;border:1px solid var(--line);background:var(--panel);border-radius:12px;min-width:0;}
 .grok-section-label{font-size:16px;display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;line-height:1.35}
 .grok-number{font:800 12px/1.6 ui-monospace,monospace;color:var(--grok-accent,#38bdf8);border:1px solid var(--line);border-radius:5px;padding:0 6px}
@@ -587,6 +587,9 @@ html.black-desk-map-open #grok-queue{grid-area:queue}
 html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-left{display:grid!important;grid-template-rows:repeat(10,auto);grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
 html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-boxes{grid-template-columns:minmax(0,1fr)}
 html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-right{display:none!important}
+#desk-fit-root{display:flex;flex-direction:column;}
+#desk-fit-root > #black-virtual-desk{order:-1;}
+#desk-fit-root > header,#desk-fit-root > #rm-stacked-bars,#desk-fit-root > #page-tabs,#desk-fit-root > details,#desk-fit-root > #desk-feedback{order:2;}
 #desk-owned-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #desk-owned-columns[hidden],#chief-page-tabs[hidden]{display:none!important}
 html.black-desk-map-open #rm-milestones{grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -2413,8 +2416,8 @@ setInterval(function(){
   document.getElementById('page-tabs').append(launch);
   const host = document.createElement('div');
   host.id='black-virtual-desk';
-  const wall=document.getElementById('grok-tv-wall');
-  wall.before(host);
+  const fit=document.getElementById('desk-fit-root');
+  fit.prepend(host);
   host.hidden=true;
   launch.id='black-desk-map-toggle';
   launch.setAttribute('aria-controls',host.id);

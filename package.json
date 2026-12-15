@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-hooks.js && node test-github-reader.js && node test-agent-traces.js && node test-board-clock.js && node test-idle-loop.js && node test-autopilot.js && node test-chief-chat.js && node test-top-slot.js && node test-hub-font.js && node test-agent-swap.js && node test-start-agents.js && node test-dashboard-assets.js",
+    "test": "node test.js && node test-hooks.js && node test-github-reader.js && node test-agent-traces.js && node test-board-clock.js && node test-idle-loop.js && node test-autopilot.js && node test-chief-chat.js && node test-top-slot.js && node test-hub-font.js && node test-agent-swap.js && node test-start-agents.js && node test-dashboard-assets.js && node test-mira-feed.js",
     "test:github-reader": "node test-github-reader.js",
     "test:hub": "node test-hub.js",
     "test:hooks": "node test-hooks.js",
@@ -18,7 +18,9 @@
     "test:traces": "node test-agent-traces.js",
     "test:lease-park": "node test-worker-lease-park.js",
     "test:chief-parity": "node test-chief-parity.js",
-    "test:swap": "node test-agent-swap.js"
+    "test:swap": "node test-agent-swap.js",
+    "test:mira-feed": "node test-mira-feed.js",
+    "mira-bridge": "node scripts/mira-bridge.js"
   },
   "engines": {
     "node": ">=18"

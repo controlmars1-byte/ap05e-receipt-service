@@ -69,3 +69,21 @@ Heartbeats say a lane is alive; traces say WHAT each chief (dot, astra, grok, cl
 | GET /hub/traces/stalls | none (read-only) | recent stall/error steps plus per_task roll-up per chief/task |
 
 Storage choice ($0, no new paid accounts, no LangSmith): the existing Hub V2 Postgres table agent_traces (created idempotently inside hub.migrate; indexes on (task_id, created_at DESC), (chief, created_at DESC), (lane, created_at DESC)) so traces survive Render restarts and sit beside hub_tasks/hub_heartbeats. Without DATABASE_URL (local/offline/dev, or hub DB not connected) it falls back to local SQLite via node:sqlite (in-memory, or the file in TRACES_SQLITE_PATH), and to a plain in-memory store on Node < 22. LangSmith would add a paid SaaS account and ship task data off-box for what is a single-owner step log; a table beside the existing state is $0 and joinable by task_id. The tracing table failing to migrate never blocks the hub (fallback store is used).
+
+## Mira workforce feed (preview branch)
+
+Shows the owner's Mira assistants (agent, model, funding source, current task, project, start time, blocker, completed work), usage windows with reset countdowns, Mira credits, automations and a change log on the Agent Desk. Module: `miraFeed.js`; bridge: `scripts/mira-bridge.js`; tests: `npm run test:mira-feed`.
+
+- **Source.** The bridge runs on the owner's PC and reads Mira's documented, scriptable CLI (`mirasim ui-cli usage | sessions | relay | schedule | workspaces`) plus the space's own task records (`~/.mirasim/chat/assistants.json`, `assistants/dispatched.json`). It never starts, stops or changes Mira work, and it sends no prompts, message text, session keys or file contents: only an allowlisted summary, which the hub re-validates field by field.
+- **Identity.** It pushes with its own token, `TOKEN_MIRA_BRIDGE` (32+ characters, refused if it equals any other credential). That token cannot post receipts, claims or controls, and worker tokens cannot push the feed.
+- **Duplicates.** `seq` must increase; a repeated or older snapshot gets a 409, and a snapshot more than 5 minutes off server time is refused. An unchanged workforce records no new events.
+- **Never invented.** Each state comes from a recorded fact: running session → working; delivered final result or wrapped task → done; report waiting on the owner → waiting for approval; session stopped without a report → blocked; own-account allowance at its limit → waiting for reset. If no snapshot arrives within `MIRA_FEED_STALE_MS` (default 3 min), every indicator shows **unknown** until one does. Purple (independent review) is not reported by Mira today, so it never shows.
+- **Viewing.** `GET /hub/mira-feed` (public, read-only, CORS) and `GET /hub/mira-feed/stream` (Server-Sent Events, browser auto-reconnect; the page also polls every 30-60 s as a backup). `/hub/dashboard` fills the Claude, ChatGPT and Grok rows of Subscriptions and Credits, and adds a Mira credits row, only when live readings exist; otherwise the table is unchanged. `?mira=1` adds the Mira Workforce panel on Page 2 (preview, pending layout approval). `?tv=1` is a read-only TV view that holds no token and hides the token fields (the server already refuses writes without one).
+
+| Route | Auth | Purpose |
+| --- | --- | --- |
+| `POST /hub/mira-feed` | `TOKEN_MIRA_BRIDGE` bearer | one snapshot (64 KB max). 401 wrong token, 503 not configured, 409 duplicate/older/skewed, 400 invalid |
+| `GET /hub/mira-feed` | none, CORS | sanitized snapshot plus `stale`, last 50 events |
+| `GET /hub/mira-feed/stream` | none | live snapshots (SSE), 50 viewers max |
+
+Run the bridge: `HUB_URL=https://<hub> MIRA_BRIDGE_TOKEN_FILE=~/.config/court-kingz/mira-bridge.token node scripts/mira-bridge.js` (`--dry-run` prints the snapshot and sends nothing). To keep it running, the owner adds one Mira **Command** automation (no agent, no credits; Mira lets only a human create these) every minute that runs the command above.

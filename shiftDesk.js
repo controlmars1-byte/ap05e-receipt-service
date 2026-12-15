@@ -8,9 +8,9 @@
 // Exactly once: every message is read once (read_seq), handled at most once (handled[]), one desk turn at a time, and
 // never while a queue worker is active (one worker in the whole team). Lines from agents and reports are never work.
 const AGENTS = Object.freeze({
-  GEMINI: { name: 'Gemini', agent: 'antigravity', model: null, assistant: null },
-  ASTRA: { name: 'Astra', agent: 'codex', model: 'gpt-6.3-astra', assistant: null },
-  GROK: { name: 'Grok', agent: 'grok', model: null, assistant: 'ai-grok' },
+  GEMINI: { name: 'Gemini', agent: 'antigravity', model: null, effort: null, assistant: null },
+  ASTRA: { name: 'Astra', agent: 'codex', model: 'gpt-6.3-astra', effort: 'medium', assistant: null },
+  GROK: { name: 'Grok', agent: 'grok', model: null, effort: null, assistant: 'ai-grok' },
 });
 const SWITCH = /^\s*switch\s+to\s+(gemini|astra|grok)\b[\s.!]*$/i;
 const MAX_TEXT = 3500;

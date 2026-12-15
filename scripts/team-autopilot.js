@@ -182,6 +182,7 @@ async function deskRun(seq) {
     else {
       const argv = ['ui-cli', '--port', port, 'prompt', '--agent', a.agent, '--cwd', q.WORKSPACES['Agent Desk Hub v2 Test'].path, '--text', text, '--timeout', '900000'];
       if (a.model) argv.push('--model', a.model);
+      if (a.effort) argv.push('--effort', a.effort);
       if (a.assistant) argv.push('--assistant', a.assistant);
       res = ui(argv, 960000);
       if (res && res.sessionKey) try { ui(['ui-cli', '--port', port, 'session', 'rename', '--session', res.sessionKey, '--title', 'Shift Desk · ' + a.name], 30000); } catch (_) {}

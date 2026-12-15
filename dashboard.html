@@ -925,7 +925,7 @@ window.focusLane=function(ag){
 
 <script>
 (function(){
-var NAMES={ASTRA:'Astra 6.3 Terminal',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Codex',DOT_TWO_THREE:'Dot 2.3',DOT_THREE:'Dot 3',GEMINI:'Gemini',MASTER_GROK:'Grok',GROK_BUILD:'Grok 4.7 Build',GROK_AGENT_3:'Claude',QUINN:'Quinn'};
+var NAMES={ASTRA:'ChatGPT',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Codex',DOT_TWO_THREE:'Gemini',DOT_THREE:'Grok',GEMINI:'Claude',MASTER_GROK:'Local Qwen',GROK_BUILD:'Mira Bot',GROK_AGENT_3:'MiniMax',QUINN:'Quinn'};
 var ORDER=['ASTRA','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
 var ROTATION_EXTRA=['QUINN']; // COB-GROK-326: Quinn (lane 9) joins the rotation on the Sleep/Wake page only; main 4x2 card grid unchanged
 var token=''; try{token=sessionStorage.getItem('hubtok')||''}catch(e){}
@@ -1409,7 +1409,7 @@ load();setInterval(load,2000);
 </script>
 <script>
 (function(){
-  var NAMES={ASTRA:'Astra 6.3 Terminal (lane 1)',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Codex (lane 2)',DOT_TWO_THREE:'Dot 2.3 (lane 3)',DOT_THREE:'Dot 3 (lane 4)',GEMINI:'Gemini (lane 5)',MASTER_GROK:'Grok (lane 6)',GROK_BUILD:'Grok 4.7 Build (lane 7)',GROK_AGENT_3:'Claude (lane 8)'};
+  var NAMES={ASTRA:'ChatGPT (lane 1)',DOT_CHIEF:'Chief of Dot',DOT_TWO:'Codex (lane 2)',DOT_TWO_THREE:'Gemini (lane 3)',DOT_THREE:'Grok (lane 4)',GEMINI:'Claude (lane 5)',MASTER_GROK:'Local Qwen (lane 6)',GROK_BUILD:'Mira Bot (lane 7)',GROK_AGENT_3:'MiniMax (lane 8)'};
   function el(i){return document.getElementById(i)}
   async function qpf(){
     try{
@@ -2425,21 +2425,21 @@ setInterval(function(){
   root.innerHTML = `<style>
 #mapwrap{padding:0 12px 10px;margin-bottom:10px;border-color:#403661;border-radius:12px}
 #mapwrap header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #302947}
-#mapwrap h2{margin:0;margin-right:auto;font-size:16px}#mapwrap h2 em{font-style:normal;color:#ba9afa}
+#mapwrap h2{margin:0;margin-right:auto;font-size:20px}#mapwrap h2 em{font-style:normal;color:#ba9afa}
 .legend{display:flex;gap:10px;flex-wrap:wrap}.legend span{display:inline-flex;gap:5px;align-items:center}.legend i{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--s)}
-.map{height:clamp(250px,32vh,400px);position:relative;background:radial-gradient(ellipse,#1a1434 0%,#080811 69%);overflow:hidden;touch-action:pan-y;cursor:grab;border-radius:6px}
+.map{height:clamp(280px,36vh,420px);position:relative;background:radial-gradient(ellipse,#1a1434 0%,#080811 69%);overflow:hidden;touch-action:pan-y;cursor:grab;border-radius:6px}
 .map.drag{cursor:grabbing}.map canvas{position:absolute;inset:0;width:100%;height:100%}
 .node,.core{position:absolute;transform:translate(-50%,-50%);text-align:center}
-.core{left:50%;top:calc(50% + 46px);font:bold 12px Arial;letter-spacing:.09em;text-shadow:0 2px 5px #000;z-index:1;pointer-events:none}.core small{display:block;margin-top:3px;font:11px ui-monospace,monospace}
-.node{width:16%;padding:0;background:none;border:0;color:var(--c);min-height:0;z-index:2;cursor:pointer}
+.core{left:50%;top:calc(50% + 46px);font:bold 18px Arial;letter-spacing:.09em;text-shadow:0 2px 5px #000;z-index:1;pointer-events:none}.core small{display:block;margin-top:4px;font:bold 14px ui-monospace,monospace}
+.node{width:18%;padding:0;background:none;border:0;color:var(--c);min-height:0;z-index:2;cursor:pointer}
 .node:hover,.node[aria-pressed=true]{background:none;border:0}
-.node span{display:grid;place-items:center;margin:auto;width:32px;height:32px;background:#0b091c;border:2px solid var(--s);border-radius:50%;box-shadow:0 0 18px var(--s);font:bold 12px ui-monospace,monospace;color:#fff}
+.node span{display:grid;place-items:center;margin:auto;width:38px;height:38px;background:#0b091c;border:2px solid var(--s);border-radius:50%;box-shadow:0 0 18px var(--s);font:bold 15px ui-monospace,monospace;color:#fff}
 .node[data-s=unverified] span{border-style:dashed;box-shadow:none}
-.node b{display:inline-block;margin-top:6px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:4px 8px;background:#090816e8;border-left:2px solid var(--c);color:var(--c);font:12px ui-monospace,monospace}
+.node b{display:inline-block;margin-top:6px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:4px 9px;background:#090816e8;border-left:2px solid var(--c);color:var(--c);font:bold 15px ui-monospace,monospace}
 .node[aria-pressed=true] span{background:var(--s);color:#060611;outline:1px solid var(--s);outline-offset:4px}
 #mapfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:9px 12px;background:#0c0b19;border:1px solid #302c46;border-radius:9px}#detail{flex:1 1 260px;overflow-wrap:anywhere}
 
-:host{display:block;color:#f0eeff;font:14px/1.45 Arial,sans-serif;--panel:#10101e;--dim:#bcb9d2;}#mapwrap{background:var(--panel);border:1px solid #403661}button{font:inherit;font-size:13px;background:#18162a;border:1px solid #403854;color:inherit;border-radius:6px;padding:7px 10px;cursor:pointer}button:focus-visible,[tabindex]:focus-visible{outline:2px solid #d5c8ff;outline-offset:2px}.mono{font:12px ui-monospace,monospace}.legend{font-size:11px}[hidden]{display:none!important} @media(max-width:800px){.node b{display:none}.node span{width:28px;height:28px}.map{height:260px}} @media(min-width:1200px) and (max-aspect-ratio:58/100){button,.mono,.legend,.node b{font-size:15px}.node span{width:38px;height:38px;font-size:15px}}
+:host{display:block;color:#f0eeff;font:14px/1.45 Arial,sans-serif;--panel:#10101e;--dim:#bcb9d2;}#mapwrap{background:var(--panel);border:1px solid #403661}button{font:inherit;font-size:13px;background:#18162a;border:1px solid #403854;color:inherit;border-radius:6px;padding:7px 10px;cursor:pointer}button:focus-visible,[tabindex]:focus-visible{outline:2px solid #d5c8ff;outline-offset:2px}.mono{font:12px ui-monospace,monospace}.legend{font-size:11px}[hidden]{display:none!important} @media(max-width:800px){.node{width:24%}.node b{display:inline-block;font-size:12px;padding:2px 6px}.node span{width:32px;height:32px;font-size:13px}.core{font-size:16px}.core small{font-size:12px}.map{height:300px}} @media(min-width:1200px) and (max-aspect-ratio:58/100){button,.mono,.legend,.node b{font-size:17px}.node span{width:42px;height:42px;font-size:16px}}
 </style><section id="mapwrap" aria-label="Chief AI map">
 <header><h2><em>✦</em> Chief AI</h2><span id="signal" class="mono"></span><span id="count" class="mono"></span><div class="legend"><span><i style="--s:#3ee08f"></i>Verified</span><span><i style="--s:#8f8ba8"></i>Unverified</span></div><button id="motion" type="button"></button><button id="reset" type="button">Reset view</button><button id="back" type="button">Hide map</button></header>
 <div id="mapbody"><div class="map" tabindex="0" role="group" aria-label="Chief AI. Drag sideways or use arrow keys to tilt the ring. Press 0 to reset."><canvas aria-hidden="true"></canvas><div class="core">Chief AI<small>Antigravity</small></div></div>
@@ -2466,7 +2466,7 @@ setInterval(function(){
     return {arc,node,x,y,num,color:colors[i]};
   });
   // Read the existing desk view only; do not fetch, claim, or issue agent commands.
-  const laneLabels=['Astra 6.3 Terminal','Codex','Chief of Dots','Dot 3','Gemini','Grok','Grok 4.7 Build','Claude'];
+  const laneLabels=['ChatGPT','Codex','Gemini','Grok','Claude','Local Qwen','Mira Bot','MiniMax'];
   const unverified=new Set(['DOT_TWO','DOT_TWO_THREE','DOT_THREE','MASTER_GROK','GROK_AGENT_3']);
   function cardFor(arc){
     return grid.querySelector('.card[data-agent="'+arc.dataset.lane+'"]');
@@ -2477,7 +2477,7 @@ setInterval(function(){
     let online=0;
     lanes.forEach((lane,i)=>{
       const {arc,node,num}=lane, card=cardFor(arc);
-      const name=card?.querySelector('.agent-name-label')?.textContent?.trim() || laneLabels[i] || 'Lane '+num;
+      const name=laneLabels[i] || card?.querySelector('.agent-name-label')?.textContent?.trim() || 'Lane '+num;
       // An empty or grouped panel cannot vouch for an individual identity.
       const direct=!!card && !unverified.has(arc.dataset.lane);
       const hb=direct && card.querySelector('.hb-age');

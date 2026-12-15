@@ -4,7 +4,8 @@
 //   status [--agent A]            queue, lanes, last wake-ups (A: one agent's assignment, inputs, result location)
 //   add --title T --workspace W --plan LOCAL_QWEN:format,CLOUD_REVIEW:review [--id ID] [--input PATH ...]
 //   tick [--trigger T]            one dispatcher pass: hold check, stopped-writer release, start at most one worker
-//   report | report-test [--id ID] send undelivered events to the Shift Desk session (report.json) and verify they arrived
+//   report | report-test [--id ID] send undelivered events to Shift Desk (report.json room, else session) and verify they arrived
+//   desk                          Shift Desk state: who is on duty, messages handed out (tick reads the room; see shiftDesk.js)
 //   hold on [why] | hold off      local emergency hold (pauses autopilot without touching the schedule)
 //   run TASK RUN                  internal: one lane process (spawned detached by tick)
 const fs = require('fs');
@@ -72,9 +73,28 @@ function kickReport() {
   const log = fs.openSync(path.join(q.dir(), 'report.log'), 'a');
   spawn(process.execPath, [__filename, 'report'], { detached: true, stdio: ['ignore', log, log], env: process.env }).unref();
 }
+// report.json {room: "g-…"} posts the report into that Mira chat room (the Shift Desk group) with the machine's own chat
+// CLI, then reads the room back for the report ID. Run from a Mira session (the schedule's), the post speaks as that agent
+// session for the person it works for. The CLI's --cid makes a retried send land once.
+const CHAT = process.env.MIRASIM_CHAT_BIN || path.join(require('os').homedir(), '.mirasim', 'chat', 'bin', 'mirasim-chat');
+function chat(argv, input, timeoutMs) {
+  const r = require('child_process').spawnSync(CHAT, argv, { input, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 32 << 20 });
+  const txt = String(r.stdout || '');
+  if (r.status !== 0) throw new Error(('chat ' + argv[0] + ': ' + (r.stderr || txt || r.error || 'exit ' + r.status)).slice(0, 300));
+  return txt;
+}
+function postToRoom(room, repId, text) {
+  let posted;
+  try { posted = JSON.parse(chat(['post', room, '--name', 'Master Grok · autopilot', '--cid', 'ck-autopilot-' + repId, '--json', '-'], text, 60000)); }
+  catch (e) { return { err: e.message }; }
+  if (!posted || !posted.ok) return { err: 'chat post refused: ' + String(posted ? posted.reason + ' ' + (posted.detail || '') : 'no answer').slice(0, 200) };
+  const lines = chat(['read', room, '--last', '20', '--format', 'jsonl'], '', 60000).split('\n');
+  const arrived = lines.some(l => { try { const m = JSON.parse(l); return m.seq === posted.seq && String(m.text || '').includes(repId); } catch (_) { return false; } });
+  return { arrived, address: posted.address, err: arrived ? null : 'posted, but ' + repId + ' is not in ' + room };
+}
 async function report() {
   const cfg = reportConfig();
-  if (!cfg || !cfg.session) throw new Error('no report.json with a Shift Desk session in ' + q.dir());
+  if (!cfg || !(cfg.session || cfg.room)) throw new Error('no report.json with a Shift Desk room or session in ' + q.dir());
   if (process.env.TEAM_REPORT === 'off') return out({ sent: false, reason: 'TEAM_REPORT=off' });
   const lock = path.join(q.dir(), 'report.lock');
   try { fs.mkdirSync(lock); } catch (e) { // one sender at a time; a lock left by a dead sender is taken over
@@ -87,20 +107,25 @@ async function report() {
     const events = q.withLock(s => { const ev = (s.outbox || []).filter(e => !e.delivered).slice(0, 30); for (const e of ev) e.sending = repId; return ev; });
     if (!events.length) return out({ sent: false, reason: 'nothing to report' });
     const label = { test: 'TEST', start: 'START', 'credit-handoff': 'CREDIT HANDOFF', decision: 'DECISION', completed: 'COMPLETED', blocker: 'BLOCKER', reset: 'RESET' };
-    const text = '[COURT KINGZ autopilot report ' + repId + ' · ' + sydney(new Date().toISOString()) + ' Sydney]\n' +
-      'Report only from court-kingz-autopilot. Take no action and run nothing; reply with just: noted ' + repId + '\n\n' +
-      events.map(e => '- ' + sydney(e.at) + ' · ' + label[e.kind] + ' · ' + e.text).join('\n');
+    const body = events.map(e => '- ' + sydney(e.at) + ' · ' + label[e.kind] + ' · ' + e.text).join('\n');
+    const head = '[COURT KINGZ autopilot report ' + repId + ' · ' + sydney(new Date().toISOString()) + ' Sydney]\n';
     let res, err = null;
-    try { res = ui(['ui-cli', '--port', String(cfg.port || 4970), 'send', '--session', cfg.session, '--text', text, '--timeout', '600000'], 660000); } catch (e) { err = e.message; }
     let arrived = false;
-    if (!err) { // read it back from the session itself
+    if (cfg.room) {
+      const r = postToRoom(cfg.room, repId, head + 'Report only from court-kingz-autopilot (Master Grok). No reply needed.\n\n' + body);
+      arrived = !!r.arrived; err = r.err; res = r.address ? { text: 'posted ' + r.address } : null;
+    } else {
+      const text = head + 'Report only from court-kingz-autopilot. Take no action and run nothing; reply with just: noted ' + repId + '\n\n' + body;
+      try { res = ui(['ui-cli', '--port', String(cfg.port || 4970), 'send', '--session', cfg.session, '--text', text, '--timeout', '600000'], 660000); } catch (e) { err = e.message; }
+    }
+    if (!cfg.room && !err) { // read it back from the session itself
       const h = ui(['ui-cli', '--port', String(cfg.port || 4970), 'history', '--session', cfg.session, '--limit', '5'], 60000);
       const turns = Array.isArray(h) ? h : (h.turns || []);
       arrived = turns.some(t => String(t.prompt || '').includes(repId));
       if (!arrived) err = 'sent, but ' + repId + ' is not in the Shift Desk history';
     }
     const at = new Date().toISOString();
-    q.withLock(s => { for (const e of s.outbox || []) if (e.sending === repId) { delete e.sending; if (arrived) e.delivered = { report_id: repId, at, session: cfg.session, reply: res && String(res.text || '').slice(-200) }; else e.last_error = err; }
+    q.withLock(s => { for (const e of s.outbox || []) if (e.sending === repId) { delete e.sending; if (arrived) e.delivered = { report_id: repId, at, room: cfg.room || null, session: cfg.room ? null : cfg.session, reply: res && String(res.text || '').slice(-200) }; else e.last_error = err; }
       s.report_last = { report_id: repId, at, events: events.length, arrived, error: err, reply: res && String(res.text || '').slice(-200) }; });
     out({ report_id: repId, at_sydney: sydney(at), events: events.length, arrived, error: err, reply: res && res.text });
     if (!arrived) process.exitCode = 1;
@@ -112,7 +137,71 @@ function routeCatalog() {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')).routes || {}; } catch (_) { return {}; }
 }
 
+// ---- Shift Desk: read the room, keep one agent on duty, hand each message to it (shiftDesk.js) ----
+const sd = require('../shiftDesk');
+function roomOwner(room) {
+  try { return JSON.parse(fs.readFileSync(path.join(process.env.MIRASIM_CHAT_DIR || path.join(require('os').homedir(), '.mirasim', 'chat'), 'rooms', room, 'room.json'), 'utf8')).createdBy; } catch (_) { return null; }
+}
+function roomLines(room, last) {
+  return chat(['read', room, '--last', String(last || 50), '--format', 'jsonl'], '', 60000).split('\n').map(l => { try { return JSON.parse(l); } catch (_) { return null; } }).filter(Boolean);
+}
+function deskPost(room, p, name) {
+  try {
+    const r = JSON.parse(chat(['post', room, '--reply', String(p.reply), '--name', name || 'Shift Desk', '--cid', p.cid, '--json', '-'], p.text, 60000));
+    return r && r.ok ? { ok: true, address: r.address, seq: r.seq } : { ok: false, error: String(r ? r.reason + ' ' + (r.detail || '') : 'no answer').slice(0, 200) };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+function alivePid(pid) { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
+function deskPass() {
+  const cfg = reportConfig();
+  if (!cfg || !cfg.room || process.env.TEAM_SHIFT_DESK === 'off') return { desk: 'off' };
+  const owner = roomOwner(cfg.room);
+  if (!owner) return { desk: 'no owner for ' + cfg.room };
+  let lines; try { lines = roomLines(cfg.room, 50); } catch (e) { return { desk: 'read failed: ' + e.message }; }
+  const nowMs = Date.now();
+  const r = q.withLock(s => { const posts = sd.readLines(s, lines, { owner, nowMs }); const p = sd.plan(s, { alive: alivePid, held: !!q.localHold(), nowMs }); return { posts: posts.concat(p.posts), start: p.start, why: p.why, on_duty: s.shift.on_duty }; });
+  for (const p of r.posts) deskPost(cfg.room, p);
+  if (r.start) {
+    const log = fs.openSync(path.join(q.dir(), 'desk-' + r.start.seq + '.log'), 'a');
+    const child = spawn(process.execPath, [__filename, 'desk-run', String(r.start.seq)], { detached: true, stdio: ['ignore', log, log], env: process.env });
+    child.unref();
+    q.withLock(s => { if (s.shift.handling && s.shift.handling.seq === r.start.seq) s.shift.handling.pid = child.pid; });
+  }
+  return { desk: r.why, on_duty: r.on_duty, posted: r.posts.length };
+}
+async function deskRun(seq) {
+  const cfg = reportConfig();
+  const job = q.withLock(s => { const d = sd.state(s); const h = d.handling; const p = d.pending.find(x => x.seq === seq);
+    return h && h.seq === seq && p ? { agent: h.agent, text: p.text, session: d.sessions[h.agent] || null } : null; });
+  if (!job) throw new Error('desk message ' + seq + ' is not the one being handled');
+  const a = sd.AGENTS[job.agent]; const port = String(cfg.port || 4970);
+  const text = sd.prompt(job.agent, cfg.room, seq, job.text);
+  let res = null, err = null;
+  try {
+    if (job.session) res = ui(['ui-cli', '--port', port, 'send', '--session', job.session, '--text', text, '--timeout', '900000'], 960000);
+    else {
+      const argv = ['ui-cli', '--port', port, 'prompt', '--agent', a.agent, '--cwd', q.WORKSPACES['Agent Desk Hub v2 Test'].path, '--text', text, '--timeout', '900000'];
+      if (a.model) argv.push('--model', a.model);
+      if (a.assistant) argv.push('--assistant', a.assistant);
+      res = ui(argv, 960000);
+      if (res && res.sessionKey) try { ui(['ui-cli', '--port', port, 'session', 'rename', '--session', res.sessionKey, '--title', 'Shift Desk · ' + a.name], 30000); } catch (_) {}
+    }
+  } catch (e) { err = e.message; }
+  const answer = res && String(res.text || '').trim();
+  if (!err && res && res.error) err = String(res.error).slice(0, 300);
+  if (!err && !answer) err = res && res.settled === false ? 'still working after 15 minutes' : 'empty answer';
+  const body = err ? a.name + ' could not answer this message: ' + err + (res && res.sessionKey ? ' (session ' + res.sessionKey + ')' : '')
+    : a.name + ' (on duty): ' + (answer.length > sd.MAX_TEXT ? answer.slice(0, sd.MAX_TEXT) + '\n… (cut; the whole answer is in the "Shift Desk · ' + a.name + '" session)' : answer);
+  const post = deskPost(cfg.room, { reply: seq, cid: 'desk-answer-' + seq, text: body }, a.name + ' · Shift Desk');
+  let arrived = false;
+  if (post.ok) arrived = roomLines(cfg.room, 30).some(m => m.seq === post.seq && m.reply === seq);
+  const session = (res && res.sessionKey) || job.session;
+  q.withLock(s => sd.finish(s, seq, { agent: job.agent, ok: !err && arrived, error: err || (post.ok ? (arrived ? null : 'reply not found in room') : post.error), session, reply: post.address || null }));
+  out({ seq, agent: job.agent, session, reply: post.address || null, arrived, error: err });
+}
+
 async function tick() {
+  let deskNote; try { deskNote = deskPass(); } catch (e) { deskNote = { desk: 'error: ' + e.message }; }
   const desk = await deskPaused();
   const catalog = routeCatalog();
   const plan = q.withLock(s => { const t = q.planTick(s, { trigger: opt('trigger', 'manual'), deskPaused: desk.paused, catalog }); t.desk = desk.note; t.performance_actual = (catalog.GROK && catalog.GROK.effort_actual) || null; return t; });
@@ -130,7 +219,7 @@ async function tick() {
   }
   q.withLock(s => { const last = s.ticks[s.ticks.length - 1]; if (last && last.at === plan.at) { last.desk = desk.note; last.start = plan.start; } inboxes(s); });
   kickReport();
-  out(Object.assign({ result: plan.held ? 'HELD' : plan.empty ? 'QUEUE EMPTY' : plan.start.length ? 'STARTED' : 'NOTHING TO START', at_sydney: sydney(plan.at) }, plan));
+  out(Object.assign({ result: plan.held ? 'HELD' : plan.empty ? 'QUEUE EMPTY' : plan.start.length ? 'STARTED' : 'NOTHING TO START', at_sydney: sydney(plan.at), shift_desk: deskNote }, plan));
 }
 
 const strip = t => String(t || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
@@ -235,6 +324,8 @@ function status() {
     else if (cmd === 'run') await run(args[1], args[2]);
     else if (cmd === 'status') status();
     else if (cmd === 'report') await report();
+    else if (cmd === 'desk-run') await deskRun(Number(args[1]));
+    else if (cmd === 'desk') out(Object.assign({ room: (reportConfig() || {}).room || null }, q.load().shift || {}));
     else if (cmd === 'report-test') { q.withLock(s => q.emit(s, 'test', 'Shift Desk is now the reporting chat for court-kingz-autopilot (' + (opt('id') || 'CK-SHIFT-TEST') + '). Schedule and queue unchanged. Reports: starts, credit handoffs, completed decisions, blockers, verified reset times, in Sydney time. Empty-queue wake-ups stay quiet.')); await report(); }
     else if (cmd === 'hold') { q.setHold(args[1] === 'on', args.slice(2).join(' ')); out({ hold: q.localHold() }); }
     else if (cmd === 'exhaust') {

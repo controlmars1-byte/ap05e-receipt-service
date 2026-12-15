@@ -3,7 +3,8 @@
 // COURT KINGZ team autopilot CLI. Master Grok's scheduled wake-up runs `tick`; everything else is for people and tests.
 //   status [--agent A]            queue, lanes, last wake-ups (A: one agent's assignment, inputs, result location)
 //   add --title T --workspace W --plan LOCAL_QWEN:format,CLOUD_REVIEW:review [--id ID] [--input PATH ...]
-//   tick [--trigger T]            one dispatcher pass: hold check, stale-run reaping, start one task per free lane
+//   tick [--trigger T]            one dispatcher pass: hold check, stopped-writer release, start at most one worker
+//   report | report-test [--id ID] send undelivered events to the Shift Desk session (report.json) and verify they arrived
 //   hold on [why] | hold off      local emergency hold (pauses autopilot without touching the schedule)
 //   run TASK RUN                  internal: one lane process (spawned detached by tick)
 const fs = require('fs');
@@ -54,16 +55,81 @@ function inboxes(s) {
   }
 }
 
+// ---- Shift Desk reporting ----
+// Undelivered queue events are sent as ONE message into the Shift Desk session (report.json: {session, port}) through
+// Mira's own `mirasim ui-cli send`, then read back from that session's history before they count as delivered.
+// TEAM_REPORT=off keeps everything in the outbox (tests). Empty-queue wake-ups emit nothing, so they stay quiet.
+const MIRASIM = process.env.MIRASIM_BIN || path.join(require('os').homedir(), '.mirasim', 'bin', 'mirasim');
+function reportConfig() { try { return JSON.parse(fs.readFileSync(path.join(q.dir(), 'report.json'), 'utf8')); } catch (_) { return null; } }
+function ui(argv, timeoutMs) {
+  const r = require('child_process').spawnSync(MIRASIM, argv, { encoding: 'utf8', timeout: timeoutMs, maxBuffer: 32 << 20 });
+  if (r.status !== 0) throw new Error(('ui-cli ' + argv[2] + ': ' + (r.stderr || r.stdout || r.error || 'exit ' + r.status)).slice(0, 300));
+  return JSON.parse(r.stdout);
+}
+function kickReport() {
+  if (process.env.TEAM_REPORT === 'off' || !reportConfig()) return;
+  if (!q.load().outbox || !q.load().outbox.some(e => !e.delivered)) return;
+  const log = fs.openSync(path.join(q.dir(), 'report.log'), 'a');
+  spawn(process.execPath, [__filename, 'report'], { detached: true, stdio: ['ignore', log, log], env: process.env }).unref();
+}
+async function report() {
+  const cfg = reportConfig();
+  if (!cfg || !cfg.session) throw new Error('no report.json with a Shift Desk session in ' + q.dir());
+  if (process.env.TEAM_REPORT === 'off') return out({ sent: false, reason: 'TEAM_REPORT=off' });
+  const lock = path.join(q.dir(), 'report.lock');
+  try { fs.mkdirSync(lock); } catch (e) { // one sender at a time; a lock left by a dead sender is taken over
+    let pid = 0; try { pid = Number(fs.readFileSync(path.join(lock, 'pid'), 'utf8')); } catch (_) {}
+    try { if (pid) process.kill(pid, 0); return out({ sent: false, reason: 'another report sender is running' }); } catch (_) { fs.rmSync(lock, { recursive: true, force: true }); fs.mkdirSync(lock); }
+  }
+  fs.writeFileSync(path.join(lock, 'pid'), String(process.pid));
+  try {
+    const repId = 'REP-' + require('crypto').randomBytes(3).toString('hex').toUpperCase();
+    const events = q.withLock(s => { const ev = (s.outbox || []).filter(e => !e.delivered).slice(0, 30); for (const e of ev) e.sending = repId; return ev; });
+    if (!events.length) return out({ sent: false, reason: 'nothing to report' });
+    const label = { test: 'TEST', start: 'START', 'credit-handoff': 'CREDIT HANDOFF', decision: 'DECISION', completed: 'COMPLETED', blocker: 'BLOCKER', reset: 'RESET' };
+    const text = '[COURT KINGZ autopilot report ' + repId + ' · ' + sydney(new Date().toISOString()) + ' Sydney]\n' +
+      'Report only from court-kingz-autopilot. Take no action and run nothing; reply with just: noted ' + repId + '\n\n' +
+      events.map(e => '- ' + sydney(e.at) + ' · ' + label[e.kind] + ' · ' + e.text).join('\n');
+    let res, err = null;
+    try { res = ui(['ui-cli', '--port', String(cfg.port || 4970), 'send', '--session', cfg.session, '--text', text, '--timeout', '600000'], 660000); } catch (e) { err = e.message; }
+    let arrived = false;
+    if (!err) { // read it back from the session itself
+      const h = ui(['ui-cli', '--port', String(cfg.port || 4970), 'history', '--session', cfg.session, '--limit', '5'], 60000);
+      const turns = Array.isArray(h) ? h : (h.turns || []);
+      arrived = turns.some(t => String(t.prompt || '').includes(repId));
+      if (!arrived) err = 'sent, but ' + repId + ' is not in the Shift Desk history';
+    }
+    const at = new Date().toISOString();
+    q.withLock(s => { for (const e of s.outbox || []) if (e.sending === repId) { delete e.sending; if (arrived) e.delivered = { report_id: repId, at, session: cfg.session, reply: res && String(res.text || '').slice(-200) }; else e.last_error = err; }
+      s.report_last = { report_id: repId, at, events: events.length, arrived, error: err, reply: res && String(res.text || '').slice(-200) }; });
+    out({ report_id: repId, at_sydney: sydney(at), events: events.length, arrived, error: err, reply: res && res.text });
+    if (!arrived) process.exitCode = 1;
+  } finally { fs.rmSync(lock, { recursive: true, force: true }); }
+}
+
+function routeCatalog() {
+  const file = path.join(q.dir(), 'routes.json');
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')).routes || {}; } catch (_) { return {}; }
+}
+
 async function tick() {
   const desk = await deskPaused();
-  const plan = q.withLock(s => { const t = q.planTick(s, { trigger: opt('trigger', 'manual'), deskPaused: desk.paused }); t.desk = desk.note; return t; });
-  for (const st of plan.start) {
+  const catalog = routeCatalog();
+  const plan = q.withLock(s => { const t = q.planTick(s, { trigger: opt('trigger', 'manual'), deskPaused: desk.paused, catalog }); t.desk = desk.note; t.performance_actual = (catalog.GROK && catalog.GROK.effort_actual) || null; return t; });
+  for (const st of plan.start || []) {
+    if (process.env.TEAM_TICK_DRY === '1') {
+      const pid = process.env.TEAM_DRY_PID ? Number(process.env.TEAM_DRY_PID) : null;
+      if (pid) q.withLock(s => q.setPid(s, st.task_id, st.run_id, pid));
+      st.dry = true; st.pid = pid;
+      continue;
+    }
     const log = fs.openSync(path.join(q.dir(), st.run_id + '.log'), 'a');
     const child = spawn(process.execPath, [__filename, 'run', st.task_id, st.run_id], { detached: true, stdio: ['ignore', log, log], env: process.env });
     child.unref(); st.pid = child.pid;
     q.withLock(s => q.setPid(s, st.task_id, st.run_id, child.pid));
   }
   q.withLock(s => { const last = s.ticks[s.ticks.length - 1]; if (last && last.at === plan.at) { last.desk = desk.note; last.start = plan.start; } inboxes(s); });
+  kickReport();
   out(Object.assign({ result: plan.held ? 'HELD' : plan.empty ? 'QUEUE EMPTY' : plan.start.length ? 'STARTED' : 'NOTHING TO START', at_sydney: sydney(plan.at) }, plan));
 }
 
@@ -144,10 +210,12 @@ async function run(id, runId) {
     clearInterval(hb);
     const done = q.withLock(s => q.finishStep(s, id, runId, res));
     console.log(new Date().toISOString(), 'done', id, done.status, done.owner, res.result_path);
+    kickReport();
   } catch (e) {
     clearInterval(hb);
     console.error(new Date().toISOString(), 'fail', id, e.message);
     q.withLock(s => q.failStep(s, id, runId, e.message.slice(0, 300), { rateLimited: !!e.rate || RATE.test(e.message) }));
+    kickReport();
   }
 }
 
@@ -166,7 +234,14 @@ function status() {
     if (cmd === 'tick') await tick();
     else if (cmd === 'run') await run(args[1], args[2]);
     else if (cmd === 'status') status();
+    else if (cmd === 'report') await report();
+    else if (cmd === 'report-test') { q.withLock(s => q.emit(s, 'test', 'Shift Desk is now the reporting chat for court-kingz-autopilot (' + (opt('id') || 'CK-SHIFT-TEST') + '). Schedule and queue unchanged. Reports: starts, credit handoffs, completed decisions, blockers, verified reset times, in Sydney time. Empty-queue wake-ups stay quiet.')); await report(); }
     else if (cmd === 'hold') { q.setHold(args[1] === 'on', args.slice(2).join(' ')); out({ hold: q.localHold() }); }
+    else if (cmd === 'exhaust') {
+      const live = path.join(require('os').homedir(), '.local', 'state', 'court-kingz-autopilot');
+      if (!args.includes('--simulated') || path.resolve(q.dir()) === path.resolve(live)) throw new Error('exhaust is private-test only: set TEAM_QUEUE_DIR and pass --simulated');
+      out(q.withLock(s => q.stopWriter(s, opt('task'), opt('run'), { simulated: true, reason: opt('reason', 'SIMULATED exhaustion'), balance: opt('balance') })));
+    }
     else if (cmd === 'add') {
       const plan = String(opt('plan', '')).split(',').filter(Boolean).map(x => { const [owner, action] = x.split(':'); return { owner, action }; });
       out(q.withLock(s => q.addTask(s, { id: opt('id'), title: opt('title'), workspace: opt('workspace'), plan, inputs: opts('input').map(p => path.resolve(p)), by: opt('by', 'MASTER_GROK') })));

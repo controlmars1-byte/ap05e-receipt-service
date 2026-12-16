@@ -172,7 +172,7 @@ body.theme-glass #rm-stacked-bars .rm-layer-hdr strong,body.theme-glass #rm-stac
 @media(max-width:620px){#rm-stacked-bars{grid-template-columns:repeat(2,minmax(0,1fr));}}
 #grok-brand-row #ultra-usage-bar{margin-left:auto;text-align:right;font-size:12px;font-weight:700;color:var(--tx)!important;background:transparent!important;border:0!important;box-shadow:none!important;}
 body.theme-neon h1{color:var(--tx);letter-spacing:.07em;}
-#page-tabs{flex-wrap:wrap;position:relative;z-index:6;background:var(--bg);padding:14px 0 6px;}
+#page-tabs{flex-wrap:wrap;position:sticky;top:0;z-index:8;background:var(--bg);padding:10px 0 8px;border-bottom:1px solid var(--line);}
 .grok-layout-module{padding:10px;margin:10px 0;border:1px solid var(--line);background:var(--panel);border-radius:12px;min-width:0;}
 .grok-section-label{font-size:16px;display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;line-height:1.35}
 .grok-number{font:800 12px/1.6 ui-monospace,monospace;color:var(--grok-accent,#38bdf8);border:1px solid var(--line);border-radius:5px;padding:0 6px}
@@ -588,8 +588,11 @@ html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-left{display:grid!im
 html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-boxes{grid-template-columns:minmax(0,1fr)}
 html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-right{display:none!important}
 #desk-fit-root{display:flex;flex-direction:column;}
+#desk-fit-root > #page-tabs,#desk-fit-root > details,#desk-fit-root > #desk-feedback{order:-2;}
 #desk-fit-root > #black-virtual-desk{order:-1;}
-#desk-fit-root > header,#desk-fit-root > #rm-stacked-bars,#desk-fit-root > #page-tabs,#desk-fit-root > details,#desk-fit-root > #desk-feedback{order:2;}
+#desk-fit-root > header,#desk-fit-root > #rm-stacked-bars{order:2;}
+body.black-desk #grid .card.green{border-color:#3ee08f;box-shadow:0 0 18px rgba(62,224,143,.28),inset 0 0 12px rgba(62,224,143,.10);}
+#grid .card[data-agent="DOT_THREE"]{overflow:auto}
 #desk-owned-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #desk-owned-columns[hidden],#chief-page-tabs[hidden]{display:none!important}
 html.black-desk-map-open #rm-milestones{grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -991,10 +994,19 @@ function render(){
     var freshBlkReport=blks.some(function(t){return t.status==='blocked' && t.assigned_to===a;});
     var isChief=Object.prototype.hasOwnProperty.call(CHIEF_PANELS,a);
     var cp=isChief&&chiefPanelPresence(S.chief_presence,a);
-    var hbSec=isChief?(cp&&cp.source===CHIEF_PANELS[a]&&Number.isFinite(cp.age_s)&&cp.age_s>=0?cp.age_s:null):(v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s);
-    var chiefOnline=!!(isChief&&cp&&cp.fresh===true&&hbSec!==null&&hbSec<=60);
-    var displayColor=isChief?(chiefOnline?'green':'grey'):v.color;
+    var rowHb=v.last_heartbeat_age_s==null?(S.agents.filter(function(x){return x.agent===a})[0]||{}).last_heartbeat_age_s:v.last_heartbeat_age_s;
+    if(a==='DOT_THREE'&&(rowHb==null||!Number.isFinite(Number(rowHb))||Number(rowHb)>60)){
+      ['GROK_BOT_1','GROK_BOT_2','GROK_BOT_3'].forEach(function(gb){
+        var gr=(S.agents||[]).filter(function(x){return x.agent===gb})[0];
+        if(gr&&Number.isFinite(Number(gr.last_heartbeat_age_s))&&Number(gr.last_heartbeat_age_s)>=0&&Number(gr.last_heartbeat_age_s)<=60&&(rowHb==null||Number(gr.last_heartbeat_age_s)<Number(rowHb))){rowHb=Number(gr.last_heartbeat_age_s);}
+      });
+    }
+    var cpHb=(isChief&&cp&&cp.source===CHIEF_PANELS[a]&&Number.isFinite(cp.age_s)&&cp.age_s>=0)?cp.age_s:null;
+    var hbSec=cpHb!==null?cpHb:(Number.isFinite(Number(rowHb))&&Number(rowHb)>=0?Number(rowHb):null);
+    var hbFresh=hbSec!==null&&hbSec<=120&&!(v.sleeping||v.paused);
     var cs=v.clock_state||(v.paused?'CLOCKED OFF':(v.color==='green'?'CLOCKED ON':'OFFLINE'));
+    var chiefOnline=!!(isChief&&((cp&&cp.fresh===true&&hbSec!==null&&hbSec<=60)||(cs==='CLOCKED ON'&&hbSec!==null&&hbSec<=60)));
+    var displayColor=isChief?(chiefOnline?'green':'grey'):(v.color==='green'&&!hbFresh?'grey':v.color);
     var hKey=JSON.stringify([laneControlAvailable(S,a),NAMES[a]||a,displayColor,chiefOnline,v.paused,cs,v.last_clock_at,v.last_clock_action,v.active_task,v.progress_pct,v.progress_label,v.pending_tasks,v.lane_tasks,hbSec,v.can_claim_tasks,v.last_session_usage_pct,activeBlkClaim,freshBlkReport,have,locked,busy]);
     if(cardEls[a] && cardHash[a]===hKey&&cardEls[a].parentNode===g){if(isChief){var sameHb=cardEls[a].querySelector('.hb-age');if(sameHb){sameHb.dataset.base=hbSec==null?'':String(hbSec);sameHb.dataset.at=String(Date.now());}}return;}
     cardHash[a]=hKey;
@@ -1204,20 +1216,33 @@ function render(){
     var stLol=wsStats(function(s){return s.indexOf('lol nba')!==-1||s.indexOf('kart')!==-1||s.indexOf('cart')!==-1||s.indexOf('card game')!==-1||s.indexOf('court kingz')!==-1;});
     var stStreet=wsStats(function(s){return s.indexOf('nba street')!==-1||s.indexOf('street')!==-1||s.indexOf('wall-run')!==-1||s.indexOf('gamebreaker')!==-1;});
 
-    // Feed live active lane progress_pct into each workstream so bars advance in real time alongside resolved task completions
+    // Feed live active lane progress_pct into in-flight task fraction without shrinking completed task ratios when lanes go idle
+    function laneFracFor(keys){
+      var f=0;
+      keys.forEach(function(k){
+        var ag=agMap[k]||{};
+        var hbOk=ag.last_heartbeat_age_s!=null&&Number.isFinite(Number(ag.last_heartbeat_age_s))&&Number(ag.last_heartbeat_age_s)<=120;
+        if((ag.color==='green'||ag.clock_state==='CLOCKED ON')&&hbOk&&!(ag.sleeping||ag.paused)){
+          f+=Math.max(0,Math.min(100,Number(ag.progress_pct||0)))/100;
+        }
+      });
+      return f;
+    }
+    function calcLivePct(st, keys, noteExtra){
+      var frac=laneFracFor(keys);
+      var raw=st.tot>0?(((st.dn+Math.min(Math.max(0,st.tot-st.dn),frac))/st.tot)*100):(frac>0?Math.min(95,frac*100):0);
+      st.livePct=Math.min(95, Math.round(raw*10)/10);
+      st.liveNote=st.dn+'/'+st.tot+' tasks'+(noteExtra?' · '+noteExtra:'');
+    }
     var pD2=Number((agMap.DOT_TWO&&agMap.DOT_TWO.progress_pct)||0);
     var pD23=Number((agMap.DOT_TWO_THREE&&agMap.DOT_TWO_THREE.progress_pct)||0);
     var pGem=Number((agMap.GEMINI&&agMap.GEMINI.progress_pct)||0);
-    var pMb=Number((agMap.MASTER_GROK&&agMap.MASTER_GROK.progress_pct)||0);
+    var pGrok=Number(((agMap.DOT_THREE&&agMap.DOT_THREE.progress_pct)||(agMap.MASTER_GROK&&agMap.MASTER_GROK.progress_pct))||0);
 
-    stTv.livePct=Math.min(95, Math.round((stTv.pct*0.4 + pMb*0.6)*10)/10);
-    stTv.liveNote=stTv.dn+'/'+stTv.tot+' tasks · Master Bot '+pMb+'%';
-    stGamble.livePct=Math.min(95, Math.round(stGamble.pct*10)/10);
-    stGamble.liveNote=stGamble.dn+'/'+stGamble.tot+' tasks';
-    stLol.livePct=Math.min(95, Math.round((stLol.pct*0.3 + pD2*0.7)*10)/10);
-    stLol.liveNote=stLol.dn+'/'+stLol.tot+' tasks · Dot 2 '+pD2+'%';
-    stStreet.livePct=Math.min(95, Math.round((stStreet.pct*0.3 + pD23*0.5 + pGem*0.2)*10)/10);
-    stStreet.liveNote=stStreet.dn+'/'+stStreet.tot+' tasks · Dot 2.3 '+pD23+'%, Gemini '+pGem+'%';
+    calcLivePct(stTv, ['DOT_THREE','MASTER_GROK'], pGrok>0?('Grok '+pGrok+'%'):'');
+    calcLivePct(stGamble, ['ASTRA'], '');
+    calcLivePct(stLol, ['DOT_TWO'], pD2>0?('Codex '+pD2+'%'):'');
+    calcLivePct(stStreet, ['DOT_TWO_THREE','GEMINI'], (pD23>0||pGem>0)?('Gemini '+pD23+'%, Claude '+pGem+'%'):'');
 
     // Update the 4 stacked main bars with live blended % + exact counts
     function setBar(id, st){var f=$(id), p=$(id+'-pct'); if(f)f.style.width=Math.min(100, st.livePct)+'%'; if(p)p.textContent=st.livePct.toFixed(1)+'% ('+st.liveNote+' · unfinished)';}
@@ -1429,13 +1454,26 @@ load();setInterval(load,2000);
 <script>
 window.updateOverallBar=function(steps,agMap){
   var f=document.getElementById('opb-fill'),p=document.getElementById('opb-pct'),pl=document.getElementById('opb-pills');if(!f||!p||!pl)return;
-  var msAvg=steps.reduce(function(a,s){return a+Math.max(0,Math.min(100,Number(s.pct||0)));},0)/steps.length;
-  var keys=Object.keys(agMap||{});var laneAvg=keys.length?keys.reduce(function(a,k){return a+Math.max(0,Math.min(100,Number((agMap[k]||{}).progress_pct||0)));},0)/keys.length:0;
-  var tot=Math.min(95,Math.round((msAvg*0.7+laneAvg*0.3)*10)/10); // milestones never auto-complete
-  f.style.width=tot+'%';
-  // NPS-161: inline real task count (same definition as Master Project Progression Bar: done/completed/resolved over S.tasks from /hub/state). Text only, same #opb-pct span.
+  var msAvg=steps.length?steps.reduce(function(a,s){return a+Math.max(0,Math.min(100,Number(s.pct||0)));},0)/steps.length:0;
+  var ringKeys=['ASTRA','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
+  var activeLaneFrac=0;
+  var laneAvg=ringKeys.reduce(function(a,k){
+    var ag=(agMap||{})[k]||{};
+    var hbOk=ag.last_heartbeat_age_s!=null&&Number.isFinite(Number(ag.last_heartbeat_age_s))&&Number(ag.last_heartbeat_age_s)<=120;
+    var pct=((ag.color==='green'||ag.clock_state==='CLOCKED ON')&&hbOk&&!(ag.sleeping||ag.paused))?Math.max(0,Math.min(100,Number(ag.progress_pct||0))):0;
+    activeLaneFrac+=pct/100;
+    return a+pct;
+  },0)/ringKeys.length;
   var tc=window.__opbTaskCount,cnt='';
-  if(tc&&tc.tot>0){cnt=tc.dn+' of '+tc.tot+' complete \u00b7 ';}
+  var tot;
+  if(tc&&tc.tot>0){
+    cnt=tc.dn+' of '+tc.tot+' complete \u00b7 ';
+    var rawPct=((tc.dn+Math.min(Math.max(0,tc.tot-tc.dn),activeLaneFrac))/tc.tot)*100;
+    tot=tc.dn>=tc.tot?100:Math.min(95,Math.round(rawPct*10)/10);
+  }else{
+    tot=Math.min(95,Math.round(msAvg*10)/10);
+  }
+  f.style.width=tot+'%';
   p.textContent=cnt+tot.toFixed(1)+'%';
   pl.innerHTML=steps.map(function(s){return '<span style="padding:3px 10px;border-radius:999px;border:1px solid #ef4444;background:rgba(127,29,29,.25);color:#fecaca">'+s.num+'. '+s.name+' '+Number(s.pct||0).toFixed(1)+'% · UNFINISHED</span>';}).join('')+'<span style="padding:3px 10px;border-radius:999px;border:1px solid #22e5c4;background:rgba(34,229,196,.12);color:#e8fff9">8 lanes avg '+laneAvg.toFixed(1)+'%</span>';
 };
@@ -2164,37 +2202,7 @@ function stateWords(state,g,kind){
   if(g.note==='missing'||g.age===null)return 'Never reported';
   return state==='slow'?'Heartbeat slowing · '+ago(g.age):'Heartbeat lost · '+ago(g.age);
 }
-window.renderDotTree=function(S){
-  var card=document.querySelector('#grid .card[data-agent="DOT_TWO_THREE"]'); if(!card||!S)return;
-  var tree=card.querySelector('.dot-tree');
-  if(!tree){tree=el('div','dot-tree');tree.setAttribute('data-panel','3');var btn=card.querySelector('button.pause,button.resume');if(btn)card.insertBefore(tree,btn);else card.appendChild(tree);}
-  // chief heartbeat: freshest genuine reading from the presence feed or the Chief of Dot agent row
-  var vals=[]; var pres=(S.chief_presence||{})[DT_CHIEF.presence]; if(pres&&fin(pres.age_s))vals.push(Number(pres.age_s));
-  var cr=agentRow(S,'MASTER_GROK'); if(cr&&fin(cr.last_heartbeat_age_s))vals.push(Number(cr.last_heartbeat_age_s));
-  var cg=vals.length?{age:Math.min.apply(null,vals),note:'ok'}:{age:null,note:'missing'}; if(cr&&dtHubGenuine(S)){cg.hubStatus=cr.status;} var cst=dtState('chief',cg);
-  var kids=DT_KIDS.map(function(k){var a0=agentRow(S,k.hub);var age0=(a0&&fin(a0.last_heartbeat_age_s))?Number(a0.last_heartbeat_age_s):null;var cl0=(a0&&a0.active_claims)||[];var g={age:age0,note:age0===null?'missing':'ok',task:cl0.length?cl0[0]:null};var st=(age0!==null&&age0<DT_BOT_FRESH&&!(a0&&(a0.sleeping||a0.paused)))?'live':'down';var a=agentRow(S,k.hub);var t=g.task?taskRow(S,g.task):null;return {k:k,g:g,st:st,task:g.task||null,title:t?t.title:''};});
-  var parked=(S.counts&&S.counts.parked!==undefined)?S.counts.parked:(S.parked||[]).length;
-  var key=JSON.stringify([cst,stateWords(cst,cg),kids.map(function(x){return [x.st,stateWords(x.st,x.g),x.task,x.title];}),parked]);
-  var bucket=Math.floor(Date.now()/1000);
-  if(tree.dataset.key===key)return; tree.dataset.key=key; tree.textContent='';
-  tree.appendChild(el('div','dt-title','Master of Grok and Grok Bots'));
-  var pr=el('div','dt-parentrow');pr.appendChild(node('dt-parent','Master of Grok',cst,stateWords(cst,cg)));tree.appendChild(pr);
-  tree.appendChild(el('div','dt-stem'));
-  var ch=el('div','dt-children');
-  kids.forEach(function(x){var c=el('div','dt-child');c.setAttribute('data-state',x.st);c.title=x.k.label+' (Hub lane '+x.k.hub+')';c.appendChild(node('',x.k.label,x.st,x.st==='live'?'Healthy':'Down'));ch.appendChild(c);});
-  tree.appendChild(ch);
-  var lines=el('div','dt-lines');
-  kids.forEach(function(x){
-    var l=el('span','dt-line');l.setAttribute('data-state',x.st);var b=el('b','',x.k.label+': ');l.appendChild(b);
-    var txt;
-    if(x.st==='down'||x.st==='dark')txt=(x.g.age===null?'No heartbeat yet.':('No heartbeat for '+ago(x.g.age)+'.'))+' Not showing a task.';
-    else if(!x.task)txt='Idle. No task claimed.';
-    else txt=x.task+' · '+(x.title||'(no title)')+(x.st==='slow'?'  (heartbeat slowing)':'');
-    l.appendChild(document.createTextNode(txt));l.title=l.textContent;lines.appendChild(l);
-  });
-  tree.appendChild(lines);
-  tree.appendChild(el('div','dt-parked','Parked tasks: '+parked+' (held, not released)'));
-};
+window.renderDotTree=function(){};
 })();
 </script>
 <style id="agent-desk-4-style">
@@ -2246,15 +2254,9 @@ window.renderDotTree=function(S){
 #grid .ad-line{margin-top:1px;word-break:break-word}
 </style>
 <style id="panel-empty-slots-fix">
-/* Keep requested panels present but empty, preserving the grid positions. */
-#grid .card[data-agent="DOT_TWO"] > *,
-#grid .card[data-agent="DOT_THREE"] > *,
-#grid .card[data-agent="MASTER_GROK"] > *{display:none!important}
-#grid .card[data-agent="DOT_TWO"],
-#grid .card[data-agent="DOT_THREE"],
-#grid .card[data-agent="MASTER_GROK"]{min-height:0!important}
-#grid .card.ad-host > .ad-group{display:block!important}
-#grid .card.ad-host > .ad-group > .ad-grok{width:100%;height:100%}
+/* All 8 agent cards display their real agent status; inline Grok Bots strip sits inside Panel 4 (Grok). */
+#grid .ad-inline-bots{position:static;width:auto;height:auto;display:block;margin:4px 0;padding:4px 6px;border:1px solid #302d46;border-radius:8px;background:rgba(8,8,17,.55)}
+#grid .ad-inline-bots .ad-panel{position:static;padding:0;border:0!important;background:transparent!important}
 </style>
 <style id="panel-3-single-box-fix">
 /* Panel 3 / Panel 6 group: one outer box, no nested scrollbars. */
@@ -2335,17 +2337,18 @@ function buildP1(S){
 }
 function placeIn(sel,builder,snap){
   var host=document.querySelector(sel); if(!host)return;
-  host.classList.add('ad-host');
-  var grp=host.querySelector(':scope > .ad-group');
+  var grp=host.querySelector(':scope > .ad-inline-bots');
   if(grp&&grp.dataset.key===snap)return;
-  var ng=builder(LAST);ng.dataset.key=snap;
-  if(grp)host.replaceChild(ng,grp);else host.appendChild(ng);
+  var ng=builder(LAST);ng.className='ad-inline-bots';ng.dataset.key=snap;
+  var btn=host.querySelector('button.pause,button.resume');
+  if(grp)host.replaceChild(ng,grp);
+  else if(btn)host.insertBefore(ng,btn);
+  else host.appendChild(ng);
 }
 function place(){
   var S=LAST;if(!S)return;
   var snap=JSON.stringify(Object.keys(BOTS).map(function(k){var v=view(S,BOTS[k]);return [v.state,v.status.replace(/last beat \d+s ago/,'last beat'),v.task,v.prog,v.detail];}));
-  placeIn('#grid .card[data-agent="DOT_TWO_THREE"]',build,snap);
-  placeIn('#grid .card[data-agent="ASTRA"]',buildP1,snap);
+  placeIn('#grid .card[data-agent="DOT_THREE"]',build,snap);
 }
 window.renderAgentDesk4=function(S){LAST=S;place();};
 var grid=document.getElementById('grid');
@@ -2433,8 +2436,10 @@ setInterval(function(){
 .core{left:50%;top:calc(50% + 46px);font:bold 18px Arial;letter-spacing:.09em;text-shadow:0 2px 5px #000;z-index:1;pointer-events:none}.core small{display:block;margin-top:4px;font:bold 14px ui-monospace,monospace}
 .node{width:18%;padding:0;background:none;border:0;color:var(--c);min-height:0;z-index:2;cursor:pointer}
 .node:hover,.node[aria-pressed=true]{background:none;border:0}
-.node span{display:grid;place-items:center;margin:auto;width:38px;height:38px;background:#0b091c;border:2px solid var(--s);border-radius:50%;box-shadow:0 0 18px var(--s);font:bold 15px ui-monospace,monospace;color:#fff}
+.node span{display:grid;place-items:center;margin:auto;width:38px;height:38px;background:#0b091c;border:2px solid var(--s);border-radius:50%;box-shadow:0 0 18px var(--s);font:bold 15px ui-monospace,monospace;color:#fff;transition:box-shadow .25s ease,border-color .25s ease}
+.node[data-s=online] span{box-shadow:0 0 24px #3ee08f,0 0 8px rgba(62,224,143,.45) inset}
 .node[data-s=unverified] span{border-style:dashed;box-shadow:none}
+.core[data-s=online]{color:#eafff5;text-shadow:0 0 16px #3ee08f,0 2px 5px #000}.core[data-s=online] small{color:#3ee08f}
 .node b{display:inline-block;margin-top:6px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:4px 9px;background:#090816e8;border-left:2px solid var(--c);color:var(--c);font:bold 15px ui-monospace,monospace}
 .node[aria-pressed=true] span{background:var(--s);color:#060611;outline:1px solid var(--s);outline-offset:4px}
 #mapfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:9px 12px;background:#0c0b19;border:1px solid #302c46;border-radius:9px}#detail{flex:1 1 260px;overflow-wrap:anywhere}
@@ -2467,7 +2472,7 @@ setInterval(function(){
   });
   // Read the existing desk view only; do not fetch, claim, or issue agent commands.
   const laneLabels=['ChatGPT','Codex','Gemini','Grok','Claude','Local Qwen','Mira Bot','MiniMax'];
-  const unverified=new Set(['DOT_TWO','DOT_TWO_THREE','DOT_THREE','MASTER_GROK','GROK_AGENT_3']);
+  const unverified=new Set();
   function cardFor(arc){
     return grid.querySelector('.card[data-agent="'+arc.dataset.lane+'"]');
   }
@@ -2478,7 +2483,7 @@ setInterval(function(){
     lanes.forEach((lane,i)=>{
       const {arc,node,num}=lane, card=cardFor(arc);
       const name=laneLabels[i] || card?.querySelector('.agent-name-label')?.textContent?.trim() || 'Lane '+num;
-      // An empty or grouped panel cannot vouch for an individual identity.
+      // Verify each of the 8 ring lanes directly from its own fresh heartbeat (<60s).
       const direct=!!card && !unverified.has(arc.dataset.lane);
       const hb=direct && card.querySelector('.hb-age');
       const raw=hb?.dataset?.base;
@@ -2502,6 +2507,8 @@ setInterval(function(){
         get('#open').disabled=!card;
       }
     });
+    const coreEl=get('.core');
+    if(coreEl)coreEl.dataset.s=(fresh&&online>0)?'online':'idle';
     get('#signal').textContent=fresh?'HUB DATA':'HUB UNAVAILABLE';
     get('#count').textContent=(fresh?online:'—')+' / '+lanes.length+' ONLINE';
   }

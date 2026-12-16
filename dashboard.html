@@ -588,9 +588,6 @@ html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-left{display:grid!im
 html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-boxes{grid-template-columns:minmax(0,1fr)}
 html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-right{display:none!important}
 #desk-fit-root{display:flex;flex-direction:column;}
-#desk-fit-root > #page-tabs,#desk-fit-root > details,#desk-fit-root > #desk-feedback{order:-2;}
-#desk-fit-root > #black-virtual-desk{order:-1;}
-#desk-fit-root > header,#desk-fit-root > #rm-stacked-bars{order:2;}
 body.black-desk #grid .card.green{border-color:#3ee08f;box-shadow:0 0 18px rgba(62,224,143,.28),inset 0 0 12px rgba(62,224,143,.10);}
 #grid .card[data-agent="DOT_THREE"]{overflow:auto}
 #desk-owned-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -601,7 +598,117 @@ html.black-desk-map-open #rm-milestones .rm-ms{min-width:0;overflow-wrap:anywher
 @media(max-width:800px){html.black-desk-map-open #grok-tv-wall{grid-template-areas:"lanes" "direct" "triage" "problems" "progress" "queue";grid-template-columns:minmax(0,1fr)}html.black-desk-map-open #grok-chief.owner-expanded #mc-ask-left{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;grid-template-rows:none}#desk-owned-columns{display:none}}
 </style>
 </head><body class="black-desk">
-<svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="ASTRA"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="GROK_AGENT_3"></circle></svg><div id="desk-fit-root"><header id="grok-brand-row"><h1 id="grok-desk-status" data-hub-status="unknown" title="Hub status unavailable">Black Label AI Agent’s Desk</h1>
+<svg id="grok-signal-backdrop" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="87" class="signal-guide"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-111 100 100)" class="signal-arc" data-lane="ASTRA"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-66 100 100)" class="signal-arc" data-lane="DOT_TWO"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(-21 100 100)" class="signal-arc" data-lane="DOT_TWO_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(24 100 100)" class="signal-arc" data-lane="DOT_THREE"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(69 100 100)" class="signal-arc" data-lane="GEMINI"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(114 100 100)" class="signal-arc" data-lane="MASTER_GROK"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(159 100 100)" class="signal-arc" data-lane="GROK_BUILD"></circle><circle cx="100" cy="100" r="87" pathLength="100" transform="rotate(204 100 100)" class="signal-arc" data-lane="GROK_AGENT_3"></circle></svg><div id="desk-fit-root">
+<section id="owner-glance" aria-label="Mira and Agent Desk overview">
+  <div class="og-header">
+    <div class="og-brand">
+      <div class="og-title-row">
+        <h2 class="og-title">Mira &amp; Agent Desk</h2>
+        <span class="mw-feed" data-feed="offline" id="mw-feed">Checking live connection…</span>
+        <span class="og-tv-pill" id="mira-tv-badge" hidden>TV View · Read-only</span>
+      </div>
+      <p class="og-subtitle">Your AI team at a glance — who is working right now, anything waiting for your OK, and how much account allowance is left.</p>
+    </div>
+    <div class="og-header-right">
+      <span class="og-clock" id="og-local-clock" aria-live="off"></span>
+      <button type="button" id="og-fs-btn" class="og-btn">Full Screen</button>
+    </div>
+  </div>
+
+  <div class="og-cards-grid" id="mira-workforce" aria-label="Mira workforce">
+    <article class="og-card" id="og-card-assistants" aria-labelledby="og-h-assistants">
+      <div class="og-card-head">
+        <div>
+          <span class="og-eyebrow">Team Status</span>
+          <h3 id="og-h-assistants">Assistants &amp; Who Is Working Now</h3>
+        </div>
+      </div>
+      <div class="og-summary-pills" id="og-assistants-summary"></div>
+      <div class="og-list" id="og-assistants-list">
+        <div class="og-empty">Loading your assistants…</div>
+      </div>
+    </article>
+
+    <article class="og-card" id="og-card-blockers" aria-labelledby="og-h-blockers">
+      <div class="og-card-head">
+        <div>
+          <span class="og-eyebrow">Action Needed</span>
+          <h3 id="og-h-blockers">Needs Your OK / Blockers</h3>
+        </div>
+        <span class="og-badge" data-tone="ready" id="og-blockers-badge">Checking…</span>
+      </div>
+      <div class="og-list" id="og-blockers-list">
+        <div class="og-empty">Checking for items waiting on you…</div>
+      </div>
+    </article>
+
+    <article class="og-card" id="og-card-allowance" aria-labelledby="og-h-allowance">
+      <div class="og-card-head">
+        <div>
+          <span class="og-eyebrow">Usage &amp; Resets</span>
+          <h3 id="og-h-allowance">Account Allowance Left</h3>
+        </div>
+        <span class="og-badge" data-tone="ready" id="og-allowance-badge">Your accounts</span>
+      </div>
+      <div class="og-list" id="og-allowance-list">
+        <div class="og-empty">Loading account allowances…</div>
+      </div>
+      <div class="og-card-foot" id="og-allowance-foot"></div>
+    </article>
+  </div>
+
+  <div class="og-bottom-grid">
+    <article class="og-card og-card-compact" aria-labelledby="og-h-recent">
+      <div class="og-card-head">
+        <div>
+          <span class="og-eyebrow">Completed Work</span>
+          <h3 id="og-h-recent">Recently Finished</h3>
+        </div>
+        <span class="og-meta-chip" id="og-done-count">Last 48 hours</span>
+      </div>
+      <div class="og-list" id="og-done-list">
+        <div class="og-empty">No recent finished tasks loaded yet.</div>
+      </div>
+    </article>
+
+    <article class="og-card og-card-compact" aria-labelledby="og-h-projects">
+      <div class="og-card-head">
+        <div>
+          <span class="og-eyebrow">Projects &amp; Automation</span>
+          <h3 id="og-h-projects">Project Progress &amp; Background Checks</h3>
+        </div>
+        <span class="og-meta-chip" id="og-autopilot-chip">Zero idle burn</span>
+      </div>
+      <div class="og-list" id="og-projects-list">
+        <div class="og-empty">Loading project progress…</div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<details id="advanced-details" class="og-advanced">
+  <summary class="og-advanced-summary">
+    <span class="og-adv-title">Advanced details</span>
+    <span class="og-adv-hint">Technical controls, raw IDs, trace logs &amp; full desk boards</span>
+  </summary>
+  <div class="og-advanced-body" id="adv-operator-desk">
+    <div id="adv-diagnostics" class="og-adv-diag"></div>
+    <div id="adv-tokens-wrap" class="og-adv-tokens">
+      <div class="og-adv-tokens-title">Operator Access Tokens (hidden on TV)</div>
+      <div class="og-adv-token-row">
+        <details id="owner-controls-details"><summary>Owner controls</summary>
+        <label>Owner token <input type="password" autocomplete="off" id="desk-owner"></label>
+        <button type="button" id="desk-clear">Clear</button>
+        </details>
+        <span id="desk-feedback" role="status"></span>
+      </div>
+      <div class="bar" id="worker-token-bar">
+        <label>Bearer token <input id="tok" type="password" autocomplete="off" placeholder="paste worker token (kept in this tab only)"></label>
+        <button id="save">Use token</button><button id="forget">Forget</button>
+        <span id="auth" class="meta"></span>
+      </div>
+    </div>
+<header id="grok-brand-row"><h1 id="grok-desk-status" data-hub-status="unknown" title="Hub status unavailable">Black Label AI Agent’s Desk</h1>
 <div id="overall-progression-bar" style="margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#041a14;border:2px solid #22e5c4;box-shadow:0 0 18px rgba(34,229,196,.45)">
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px" id="grok-overall-label">
     <span style="font-size:16px;font-weight:800;color:#e8fff9;letter-spacing:.02em">Overall Progress<span class="meta" style="font-weight:600;color:#86efac" hidden="hidden">(all 4 milestones + 8 lanes · live)</span></span>
@@ -639,11 +746,6 @@ html.black-desk-map-open #rm-milestones .rm-ms{min-width:0;overflow-wrap:anywher
 <button id="all" class="all" title="Lift the Hub pause; does not start worker processes">Unpause All</button>
   <div id="theme-switcher" class="theme-sw" role="group" aria-label="Dashboard Style Theme"><button type="button" class="theme-btn active" data-theme="neon" onclick="setTheme('neon')">Neon</button><button type="button" class="theme-btn" data-theme="glass" onclick="setTheme('glass')" hidden="hidden" disabled>Glass</button><button type="button" class="theme-btn" data-theme="standard" onclick="setTheme('standard')">Standard</button><button type="button" id="fs-toggle-btn" class="fs-btn" onclick="toggleFullScreen()">Full Screen</button></div>
   </div>
-<details><summary>Owner controls</summary>
-<label>Owner token <input type="password" autocomplete="off" id="desk-owner"></label>
-<button type="button" id="desk-clear">Clear</button>
-</details>
-<span id="desk-feedback" role="status"></span>
 <script>
 function deskHeaders(){
   const input=document.getElementById('desk-owner');
@@ -651,7 +753,10 @@ function deskHeaders(){
   feedback.textContent='';
   if(!input.value.trim()){
     feedback.textContent='Owner token required to change controls.';
-    input.closest('details').open=true;
+    var adv=document.getElementById('advanced-details');
+    if(adv)adv.open=true;
+    var det=document.getElementById('owner-controls-details');
+    if(det)det.open=true;
     input.focus();
     return null;
   }
@@ -660,11 +765,6 @@ function deskHeaders(){
 document.getElementById('desk-clear').onclick=function(){document.getElementById('desk-owner').value=''};
 </script>
 <div id="page-1-wrap">
-<div class="bar" style="display:none">
-  <label>Bearer token <input id="tok" type="password" autocomplete="off" placeholder="paste worker token (kept in this tab only)"></label>
-  <button id="save">Use token</button><button id="forget">Forget</button>
-  <span id="auth" class="meta"></span>
-</div>
 <div class="bar" id="top-master-bar" aria-label="Live agent controls" hidden="hidden">
   <button id="lock" class="lock" style="display:none">Overnight Mode: …</button>
   <div id="top-sleep-toggles" class="top-ctl-group" aria-label="Sleep/Wake Lane Toggles 1 to 8"></div>
@@ -847,6 +947,8 @@ document.getElementById('desk-clear').onclick=function(){document.getElementById
 </div>
 <div id="page-astra-wrap" style="display:none" lang="en">
   </div>
+  </div>
+</details>
 </div>
 <script>
 function showPage(n){
@@ -2105,7 +2207,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     root.style.transformOrigin='';
   }
   function fit(){
-    if(!page1On()||!tvBand()||html.classList.contains('black-desk-map-open')){reset();return;}
+    var adv=document.getElementById('advanced-details');
+    if(!adv||!adv.open||!page1On()||!tvBand()||html.classList.contains('black-desk-map-open')){reset();return;}
     html.classList.add('tv-page-fit');
     var vw=window.innerWidth, vh=window.innerHeight;
     var pad=16, availW=vw-pad*2, availH=vh-pad*2;
@@ -2419,8 +2522,8 @@ setInterval(function(){
   document.getElementById('page-tabs').append(launch);
   const host = document.createElement('div');
   host.id='black-virtual-desk';
-  const fit=document.getElementById('desk-fit-root');
-  fit.prepend(host);
+  const fit=document.getElementById('adv-operator-desk')||document.getElementById('desk-fit-root');
+  fit.insertBefore(host, document.getElementById('page-1-wrap')||fit.firstChild);
   host.hidden=true;
   launch.id='black-desk-map-toggle';
   launch.setAttribute('aria-controls',host.id);
@@ -2681,151 +2784,1097 @@ setInterval(function(){
   }
   const openObserver=new MutationObserver(()=>{desk.notify();start3D()});
   openObserver.observe(host,{attributes:true,attributeFilter:['hidden']});
-  if(page.style.display!=='none'){visibility(true);start3D();}
+  let autoIntake=false;try{autoIntake=!!localStorage.getItem('chiefIntakeOwner');}catch(e){}
+  if(autoIntake&&page.style.display!=='none'){var advEl=document.getElementById('advanced-details');if(advEl)advEl.open=true;visibility(true);start3D();}
 })();
 </script>
 <style id="mira-feed-css">
-/* Mira workforce feed (preview). Panel shows only with ?mira=1; TV read-only view with ?tv=1. Default view unchanged. */
-#mira-workforce{background:#05080f;border:1.5px solid #38bdf8;border-radius:12px;padding:14px 16px;margin-bottom:16px;color:#e2e8f0}
-#mira-workforce h2{margin:0;font-size:1.1rem;color:#7dd3fc}
-#mira-workforce .mw-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-#mira-workforce .mw-feed{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;border:1px solid #64748b;color:#cbd5e1}
-#mira-workforce .mw-feed[data-feed=live]{border-color:#22c55e;color:#bbf7d0}
-#mira-workforce .mw-feed[data-feed=offline]{border-color:#94a3b8;color:#cbd5e1}
-#mira-workforce .mw-legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:#94a3b8;margin-bottom:8px}
-#mira-workforce table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
-#mira-workforce th{color:#94a3b8;text-align:left;font-weight:700;padding:4px;border-bottom:1px solid #334155}
-#mira-workforce td{padding:4px;border-bottom:1px solid #1e293b;vertical-align:top;overflow-wrap:anywhere}
-#mira-workforce h3{margin:12px 0 4px;font-size:13px;color:#7dd3fc}
-#mira-workforce .mw-sub{font-size:12px;color:#cbd5e1;margin:2px 0}
-#mira-workforce ol{margin:0;padding-left:18px;font-size:12px}
-.mw-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:#94a3b8}
-.mw-dot[data-ind=working]{background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:mwPulse 1.6s ease-out infinite}
-.mw-dot[data-ind=available]{background:#3b82f6}
-.mw-dot[data-ind=approval]{background:#eab308}
-.mw-dot[data-ind=usage_reset]{background:#f97316}
-.mw-dot[data-ind=blocked]{background:#ef4444}
-.mw-dot[data-ind=unknown]{background:#94a3b8}
-.mw-dot[data-ind=review]{background:#a855f7}
-.mw-dot[data-ind=done]{background:transparent;width:auto;height:auto;border-radius:0;color:#22c55e;font-weight:900}
-.mw-dot[data-ind=done]::before{content:"\2714"}
+/* Plain-English Owner Glance layout (/hub/dashboard, ?mira=1, and ?tv=1). */
+body.black-desk{
+  background:radial-gradient(ellipse at 50% -10%,#152238 0%,#0b101b 55%,#080c14 100%)!important;
+  color:#f1f5f9!important;
+  max-width:1680px!important;
+  padding:clamp(16px,2vw,28px)!important;
+  margin:0 auto!important;
+}
+#grok-signal-backdrop{opacity:.22}
+#owner-glance{
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  margin-bottom:20px;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+.og-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:16px;
+  flex-wrap:wrap;
+  padding:18px 22px;
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(19,28,46,.94),rgba(13,19,33,.96));
+  border:1px solid rgba(148,163,184,.2);
+  box-shadow:0 10px 28px rgba(0,0,0,.32);
+}
+.og-title-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.og-title{
+  margin:0;
+  font-size:calc(23px + 0.25 * var(--hub-font-add, 0px));
+  font-weight:800;
+  letter-spacing:-.01em;
+  color:#f8fafc;
+}
+.og-subtitle{
+  margin:6px 0 0;
+  font-size:calc(14px + 0.2 * var(--hub-font-add, 0px));
+  color:#94a3b8;
+  line-height:1.45;
+}
+.og-header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.og-clock{
+  font-size:calc(13px + 0.2 * var(--hub-font-add, 0px));
+  font-weight:600;
+  color:#cbd5e1;
+  padding:6px 12px;
+  border-radius:999px;
+  background:rgba(15,23,42,.75);
+  border:1px solid rgba(148,163,184,.22);
+}
+.og-btn{
+  font-size:calc(13px + 0.2 * var(--hub-font-add, 0px));
+  font-weight:700;
+  padding:7px 14px;
+  border-radius:10px;
+  border:1px solid rgba(56,189,248,.45);
+  background:rgba(14,116,144,.22);
+  color:#e0f2fe;
+  cursor:pointer;
+}
+.og-btn:hover{background:rgba(14,116,144,.38)}
+.mw-feed{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-size:calc(12.5px + 0.2 * var(--hub-font-add, 0px));
+  font-weight:700;
+  padding:5px 12px;
+  border-radius:999px;
+  border:1px solid rgba(148,163,184,.35);
+  background:rgba(30,41,59,.65);
+  color:#cbd5e1;
+}
+.mw-feed::before{
+  content:"";
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#94a3b8;
+  flex-shrink:0;
+}
+.mw-feed[data-feed=live]{
+  border-color:rgba(34,197,94,.55);
+  background:rgba(20,83,45,.45);
+  color:#dcfce7;
+}
+.mw-feed[data-feed=live]::before{
+  background:#22c55e;
+  box-shadow:0 0 8px #22c55e;
+}
+.og-tv-pill{
+  display:inline-flex;
+  align-items:center;
+  font-size:calc(12.5px + 0.2 * var(--hub-font-add, 0px));
+  font-weight:800;
+  padding:5px 12px;
+  border-radius:999px;
+  color:#bae6fd;
+  background:rgba(2,132,199,.22);
+  border:1px solid rgba(56,189,248,.55);
+}
+.og-tv-pill[hidden]{display:none!important}
+.og-cards-grid{
+  display:grid;
+  grid-template-columns:1.22fr 1fr 1fr;
+  gap:18px;
+  align-items:stretch;
+}
+.og-bottom-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px;
+  align-items:stretch;
+}
+@media(max-width:1180px){
+  .og-cards-grid{grid-template-columns:1fr 1fr}
+  #og-card-assistants{grid-column:1 / -1}
+}
+@media(max-width:820px){
+  .og-cards-grid,.og-bottom-grid{grid-template-columns:1fr}
+}
+.og-card{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  padding:20px 22px;
+  border-radius:16px;
+  background:linear-gradient(160deg,rgba(19,27,44,.95),rgba(12,18,31,.97));
+  border:1px solid rgba(148,163,184,.2);
+  box-shadow:0 10px 26px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04);
+  min-width:0;
+}
+.og-card-compact{padding:18px 22px}
+.og-card-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+}
+.og-eyebrow{
+  display:block;
+  font-size:calc(11px + 0.15 * var(--hub-font-add, 0px));
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  color:#7dd3fc;
+  margin-bottom:3px;
+}
+.og-card-head h3{
+  margin:0;
+  font-size:calc(18px + 0.25 * var(--hub-font-add, 0px));
+  font-weight:800;
+  color:#f8fafc;
+  line-height:1.25;
+}
+.og-summary-pills{display:flex;flex-wrap:wrap;gap:8px}
+.og-badge,.og-meta-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 11px;
+  border-radius:999px;
+  font-size:calc(12px + 0.18 * var(--hub-font-add, 0px));
+  font-weight:700;
+  white-space:nowrap;
+  border:1px solid rgba(148,163,184,.3);
+  background:rgba(30,41,59,.6);
+  color:#cbd5e1;
+}
+.og-badge-dot{
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:currentColor;
+  flex-shrink:0;
+}
+.og-badge[data-tone=working]{
+  background:rgba(22,163,74,.2);
+  border-color:rgba(34,197,94,.55);
+  color:#86efac;
+}
+.og-badge[data-tone=working] .og-badge-dot{
+  background:#22c55e;
+  box-shadow:0 0 8px #22c55e;
+  animation:mwPulse 1.6s ease-out infinite;
+}
+.og-badge[data-tone=ready]{
+  background:rgba(2,132,199,.18);
+  border-color:rgba(56,189,248,.48);
+  color:#bae6fd;
+}
+.og-badge[data-tone=approval]{
+  background:rgba(217,119,6,.2);
+  border-color:rgba(245,158,11,.55);
+  color:#fde68a;
+}
+.og-badge[data-tone=paused]{
+  background:rgba(234,88,12,.2);
+  border-color:rgba(249,115,22,.55);
+  color:#fed7aa;
+}
+.og-badge[data-tone=blocked]{
+  background:rgba(220,38,38,.2);
+  border-color:rgba(239,68,68,.55);
+  color:#fecaca;
+}
+.og-badge[data-tone=done]{
+  background:rgba(22,163,74,.16);
+  border-color:rgba(74,222,128,.45);
+  color:#bbf7d0;
+}
+.og-badge[data-tone=clear]{
+  background:rgba(22,163,74,.18);
+  border-color:rgba(34,197,94,.5);
+  color:#bbf7d0;
+}
+.og-list{display:flex;flex-direction:column;gap:10px}
+.og-row{
+  padding:12px 14px;
+  border-radius:12px;
+  background:rgba(15,23,42,.68);
+  border:1px solid rgba(148,163,184,.15);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.og-row[data-highlight=working]{
+  background:rgba(20,83,45,.24);
+  border-color:rgba(34,197,94,.45);
+}
+.og-row[data-highlight=approval]{
+  background:rgba(120,53,15,.2);
+  border-color:rgba(245,158,11,.42);
+}
+.og-row[data-highlight=paused]{
+  background:rgba(124,45,18,.18);
+  border-color:rgba(249,115,22,.38);
+}
+.og-row[data-highlight=blocked]{
+  background:rgba(127,29,29,.22);
+  border-color:rgba(239,68,68,.45);
+}
+.og-row-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.og-name{
+  font-size:calc(15px + 0.2 * var(--hub-font-add, 0px));
+  font-weight:750;
+  color:#f8fafc;
+}
+.og-sub{
+  font-size:calc(12.5px + 0.18 * var(--hub-font-add, 0px));
+  color:#94a3b8;
+  line-height:1.4;
+}
+.og-task-box{
+  margin-top:2px;
+  padding:8px 11px;
+  border-radius:9px;
+  background:rgba(2,132,199,.14);
+  border-left:3px solid #38bdf8;
+  font-size:calc(13.5px + 0.2 * var(--hub-font-add, 0px));
+  color:#e0f2fe;
+  line-height:1.4;
+}
+.og-row[data-highlight=working] .og-task-box{
+  background:rgba(22,163,74,.16);
+  border-left-color:#22c55e;
+  color:#dcfce7;
+}
+.og-meter-track{
+  width:100%;
+  height:10px;
+  border-radius:999px;
+  background:rgba(30,41,59,.9);
+  overflow:hidden;
+  border:1px solid rgba(148,163,184,.16);
+}
+.og-meter-fill{
+  height:100%;
+  border-radius:999px;
+  background:linear-gradient(90deg,#16a34a,#4ade80);
+  transition:width .4s ease;
+}
+.og-meter-fill[data-level=warn]{background:linear-gradient(90deg,#d97706,#fbbf24)}
+.og-meter-fill[data-level=empty]{background:linear-gradient(90deg,#ea580c,#f97316)}
+.og-pct-big{
+  font-size:calc(16px + 0.22 * var(--hub-font-add, 0px));
+  font-weight:800;
+  color:#f8fafc;
+}
+.og-all-clear{
+  padding:22px 18px;
+  border-radius:12px;
+  background:rgba(20,83,45,.22);
+  border:1px solid rgba(34,197,94,.4);
+  color:#dcfce7;
+  text-align:center;
+}
+.og-all-clear strong{
+  display:block;
+  font-size:calc(15.5px + 0.2 * var(--hub-font-add, 0px));
+  margin-bottom:4px;
+}
+.og-all-clear span{
+  font-size:calc(13px + 0.18 * var(--hub-font-add, 0px));
+  color:#bbf7d0;
+}
+.og-empty{
+  padding:14px;
+  border-radius:10px;
+  background:rgba(15,23,42,.5);
+  color:#94a3b8;
+  font-size:calc(13px + 0.18 * var(--hub-font-add, 0px));
+}
+.og-card-foot{
+  margin-top:auto;
+  padding-top:10px;
+  border-top:1px solid rgba(148,163,184,.14);
+  font-size:calc(12.5px + 0.16 * var(--hub-font-add, 0px));
+  color:#94a3b8;
+  line-height:1.45;
+}
+.og-done-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:9px 12px;
+  border-radius:10px;
+  background:rgba(15,23,42,.55);
+  border:1px solid rgba(148,163,184,.12);
+  font-size:calc(13px + 0.18 * var(--hub-font-add, 0px));
+}
+.og-done-left{display:flex;align-items:center;gap:9px;min-width:0;color:#e2e8f0;font-weight:600}
+.og-done-left .og-badge{flex-shrink:0}
+.og-done-right{flex-shrink:0;color:#94a3b8;font-size:calc(12px + 0.15 * var(--hub-font-add, 0px))}
+.og-assistants-compact{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+}
+@media(max-width:600px){.og-assistants-compact{grid-template-columns:1fr}}
+.og-more{
+  border-radius:10px;
+  background:rgba(15,23,42,.48);
+  border:1px dashed rgba(148,163,184,.26);
+  padding:2px 0;
+}
+.og-more summary{
+  padding:9px 13px;
+  cursor:pointer;
+  font-size:calc(12.5px + 0.16 * var(--hub-font-add, 0px));
+  font-weight:700;
+  color:#bae6fd;
+  user-select:none;
+}
+.og-more summary:hover{color:#e0f2fe}
+.og-more-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:6px 10px 10px;
+}
+.og-advanced{
+  margin-top:6px;
+  border-radius:14px;
+  background:rgba(15,23,42,.72);
+  border:1px solid rgba(148,163,184,.2);
+  overflow:hidden;
+}
+.og-advanced-summary{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  padding:14px 20px;
+  cursor:pointer;
+  user-select:none;
+  color:#cbd5e1;
+}
+.og-advanced-summary:hover{background:rgba(30,41,59,.5)}
+.og-adv-title{
+  font-size:calc(14px + 0.2 * var(--hub-font-add, 0px));
+  font-weight:750;
+  color:#e2e8f0;
+}
+.og-adv-hint{
+  font-size:calc(12.5px + 0.16 * var(--hub-font-add, 0px));
+  color:#94a3b8;
+}
+.og-advanced-body{
+  padding:16px 20px 22px;
+  border-top:1px solid rgba(148,163,184,.18);
+}
+.og-adv-diag{
+  margin-bottom:14px;
+  padding:12px 14px;
+  border-radius:10px;
+  background:rgba(2,6,23,.65);
+  border:1px solid rgba(148,163,184,.18);
+  font-size:calc(12px + 0.12 * var(--hub-font-add, 0px));
+  color:#94a3b8;
+  line-height:1.5;
+}
+.og-adv-tokens{
+  margin-bottom:14px;
+  padding:12px 14px;
+  border-radius:10px;
+  background:rgba(15,23,42,.85);
+  border:1px solid rgba(148,163,184,.22);
+}
+.og-adv-tokens-title{
+  font-size:calc(12px + 0.12 * var(--hub-font-add, 0px));
+  font-weight:700;
+  color:#94a3b8;
+  margin-bottom:8px;
+}
+.og-adv-token-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 @keyframes mwPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 7px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
-@media(prefers-reduced-motion:reduce){.mw-dot[data-ind=working]{animation:none;outline:2px solid #86efac}}
-html.tv-readonly #mira-tv-badge{position:fixed;right:10px;bottom:8px;z-index:90;font:800 12px system-ui,sans-serif;color:#bae6fd;background:rgba(2,6,23,.85);border:1px solid #38bdf8;border-radius:999px;padding:3px 10px;pointer-events:none}
-html.tv-readonly details:has(#desk-owner),html.tv-readonly #desk-feedback,html.tv-readonly .bar:has(#tok){display:none!important}
+@media(prefers-reduced-motion:reduce){.og-badge[data-tone=working] .og-badge-dot{animation:none}}
+html.tv-readonly #adv-tokens-wrap,
+html.tv-readonly #owner-controls-details,
+html.tv-readonly #worker-token-bar,
+html.tv-readonly #desk-feedback,
+html.tv-readonly .bar:has(#tok),
+html.tv-readonly #og-fs-btn{display:none!important}
 </style>
-<div id="mira-tv-badge" hidden>TV view · read-only</div>
 <script id="mira-feed-client">
 (function(){
-  var qs=location.search||'', hash=location.hash||'';
+  var qs=location.search||'';
   var TV=/[?&]tv=1\b/.test(qs);
-  var SHOW=/[?&]mira=1\b/.test(qs)||hash.indexOf('mira')!==-1;
-  var TZ='Australia/Melbourne', V=null, offset=0, lastMsg=0, es=null;
-  var LABEL={working:'Verified working',available:'Available',approval:'Waiting for approval',usage_reset:'Waiting for usage reset',blocked:'Blocked or failed',unknown:'Offline or unknown',review:'Independent review',done:'Verified completion'};
-  var FUND={mira_credit:'Mira credit',space_credit:'Space credit',own_account:'Own agent account',default:'Default source (Credit panel)',unknown:'Unknown'};
-  var ENG={claude:'Claude',codex:'ChatGPT (Codex)',grok:'Grok',gemini:'Gemini'};
-  var EV={assigned:'New assignment',completed:'Completed',state:'Status change',usage_paused:'Paused for usage reset',resumed:'Resumed after reset',usage_exhausted:'Allowance used up',usage_restored:'Allowance restored',funding_switch:'Funding switched',reassigned:'Reassigned',feed_connected:'Feed connected',feed_reconnected:'Feed reconnected'};
+  var TZ='Australia/Melbourne', V=null, H=null, statusSnap=null, offset=0, lastMsg=0, es=null;
+
+  var BADGE={
+    working:{label:'Working',tone:'working'},
+    available:{label:'Ready',tone:'ready'},
+    approval:{label:'Waiting for your OK',tone:'approval'},
+    review:{label:'Waiting for your OK',tone:'approval'},
+    usage_reset:{label:'Paused until reset',tone:'paused'},
+    blocked:{label:'Needs attention',tone:'blocked'},
+    done:{label:'Done',tone:'done'},
+    unknown:{label:'Waiting for update',tone:'neutral'}
+  };
+  var MODELS={
+    'gemini-4-carbon':'Gemini 4 Carbon',
+    'gemini-4-neon':'Gemini 4 Neon',
+    'gemini-4-hydrogen':'Gemini 4 Hydrogen',
+    'gpt-6.3-astra':'ChatGPT (Codex)',
+    'claude-opus-5-5':'Claude Opus',
+    'claude-sonnet-4-5':'Claude Sonnet',
+    'grok-4.7':'Grok 4.7',
+    'minimax-m4':'MiniMax',
+    'm3.1-flash':'MiniMax',
+    'qwen-props-8k':'Local Qwen'
+  };
+  var ENG={
+    antigravity:'Gemini',
+    gemini:'Gemini',
+    codex:'ChatGPT & Codex',
+    claude:'Claude',
+    grok:'Grok',
+    dsh:'DeepSeek',
+    kimi:'Kimi',
+    minimax:'MiniMax',
+    qwen:'Local Qwen',
+    opencode:'OpenCode',
+    other:'Other AI'
+  };
+  var PLANS={
+    team:'Team plan',
+    'Google AI Ultra':'Google AI Ultra',
+    'Claude Pro':'Claude Pro'
+  };
+  var FUND={
+    own_account:'Your own account',
+    mira_credit:'Mira credits',
+    space_credit:'Team credits',
+    default:'Standard account',
+    unknown:''
+  };
+  var HUB_NAMES={
+    ASTRA:'ChatGPT',
+    DOT_CHIEF:'Chief of Dot',
+    DOT_TWO:'Codex',
+    DOT_TWO_THREE:'Gemini',
+    DOT_THREE:'Grok',
+    GEMINI:'Claude',
+    MASTER_GROK:'Local Qwen',
+    GROK_BUILD:'Mira Bot',
+    GROK_AGENT_3:'MiniMax',
+    QUINN:'Quinn',
+    GROK_BOT_1:'Grok Helper 1',
+    GROK_BOT_2:'Grok Helper 2',
+    GROK_BOT_3:'Grok Helper 3'
+  };
+  var EV={
+    assigned:'Started task',
+    completed:'Finished task',
+    state:'Status updated',
+    usage_paused:'Paused until account reset',
+    resumed:'Resumed after reset',
+    usage_exhausted:'Reached account limit',
+    usage_restored:'Allowance reset',
+    funding_switch:'Switched account source',
+    reassigned:'Handed off',
+    feed_connected:'Mira bridge connected',
+    feed_reconnected:'Mira bridge reconnected'
+  };
+
   function $(i){return document.getElementById(i)}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function t(iso){if(!iso)return 'Unknown';try{return new Date(iso).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:TZ}).toUpperCase()}catch(e){return 'Unknown'}}
   function srvNow(){return Date.now()+offset}
-  function left(iso){if(!iso)return 'Unknown';var s=Math.round((Date.parse(iso)-srvNow())/1000);if(!isFinite(s))return 'Unknown';if(s<=0)return 'Due now';var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return d?d+'d '+h+'h '+m+'m':h?h+'h '+m+'m '+x+'s':m+'m '+x+'s'}
-  function ago(iso){if(!iso)return 'never';var s=Math.max(0,Math.round((srvNow()-Date.parse(iso))/1000));return s<90?s+'s ago':s<5400?Math.round(s/60)+' min ago':Math.round(s/3600)+' h ago'}
-  function dot(ind){ind=LABEL[ind]?ind:'unknown';return '<span class="mw-dot" data-ind="'+ind+'" title="'+esc(LABEL[ind])+'" aria-label="'+esc(LABEL[ind])+'"></span>'}
-  function stale(){return !V||!V.connected||V.stale||(srvNow()-Date.parse(V.received_at))>V.stale_after_ms}
-  function win(u,label){return (u&&u.windows||[]).filter(function(w){return w.label===label})[0]||null}
-  function pctTxt(w){return w&&w.remaining_pct!=null?w.remaining_pct+'% left':'Unknown'}
 
-  // --- TV: read-only, no credentials on screen. Writes already need a token server-side; this tab holds none. ---
+  function friendlyModel(m, eng){
+    if(!m)return ENG[eng]?(ENG[eng]+' default'):'Standard model';
+    var low=String(m).toLowerCase().trim();
+    if(MODELS[low])return MODELS[low];
+    return String(m).replace(/[-_]+/g,' ').replace(/\b[a-z]/g,function(c){return c.toUpperCase()});
+  }
+  function friendlyProject(p){
+    if(!p||p==='Unknown'||p==='Mira space (no project folder)')return 'General Mira task';
+    return String(p);
+  }
+  function friendlyPlan(p){
+    if(!p)return 'Your account';
+    return PLANS[p]||String(p);
+  }
+  function cleanTaskTitle(raw){
+    var s=String(raw||'').trim();
+    if(!s)return 'Task needs a look';
+    var hb=/^HB-DOWN-([A-Z0-9_]+)-\d+$/i.exec(s);
+    if(hb){var who=HUB_NAMES[hb[1].toUpperCase()]||hb[1];return who+' background worker stopped checking in';}
+    s=s.replace(/^#?(?:BLK|COB|NPS|BL|G)-[A-Z0-9-]+\s*[:—-]?\s*/i,'');
+    Object.keys(HUB_NAMES).forEach(function(k){
+      s=s.replace(new RegExp('\\b'+k+'\\b','g'),HUB_NAMES[k]);
+    });
+    Object.keys(MODELS).forEach(function(k){
+      s=s.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),MODELS[k]);
+    });
+    return s||'Task needs a look';
+  }
+
+  function melDateKey(ms){
+    try{return new Date(ms).toLocaleDateString('en-CA',{timeZone:TZ})}catch(e){return ''}
+  }
+  function friendlyTime(iso){
+    if(!iso)return '';
+    var ms=Date.parse(iso);
+    if(!isFinite(ms))return '';
+    try{
+      var now=srvNow();
+      var dKey=melDateKey(ms), tKey=melDateKey(now), yKey=melDateKey(now-86400000), tmKey=melDateKey(now+86400000);
+      var clock=new Date(ms).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:TZ}).toLowerCase();
+      if(dKey===tKey)return 'Today at '+clock;
+      if(dKey===tmKey)return 'Tomorrow at '+clock;
+      if(dKey===yKey)return 'Yesterday at '+clock;
+      var day=new Date(ms).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:TZ});
+      return day+' at '+clock;
+    }catch(e){return ''}
+  }
+  function leftShort(iso){
+    if(!iso)return '';
+    var s=Math.round((Date.parse(iso)-srvNow())/1000);
+    if(!isFinite(s))return '';
+    if(s<=0)return 'resets any moment';
+    var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
+    if(d>0)return 'in '+d+'d '+h+'h';
+    if(h>0)return 'in '+h+'h '+m+'m';
+    return 'in '+Math.max(1,m)+'m';
+  }
+  function ago(iso){
+    if(!iso)return 'not yet';
+    var s=Math.max(0,Math.round((srvNow()-Date.parse(iso))/1000));
+    if(s<10)return 'just now';
+    if(s<90)return s+'s ago';
+    if(s<5400)return Math.round(s/60)+' min ago';
+    if(s<172800)return Math.round(s/3600)+' hr ago';
+    return Math.round(s/86400)+' days ago';
+  }
+  function badgeHtml(key, customText){
+    var b=BADGE[key]||BADGE.unknown;
+    var label=customText||b.label;
+    var icon=b.tone==='done'?'<span>&#10003;</span>':'<span class="og-badge-dot" aria-hidden="true"></span>';
+    return '<span class="og-badge" data-tone="'+b.tone+'">'+icon+esc(label)+'</span>';
+  }
+  function stale(){return !V||!V.connected||V.stale||(srvNow()-Date.parse(V.received_at))>V.stale_after_ms}
+
+  // Pick the most meaningful window for a label (prefer real reset_at and lowest remaining_pct when multiple sub-pools exist).
+  function bestWin(u,label){
+    var list=(u&&u.windows||[]).filter(function(w){return w.label===label});
+    if(!list.length)return null;
+    list.sort(function(a,b){
+      var ar=a.reset_at?0:1, br=b.reset_at?0:1;
+      if(ar!==br)return ar-br;
+      var ap=a.remaining_pct==null?999:Number(a.remaining_pct);
+      var bp=b.remaining_pct==null?999:Number(b.remaining_pct);
+      return ap-bp;
+    });
+    return list[0];
+  }
+
+  // TV mode: strictly read-only and zero token fields anywhere in the DOM view.
   if(TV){
     document.documentElement.classList.add('tv-readonly');
     try{sessionStorage.removeItem('hubtok')}catch(e){}
-    var b=$('mira-tv-badge');if(b)b.hidden=false;
+    var tvb=$('mira-tv-badge');if(tvb)tvb.hidden=false;
+    var tw=$('adv-tokens-wrap');if(tw)tw.hidden=true;
     var o=$('desk-owner');if(o){o.value='';o.disabled=true}
     var tok=$('tok');if(tok){tok.value='';tok.disabled=true}
   }
+  var fsBtn=$('og-fs-btn');
+  if(fsBtn){
+    fsBtn.addEventListener('click',function(){if(typeof window.toggleFullScreen==='function')window.toggleFullScreen();});
+  }
 
-  // --- Subscriptions & Credits: fill live values only when Mira reports them; otherwise leave the table as it is. ---
-  var ROWS={Claude:'claude',ChatGPT:'codex',Grok:'grok'}, orig=new Map();
-  function subsTable(){var c=$('subscriptions-page2');return c&&c.querySelector('tbody')}
+  function updateClock(){
+    var el=$('og-local-clock');
+    if(!el)return;
+    try{
+      el.textContent=new Date().toLocaleString('en-AU',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:TZ});
+    }catch(e){}
+  }
+
+  // Keep Page 2 Subscriptions table updated inside Advanced details too.
+  var ROWS={Claude:'claude',ChatGPT:'codex',Grok:'grok',Gemini:'antigravity'}, orig=new Map();
   function paintSubs(){
-    var tb=subsTable(); if(!tb||!V||!V.connected)return;
+    var c=$('subscriptions-page2'), tb=c&&c.querySelector('tbody');
+    if(!tb||!V||!V.connected)return;
     var off=stale();
     Array.prototype.forEach.call(tb.rows,function(r){
-      var name=(r.cells[0]&&r.cells[0].textContent||'').trim(), eng=ROWS[name]; if(!eng||r.cells.length<5)return;
+      var name=(r.cells[0]&&r.cells[0].textContent||'').trim(), eng=ROWS[name];
+      if(!eng||r.cells.length<5)return;
       if(!orig.has(r))orig.set(r,[1,2,3,4].map(function(i){return r.cells[i].innerHTML}));
-      var u=(V.usage||[]).filter(function(x){return x.engine===eng})[0];
+      var u=(V.usage||[]).filter(function(x){return x.engine===eng||(eng==='antigravity'&&x.engine==='gemini')})[0];
       if(!u||!u.windows||!u.windows.length){var o=orig.get(r);[1,2,3,4].forEach(function(i,k){r.cells[i].innerHTML=o[k]});return}
-      var w5=win(u,'5h'),w7=win(u,'7d'),soon=[w5,w7].filter(function(w){return w&&w.reset_at}).sort(function(a,b){return Date.parse(a.reset_at)-Date.parse(b.reset_at)})[0];
-      var o0=orig.get(r);
-      r.cells[1].innerHTML=u.plan?esc(u.plan+' · '+u.windows.map(function(w){return w.label}).join(' + ')+' windows'):o0[0];
-      r.cells[2].innerHTML=off?'Unknown (feed offline)':'<strong>'+esc(u.windows.map(function(w){return (w.label==='7d'?'Weekly':w.label)+' '+pctTxt(w)}).join(' · '))+'</strong>'+(u.status==='limit_reached'?' '+dot('usage_reset')+'Waiting for reset':'');
-      r.cells[3].innerHTML=soon?esc(t(soon.reset_at))+' · <span data-mw-reset="'+esc(soon.reset_at)+'">'+esc(left(soon.reset_at))+'</span>':'Unknown';
-      r.cells[4].innerHTML=esc('Live from Mira · verified '+ago(u.checked_at||V.captured_at));
+      var w5=bestWin(u,'5h'),w7=bestWin(u,'7d'),soon=[w5,w7].filter(function(w){return w&&w.reset_at}).sort(function(a,b){return Date.parse(a.reset_at)-Date.parse(b.reset_at)})[0];
+      r.cells[1].textContent=friendlyPlan(u.plan);
+      var parts=[];
+      if(w7&&w7.remaining_pct!=null)parts.push('Weekly '+Math.round(w7.remaining_pct)+'% left');
+      if(w5&&w5.remaining_pct!=null)parts.push('5-hour '+Math.round(w5.remaining_pct)+'% left');
+      r.cells[2].innerHTML=off?'Waiting for live update':'<strong>'+esc(parts.join(' · ')||'Available')+'</strong>'+(u.status==='limit_reached'?' · Paused until reset':'');
+      r.cells[3].textContent=soon&&soon.reset_at?(friendlyTime(soon.reset_at)+' ('+leftShort(soon.reset_at)+')'):'No reset scheduled';
+      r.cells[4].textContent='Verified '+ago(u.checked_at||V.captured_at);
     });
-    var mr=$('mira-credit-row');
-    if(V.credits&&V.credits.remaining_pct!=null){
-      if(!mr){mr=document.createElement('tr');mr.id='mira-credit-row';mr.style.borderTop='1px solid #1e293b';mr.innerHTML='<td style="padding:8px"><strong>Mira credits</strong></td><td style="padding:8px"></td><td style="padding:8px"></td><td style="padding:8px"></td><td style="padding:8px"></td>';tb.appendChild(mr)}
-      var c=V.credits;
-      mr.cells[1].textContent=c.budget!=null?Math.round(c.budget).toLocaleString('en-AU')+' per '+(c.window||'period'):'Unknown';
-      mr.cells[2].innerHTML=off?'Unknown (feed offline)':'<strong>'+esc(c.remaining_pct+'% left')+'</strong>'+(c.used!=null&&c.budget!=null?esc(' ('+Math.round(c.budget-c.used).toLocaleString('en-AU')+' of '+Math.round(c.budget).toLocaleString('en-AU')+')'):'');
-      mr.cells[3].textContent=c.reset_at?t(c.reset_at):'Unknown';
-      mr.cells[4].textContent='Mira plan ledger · verified '+ago(c.checked_at||V.captured_at);
+  }
+
+  function paintHeader(){
+    var feedEl=$('mw-feed');
+    if(!feedEl)return;
+    var miraLive=V&&V.connected&&!stale();
+    var hubLive=!!(H&&H.controls);
+    if(miraLive){
+      feedEl.dataset.feed='live';
+      feedEl.innerHTML='Live · Updated <span data-mw-ago="'+esc(V.received_at)+'">'+esc(ago(V.received_at))+'</span>';
+    }else if(V&&V.connected){
+      feedEl.dataset.feed='offline';
+      feedEl.innerHTML='Mira bridge quiet · Last update <span data-mw-ago="'+esc(V.received_at)+'">'+esc(ago(V.received_at))+'</span>';
+    }else if(hubLive){
+      feedEl.dataset.feed='live';
+      feedEl.textContent='Desk connected · Waiting for Mira bridge push';
+    }else{
+      feedEl.dataset.feed='offline';
+      feedEl.textContent='Waiting for live update';
     }
   }
 
-  // --- Mira Workforce panel (preview, ?mira=1) ---
-  function panel(){
-    var p=$('mira-workforce'); if(p||!SHOW)return p;
-    var host=$('grok-p2-left'); if(!host)return null;
-    p=document.createElement('section');p.id='mira-workforce';p.setAttribute('aria-label','Mira workforce');
-    host.insertBefore(p,host.firstChild);
-    return p;
-  }
-  function paintPanel(){
-    var p=panel(); if(!p)return;
-    var off=stale(), feed=!V||!V.connected?'offline':off?'offline':'live';
-    var head='<div class="mw-head"><h2>Mira Workforce</h2><span class="mw-feed" data-feed="'+feed+'" id="mw-feed">'+(feed==='live'?'Live · updated <span data-mw-ago="'+esc(V.received_at)+'">'+esc(ago(V.received_at))+'</span>':V&&V.connected?'Feed offline · all states unknown · last update '+esc(ago(V.received_at)):'No Mira feed connected · unknown')+'</span></div>';
-    var legend='<div class="mw-legend">'+Object.keys(LABEL).map(function(k){return '<span>'+dot(k)+esc(LABEL[k])+'</span>'}).join('')+'</div>';
-    if(!V||!V.connected){p.innerHTML=head+legend;return}
-    var rows=(V.workers||[]).map(function(w){
-      var mine=(V.assignments||[]).filter(function(a){return a.worker_id===w.id});
-      var cur=mine.filter(function(a){return (a.last_known||a.state)==='working'})[0]||mine.filter(function(a){return ['approval','usage_reset','blocked'].indexOf(a.last_known||a.state)!==-1})[0]||null;
-      var doneN=mine.filter(function(a){return (a.last_known||a.state)==='done'}).length;
-      var more=mine.filter(function(a){return a!==cur&&(a.last_known||a.state)==='working'}).length;
-      return '<tr><td>'+dot(w.indicator)+esc(LABEL[w.indicator]||'Unknown')+'</td><td><strong>'+esc(w.name)+'</strong><br><span style="color:#94a3b8">'+esc(w.model||'Default model')+' · '+esc(FUND[w.funding]||'Unknown')+'</span></td><td>'+(cur?esc(cur.title)+(more?' <span style="color:#86efac">+'+more+' more active</span>':'')+'<br><span style="color:#94a3b8">'+esc(cur.project)+' · started '+esc(t(cur.started_at))+'</span>':'None')+'</td><td>'+(cur&&cur.blocker?esc(cur.blocker):'None')+'</td><td>'+doneN+' done (48 h)<br><span style="color:#94a3b8">Next: none queued</span></td><td>'+(cur?esc(ago(cur.updated_at||V.captured_at)):esc(ago(V.captured_at)))+'</td></tr>';
+  function paintAssistants(){
+    var sumEl=$('og-assistants-summary'), listEl=$('og-assistants-list');
+    if(!sumEl||!listEl)return;
+    var hasMira=!!(V&&V.connected&&(V.workers||[]).length);
+    var off=stale();
+
+    if(hasMira){
+      var orderRank={working:0,approval:1,review:1,blocked:2,available:3,usage_reset:4,unknown:5,done:6};
+      var workers=(V.workers||[]).slice().map(function(w){
+        var eff=off?(w.last_known||w.indicator||'unknown'):(w.indicator||'unknown');
+        var mine=(V.assignments||[]).filter(function(a){return a.worker_id===w.id});
+        var active=mine.filter(function(a){return (a.last_known||a.state)==='working'})[0]||null;
+        var waiting=mine.filter(function(a){var st=a.last_known||a.state;return st==='approval'||st==='review'})[0]||null;
+        return {w:w,eff:eff,active:active,waiting:waiting,mine:mine};
+      }).sort(function(a,b){
+        var ra=orderRank[a.eff]!=null?orderRank[a.eff]:9, rb=orderRank[b.eff]!=null?orderRank[b.eff]:9;
+        if(ra!==rb)return ra-rb;
+        return String(a.w.name).localeCompare(String(b.w.name));
+      });
+
+      var cWork=0,cReady=0,cWait=0,cPause=0;
+      workers.forEach(function(x){
+        if(x.eff==='working')cWork++;
+        else if(x.eff==='approval'||x.eff==='review')cWait++;
+        else if(x.eff==='usage_reset')cPause++;
+        else if(x.eff==='available')cReady++;
+      });
+      var pills=[];
+      pills.push(badgeHtml(cWork?'working':'available', cWork?cWork+' Working':'0 Working right now'));
+      if(cReady)pills.push(badgeHtml('available', cReady+' Ready'));
+      if(cWait)pills.push(badgeHtml('approval', cWait+' Waiting for your OK'));
+      if(cPause)pills.push(badgeHtml('usage_reset', cPause+' Paused until reset'));
+      sumEl.innerHTML=pills.join('');
+
+      var featured=[], compact=[];
+      workers.forEach(function(x){
+        var w=x.w, st=off?'unknown':x.eff;
+        var hl=st==='working'?'working':(st==='approval'||st==='review')?'approval':st==='usage_reset'?'paused':st==='blocked'?'blocked':'';
+        var subParts=[friendlyModel(w.model,w.engine)];
+        if(FUND[w.funding])subParts.push(FUND[w.funding]);
+        if(off&&x.eff&&x.eff!=='unknown')subParts.push('Last seen: '+(BADGE[x.eff]?BADGE[x.eff].label:x.eff));
+        var taskHtml='';
+        if(x.active){
+          var started=friendlyTime(x.active.started_at);
+          taskHtml='<div class="og-task-box"><strong>Working on:</strong> '+esc(x.active.title)+'<div class="og-sub" style="margin-top:2px;color:#bbf7d0">'+esc(friendlyProject(x.active.project))+(started?' · Started '+esc(started):'')+'</div></div>';
+        }else if(x.waiting&&st==='approval'){
+          taskHtml='<div class="og-task-box" style="background:rgba(217,119,6,.14);border-left-color:#f59e0b;color:#fef3c7"><strong>Report ready:</strong> '+esc(x.waiting.title)+'</div>';
+        }
+        var cardHtml='<div class="og-row"'+(hl?' data-highlight="'+hl+'"':'')+'>'+
+          '<div class="og-row-top"><span class="og-name">'+esc(w.name)+'</span>'+badgeHtml(st)+'</div>'+
+          '<div class="og-sub">'+esc(subParts.join(' · '))+'</div>'+
+          taskHtml+
+        '</div>';
+        if(x.active||(x.waiting&&st==='approval')||st==='blocked')featured.push(cardHtml);
+        else compact.push(cardHtml);
+      });
+      listEl.innerHTML=featured.join('')+(compact.length?'<div class="og-assistants-compact">'+compact.join('')+'</div>':'');
+      return;
+    }
+
+    // Fallback when Mira bridge hasn't pushed yet: show Hub Desk assistants in plain English.
+    var order=['ASTRA','DOT_TWO','DOT_TWO_THREE','DOT_THREE','GEMINI','MASTER_GROK','GROK_BUILD','GROK_AGENT_3'];
+    var ctl=(H&&H.controls&&H.controls.agents)||{};
+    var ags=(H&&H.agents)||[];
+    if(!H||!H.controls){
+      sumEl.innerHTML='';
+      listEl.innerHTML='<div class="og-empty">Waiting for live assistant data…</div>';
+      return;
+    }
+    var nWork=0,nReady=0,nSleep=0;
+    var htmlRows=order.map(function(id){
+      var v=ctl[id]||ags.filter(function(a){return a.agent===id})[0]||{};
+      var hb=v.last_heartbeat_age_s;
+      var fresh=hb!=null&&isFinite(Number(hb))&&Number(hb)<=120&&!(v.sleeping||v.paused);
+      var working=fresh&&!!v.active_task;
+      var stKey=working?'working':fresh?'available':(v.sleeping||v.paused)?'usage_reset':'unknown';
+      var customLbl=working?'Working':fresh?'Ready':v.sleeping?'Sleeping':v.paused?'Paused':'Idle';
+      if(working)nWork++;else if(fresh)nReady++;else nSleep++;
+      var task=v.active_task?('<div class="og-task-box"><strong>Working on:</strong> '+esc(cleanTaskTitle(v.active_task))+'</div>'):'';
+      return '<div class="og-row"'+(working?' data-highlight="working"':'')+'>'+
+        '<div class="og-row-top"><span class="og-name">'+esc(HUB_NAMES[id]||id)+'</span>'+badgeHtml(stKey,customLbl)+'</div>'+
+        '<div class="og-sub">'+(fresh?'Connected and ready':(v.sleeping?'Paused in sleep mode (0% usage)':'No active job right now'))+'</div>'+
+        task+
+      '</div>';
     }).join('');
-    var table='<table><thead><tr><th style="width:15%">Status</th><th style="width:19%">Agent · model · funding</th><th style="width:30%">Current task · project · start</th><th style="width:15%">Blocker</th><th style="width:12%">Completed · next</th><th style="width:9%">Last verified</th></tr></thead><tbody>'+rows+'</tbody></table>';
-    var done=(V.assignments||[]).filter(function(a){return (a.last_known||a.state)==='done'}).slice(0,8).map(function(a){var w=(V.workers||[]).filter(function(x){return x.id===a.worker_id})[0];return '<li>'+dot('done')+' '+esc(a.title)+' — '+esc(w?w.name:'')+' · '+esc(t(a.completed_at))+'</li>'}).join('')||'<li>None in the last 48 hours</li>';
-    var usage=(V.usage||[]).map(function(u){var w5=win(u,'5h'),w7=win(u,'7d');return '<tr><td>'+dot(u.status==='limit_reached'?'usage_reset':u.status==='unknown'?'unknown':'available')+esc(ENG[u.engine]||u.engine)+'</td><td>'+esc(u.plan||'Unknown')+'</td><td>'+esc(pctTxt(w5))+'</td><td>'+(w5&&w5.reset_at?'<span data-mw-reset="'+esc(w5.reset_at)+'">'+esc(left(w5.reset_at))+'</span>':'Unknown')+'</td><td>'+esc(pctTxt(w7))+'</td><td>'+(w7&&w7.reset_at?'<span data-mw-reset="'+esc(w7.reset_at)+'">'+esc(left(w7.reset_at))+'</span>':'Unknown')+'</td></tr>'}).join('');
-    var c=V.credits;
-    var sched=(V.schedules||[]).filter(function(s){return s.enabled&&s.next_run_at}).sort(function(a,b){return Date.parse(a.next_run_at)-Date.parse(b.next_run_at)})[0];
-    var sw=(V.events||[]).filter(function(e){return e.kind==='funding_switch'}).slice(0,5);
-    var ev=(V.events||[]).slice(0,10).map(function(e){return '<li>'+esc(t(e.at))+' · <strong>'+esc(EV[e.kind]||e.kind)+'</strong> · '+esc(e.worker||'')+(e.title?' — '+esc(e.title):'')+(e.from&&e.to?' ('+esc(LABEL[e.from]||FUND[e.from]||e.from)+' → '+esc(LABEL[e.to]||FUND[e.to]||e.to)+')':'')+'</li>'}).join('')||'<li>No changes recorded yet</li>';
-    p.innerHTML=head+legend+table+
-      '<h3>Completed work (48 h)</h3><ol>'+done+'</ol>'+
-      '<h3>Usage windows</h3><table><thead><tr><th>Engine</th><th>Plan</th><th>5-hour</th><th>5h resets in</th><th>Weekly</th><th>Weekly resets in</th></tr></thead><tbody>'+usage+'</tbody></table>'+
-      '<p class="mw-sub">Mira credits: '+(c&&c.remaining_pct!=null?esc(c.remaining_pct+'% left'+(c.used!=null&&c.budget!=null?' ('+Math.round(c.budget-c.used).toLocaleString('en-AU')+' of '+Math.round(c.budget).toLocaleString('en-AU')+' this '+(c.window||'period')+')':'')):'Unknown')+'</p>'+
-      '<p class="mw-sub">Next scheduled automatic restart: '+(sched?esc(sched.title+' · '+t(sched.next_run_at)):'None scheduled')+'</p>'+
-      '<p class="mw-sub">Automatic switching history: '+(sw.length?sw.map(function(e){return esc(t(e.at)+' '+e.worker+': '+(FUND[e.from]||e.from)+' → '+(FUND[e.to]||e.to))}).join('; '):'None recorded')+'</p>'+
-      '<h3>Activity</h3><ol>'+ev+'</ol>';
+    sumEl.innerHTML=badgeHtml(nWork?'working':'available',nWork+' Working')+' '+badgeHtml('available',nReady+' Ready');
+    listEl.innerHTML=htmlRows;
   }
-  function paint(){try{paintSubs()}catch(e){}try{paintPanel()}catch(e){}}
-  function take(j){if(!j||!j.ok)return;V=j;lastMsg=Date.now();if(j.server_now)offset=Date.parse(j.server_now)-Date.now();paint()}
-  function poll(){fetch('/hub/mira-feed',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(take).catch(function(){})}
+
+  function paintBlockers(){
+    var badgeEl=$('og-blockers-badge'), listEl=$('og-blockers-list');
+    if(!badgeEl||!listEl)return;
+    var items=[];
+    var wName=function(id){
+      var w=(V&&V.workers||[]).filter(function(x){return x.id===id})[0];
+      return w?w.name:id;
+    };
+
+    if(V&&V.connected){
+      var sortedAssign=(V.assignments||[]).slice().sort(function(a,b){
+        var ta=Date.parse(a.updated_at||a.started_at||0)||0;
+        var tb=Date.parse(b.updated_at||b.started_at||0)||0;
+        return tb-ta;
+      });
+      sortedAssign.forEach(function(a){
+        var st=a.last_known||a.state;
+        if(st==='approval'||st==='review'){
+          var when=friendlyTime(a.updated_at||a.started_at);
+          items.push({
+            prio:2,
+            tone:'approval',
+            badge:badgeHtml('approval'),
+            title:a.title,
+            why:wName(a.worker_id)+' finished and delivered a report — waiting for your OK in Mira.'+(when?' ('+when+')':'')
+          });
+        }else if(st==='blocked'){
+          items.push({
+            prio:0,
+            tone:'blocked',
+            badge:badgeHtml('blocked'),
+            title:a.title,
+            why:wName(a.worker_id)+' stopped before finishing a report.'
+          });
+        }else if(st==='usage_reset'){
+          items.push({
+            prio:1,
+            tone:'paused',
+            badge:badgeHtml('usage_reset'),
+            title:a.title,
+            why:wName(a.worker_id)+' paused because its account reached 0% — resumes after reset.'
+          });
+        }
+      });
+
+      // Also group assistants whose engine is currently at 0% allowance (limit_reached).
+      var pausedByEng={};
+      (V.workers||[]).forEach(function(w){
+        var eff=w.last_known||w.indicator;
+        if(eff==='usage_reset'){
+          (pausedByEng[w.engine]=pausedByEng[w.engine]||[]).push(w.name);
+        }
+      });
+      Object.keys(pausedByEng).forEach(function(eng){
+        var u=(V.usage||[]).filter(function(x){return x.engine===eng})[0];
+        var w7=bestWin(u,'7d')||bestWin(u,'5h');
+        var rst=w7&&w7.reset_at?('Resets '+friendlyTime(w7.reset_at)+' ('+leftShort(w7.reset_at)+').'):'Waiting for next allowance reset.';
+        items.push({
+          prio:1,
+          tone:'paused',
+          badge:badgeHtml('usage_reset'),
+          title:pausedByEng[eng].join(' & '),
+          why:(ENG[eng]||eng)+' allowance is at 0% on your own account. '+rst
+        });
+      });
+    }
+
+    // Active Hub blockers in plain English (no raw #BLK-208 or claimant codes).
+    var hubTasks=(H&&H.tasks)||[];
+    hubTasks.filter(function(t){
+      var isBlk=t.status==='blocked'||t.status==='dead_letter'||(t.task_id&&String(t.task_id).indexOf('BLK-')===0);
+      var done=t.status==='done'||t.status==='completed'||t.status==='resolved';
+      return isBlk&&!done;
+    }).slice(0,4).forEach(function(t){
+      var who=t.claimed_by?(HUB_NAMES[t.claimed_by]||t.claimed_by):null;
+      items.push({
+        prio:0,
+        tone:'blocked',
+        badge:badgeHtml('blocked'),
+        title:cleanTaskTitle(t.title||t.task_id),
+        why:who?('Being looked after by '+who+'.'):'Queued on the desk for an assistant to pick up.'
+      });
+    });
+
+    items.sort(function(a,b){return (a.prio||0)-(b.prio||0)});
+
+    if(!items.length){
+      badgeEl.dataset.tone='clear';
+      badgeEl.innerHTML='<span>&#10003;</span>All clear';
+      listEl.innerHTML='<div class="og-all-clear"><strong>Nothing needs your OK right now</strong><span>No approvals waiting and no active blockers.</span></div>';
+      return;
+    }
+
+    var needOk=items.filter(function(i){return i.tone==='approval'}).length;
+    var needAttn=items.filter(function(i){return i.tone==='blocked'}).length;
+    badgeEl.dataset.tone=needAttn?'blocked':needOk?'approval':'paused';
+    badgeEl.textContent=needOk?(needOk+' waiting for your OK'):(items.length+' to note');
+
+    var renderItem=function(it){
+      return '<div class="og-row" data-highlight="'+it.tone+'">'+
+        '<div class="og-row-top"><span class="og-name">'+esc(it.title)+'</span>'+it.badge+'</div>'+
+        '<div class="og-sub">'+esc(it.why)+'</div>'+
+      '</div>';
+    };
+    var topItems=items.slice(0,4), olderItems=items.slice(4);
+    listEl.innerHTML=topItems.map(renderItem).join('')+
+      (olderItems.length?'<details class="og-more"><summary>Show '+olderItems.length+' older delivered reports waiting for your OK</summary><div class="og-more-list">'+olderItems.map(renderItem).join('')+'</div></details>':'');
+  }
+
+  function paintAllowances(){
+    var listEl=$('og-allowance-list'), footEl=$('og-allowance-foot'), badgeEl=$('og-allowance-badge');
+    if(!listEl||!footEl)return;
+
+    if(!V||!V.connected||!(V.usage||[]).length){
+      if(badgeEl){badgeEl.dataset.tone='neutral';badgeEl.textContent='Waiting for update';}
+      listEl.innerHTML='<div class="og-empty">Account usage percentages and local reset times appear here as soon as the Mira bridge pushes a live snapshot from this PC.</div>';
+      footEl.textContent='Standing rule active: your assistants run on your own accounts only (0 paid API or Mira credit burn).';
+      return;
+    }
+
+    var order=['antigravity','gemini','codex','claude','grok','dsh','kimi','minimax','qwen'];
+    var usage=(V.usage||[]).slice().sort(function(a,b){
+      var ia=order.indexOf(a.engine), ib=order.indexOf(b.engine);
+      return (ia===-1?99:ia)-(ib===-1?99:ib);
+    });
+
+    var healthyCount=0;
+    var rows=usage.map(function(u){
+      var w7=bestWin(u,'7d'), w5=bestWin(u,'5h');
+      var main=w7||w5||(u.windows&&u.windows[0])||null;
+      var pct=main&&main.remaining_pct!=null?Math.round(Number(main.remaining_pct)):null;
+      var capped=u.status==='limit_reached'||pct===0;
+      if(!capped&&(pct==null||pct>0))healthyCount++;
+      var level=capped?'empty':(pct!=null&&pct<=20)?'warn':'good';
+      var stBadge=capped?badgeHtml('usage_reset'):(pct!=null&&pct<=20)?badgeHtml('approval','Running low'):badgeHtml('available','Ready');
+      var pctDisplay=pct!=null?(pct+'% left'):'Available';
+
+      var lines=[];
+      if(w7&&w7.remaining_pct!=null){
+        var r7=w7.reset_at?(' · Resets '+friendlyTime(w7.reset_at)+' ('+leftShort(w7.reset_at)+')'):'';
+        lines.push('Weekly: '+Math.round(w7.remaining_pct)+'% left'+r7);
+      }
+      if(w5&&w5.remaining_pct!=null){
+        var r5=w5.reset_at?(' · Resets '+friendlyTime(w5.reset_at)+' ('+leftShort(w5.reset_at)+')'):'';
+        lines.push('5-hour window: '+Math.round(w5.remaining_pct)+'% left'+r5);
+      }
+      if(!lines.length)lines.push('No usage window reported yet');
+
+      var barPct=pct!=null?Math.max(0,Math.min(100,pct)):100;
+      return '<div class="og-row"'+(capped?' data-highlight="paused"':'')+'>'+
+        '<div class="og-row-top">'+
+          '<div><span class="og-name">'+esc(ENG[u.engine]||u.engine)+'</span> <span class="og-sub">· '+esc(friendlyPlan(u.plan))+'</span></div>'+
+          '<div style="display:flex;align-items:center;gap:8px"><span class="og-pct-big">'+esc(pctDisplay)+'</span>'+stBadge+'</div>'+
+        '</div>'+
+        '<div class="og-meter-track"><div class="og-meter-fill" data-level="'+level+'" style="width:'+barPct+'%"></div></div>'+
+        '<div class="og-sub">'+esc(lines.join('  |  '))+'</div>'+
+      '</div>';
+    }).join('');
+
+    if(badgeEl){
+      badgeEl.dataset.tone=healthyCount?'ready':'paused';
+      badgeEl.textContent=healthyCount+' of '+usage.length+' accounts ready';
+    }
+    listEl.innerHTML=rows;
+
+    var ownOnly=(V.workers||[]).length&&(V.workers||[]).every(function(w){return w.funding==='own_account'});
+    var c=V.credits;
+    if(ownOnly){
+      footEl.innerHTML='<strong>Own-account mode active:</strong> All assistants are using your own subscriptions (0 Mira credits used).'+(c&&c.remaining_pct!=null?' Mira platform credits: '+Math.round(c.remaining_pct)+'% left (not needed).':'');
+    }else if(c&&c.remaining_pct!=null){
+      footEl.textContent='Mira platform credits: '+Math.round(c.remaining_pct)+'% left'+(c.reset_at?' · Resets '+friendlyTime(c.reset_at):'')+'.';
+    }else{
+      footEl.textContent='Balances come directly from your connected accounts and are never guessed.';
+    }
+  }
+
+  function paintBottom(){
+    var doneEl=$('og-done-list'), doneCnt=$('og-done-count'), projEl=$('og-projects-list');
+    if(doneEl){
+      var doneItems=[];
+      if(V&&V.connected){
+        (V.assignments||[]).filter(function(a){return (a.last_known||a.state)==='done'}).forEach(function(a){
+          var w=(V.workers||[]).filter(function(x){return x.id===a.worker_id})[0];
+          doneItems.push({title:a.title,who:w?w.name:a.worker_id,at:a.completed_at||a.updated_at});
+        });
+      }
+      if(!doneItems.length&&H&&Array.isArray(H.tasks)){
+        H.tasks.filter(function(t){return t.status==='done'||t.status==='completed'||t.status==='resolved'}).slice(0,6).forEach(function(t){
+          doneItems.push({title:cleanTaskTitle(t.title||t.task_id),who:HUB_NAMES[t.assigned_to]||t.assigned_to||'Desk',at:t.completed_at||t.updated_at});
+        });
+      }
+      if(doneCnt)doneCnt.textContent=doneItems.length?(doneItems.length+' completed (48h)'):'Last 48 hours';
+      if(!doneItems.length){
+        doneEl.innerHTML='<div class="og-empty">No completed tasks recorded in the last 48 hours.</div>';
+      }else{
+        doneEl.innerHTML=doneItems.slice(0,5).map(function(d){
+          var wh=friendlyTime(d.at);
+          return '<div class="og-done-item">'+
+            '<div class="og-done-left">'+badgeHtml('done')+'<span>'+esc(d.title)+'</span></div>'+
+            '<div class="og-done-right">'+esc(d.who)+(wh?' · '+esc(wh):'')+'</div>'+
+          '</div>';
+        }).join('');
+      }
+    }
+
+    if(projEl){
+      var tasks=(H&&H.tasks)||[];
+      var lines=[];
+      if(tasks.length){
+        var calc=function(fn){
+          var tot=0,dn=0;
+          tasks.forEach(function(t){
+            var s=(String(t.title||'')+' '+String(t.task_id||'')).toLowerCase();
+            if(fn(s)){tot++;var st=String(t.status||'').toLowerCase();if(st==='done'||st==='completed'||st==='resolved'||st==='closed')dn++;}
+          });
+          return {dn:dn,tot:tot,pct:tot?Math.round((dn/tot)*100):0};
+        };
+        var groups=[
+          {name:'Website & TV View',st:calc(function(s){return s.indexOf('tv')!==-1||s.indexOf('dashboard')!==-1||s.indexOf('hub')!==-1||s.indexOf('site')!==-1})},
+          {name:'LOL NBA Card Game',st:calc(function(s){return s.indexOf('lol nba')!==-1||s.indexOf('kart')!==-1||s.indexOf('cart')!==-1||s.indexOf('card game')!==-1||s.indexOf('court kingz')!==-1})},
+          {name:'NBA Street Game',st:calc(function(s){return s.indexOf('nba street')!==-1||s.indexOf('street')!==-1||s.indexOf('wall-run')!==-1||s.indexOf('gamebreaker')!==-1})},
+          {name:'NBA Props & Research',st:calc(function(s){return s.indexOf('gambl')!==-1||s.indexOf('prop')!==-1||s.indexOf('bookie')!==-1||s.indexOf('outlier')!==-1||s.indexOf('bet')!==-1||s.indexOf('odds')!==-1})}
+        ];
+        lines=groups.map(function(g){
+          return '<div class="og-row" style="padding:9px 12px">'+
+            '<div class="og-row-top"><span class="og-name" style="font-size:calc(13.5px + 0.18 * var(--hub-font-add, 0px))">'+esc(g.name)+'</span><span class="og-sub"><strong>'+g.st.pct+'%</strong> ('+g.st.dn+' of '+g.st.tot+' done)</span></div>'+
+            '<div class="og-meter-track" style="height:7px"><div class="og-meter-fill" style="width:'+g.st.pct+'%"></div></div>'+
+          '</div>';
+        });
+      }
+      var sched=(V&&V.schedules||[])[0];
+      var schedNote=sched
+        ? (sched.enabled&&sched.next_run_at
+            ? 'Scheduled check: Next run '+friendlyTime(sched.next_run_at)
+            : 'Zero-burn idle gate: Uses 0% AI allowance when there are no new messages or queued tasks.')
+        : 'Background checks stay quiet when there is no new work.';
+      var infoRows=[
+        {label:'Billing & credit protection',val:'Own subscriptions only — 0 Mira credits or paid API calls'},
+        {label:'Automatic backup order',val:'Gemini \u2192 ChatGPT & Codex \u2192 Claude \u2192 Grok \u2192 Pause for reset'},
+        {label:'Idle background check',val:schedNote}
+      ];
+      infoRows.forEach(function(r){
+        lines.push('<div class="og-row" style="padding:10px 13px"><div class="og-name" style="font-size:calc(13.5px + 0.16 * var(--hub-font-add, 0px))">'+esc(r.label)+'</div><div class="og-sub">'+esc(r.val)+'</div></div>');
+      });
+      projEl.innerHTML=lines.join('');
+    }
+  }
+
+  function paintDiagnostics(){
+    var box=$('adv-diagnostics');
+    if(!box)return;
+    var parts=[];
+    if(V&&V.connected){
+      parts.push('<div><strong>Mira Feed Diagnostics:</strong> snapshot #'+esc(V.seq)+' · captured '+esc(V.captured_at)+' · received '+esc(V.received_at)+' · stale='+(stale()?'true':'false')+'</div>');
+      var rawWorkers=(V.workers||[]).map(function(w){return esc(w.id+' ('+w.engine+'/'+(w.model||'default')+'/'+(w.indicator||'unknown')+')')}).join(', ');
+      if(rawWorkers)parts.push('<div><strong>Raw worker &amp; model IDs:</strong> '+rawWorkers+'</div>');
+      var rawAssign=(V.assignments||[]).slice(0,6).map(function(a){return esc(a.id+':'+a.worker_id+':'+a.state)}).join(' · ');
+      if(rawAssign)parts.push('<div><strong>Recent assignment hashes:</strong> '+rawAssign+'</div>');
+      var ev=(V.events||[]).slice(0,6).map(function(e){return esc((EV[e.kind]||e.kind)+' ['+e.worker+'] @ '+e.at)}).join(' | ');
+      if(ev)parts.push('<div><strong>Bridge event log:</strong> '+ev+'</div>');
+    }else{
+      parts.push('<div><strong>Mira Feed Diagnostics:</strong> No snapshot pushed since server start.</div>');
+    }
+    if(H&&H.counts){
+      parts.push('<div><strong>Hub DB Task Counts:</strong> open='+esc(H.counts.open)+' · completed='+esc(H.counts.completed)+' · parked='+esc(H.counts.parked)+' · blocked='+esc(H.counts.blocked)+'</div>');
+      var dl=(H.tasks||[]).filter(function(t){return t.status==='dead_letter'}).map(function(t){return esc(t.task_id)}).join(', ');
+      parts.push('<div><strong>Dead-letter queue:</strong> '+(dl||'0 dead-letter tasks')+'</div>');
+    }
+    if(statusSnap&&statusSnap.workers){
+      var rcpts=Object.keys(statusSnap.workers).map(function(k){var r=statusSnap.workers[k];return esc(k+':'+r.receipt_id+' ('+r.action+')')}).join(' · ');
+      parts.push('<div><strong>Latest worker receipts:</strong> '+(rcpts||'none in memory')+'</div>');
+    }
+    box.innerHTML=parts.join('');
+  }
+
+  function paint(){
+    updateClock();
+    try{paintHeader()}catch(e){}
+    try{paintAssistants()}catch(e){}
+    try{paintBlockers()}catch(e){}
+    try{paintAllowances()}catch(e){}
+    try{paintBottom()}catch(e){}
+    try{paintSubs()}catch(e){}
+    try{paintDiagnostics()}catch(e){}
+  }
+
+  function take(j){
+    if(!j||!j.ok)return;
+    V=j;lastMsg=Date.now();
+    if(j.server_now)offset=Date.parse(j.server_now)-Date.now();
+    paint();
+  }
+  function pollMira(){
+    fetch('/hub/mira-feed',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(take).catch(function(){});
+  }
+  function pollHub(){
+    fetch('/hub/state',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.hub){H=j.hub;paint();}}).catch(function(){});
+    fetch('/status',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.ok){statusSnap=j;paintDiagnostics();}}).catch(function(){});
+  }
   function connect(){
-    if(!window.EventSource){poll();return}
-    try{es=new EventSource('/hub/mira-feed/stream');es.addEventListener('snapshot',function(m){try{take(JSON.parse(m.data))}catch(e){}});
-      es.onerror=function(){ if(es&&es.readyState===2){es=null;setTimeout(connect,5000)} };}catch(e){poll()}
+    if(!window.EventSource){pollMira();return}
+    try{
+      es=new EventSource('/hub/mira-feed/stream');
+      es.addEventListener('snapshot',function(m){try{take(JSON.parse(m.data))}catch(e){}});
+      es.onerror=function(){if(es&&es.readyState===2){es=null;setTimeout(connect,5000)}};
+    }catch(e){pollMira()}
   }
   function tick(){
-    document.querySelectorAll('[data-mw-reset]').forEach(function(el){el.textContent=left(el.getAttribute('data-mw-reset'))});
+    updateClock();
     document.querySelectorAll('[data-mw-ago]').forEach(function(el){el.textContent=ago(el.getAttribute('data-mw-ago'))});
-    if(V&&V.connected&&!V.stale&&stale()){V.stale=true;(V.workers||[]).forEach(function(w){w.last_known=w.indicator;w.indicator='unknown'});paint()}
+    if(V&&V.connected&&!V.stale&&stale()){
+      V.stale=true;
+      (V.workers||[]).forEach(function(w){w.last_known=w.indicator;w.indicator='unknown'});
+      paint();
+    }
   }
   function start(){
-    connect(); poll();
-    setInterval(function(){ if(Date.now()-lastMsg>60000)poll() },30000); // backup refresh if the live stream goes quiet
+    updateClock();
+    connect();
+    pollMira();
+    pollHub();
+    setInterval(function(){if(Date.now()-lastMsg>60000)pollMira()},30000);
+    setInterval(pollHub,10000);
     setInterval(tick,1000);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

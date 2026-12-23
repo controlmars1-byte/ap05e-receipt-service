@@ -119,6 +119,11 @@ function handleReceipt(res, id, body, forceFast) {
 }
 
 const hubRoute = hub.makeRouter({ identify, send, readJson, CORS, WORKERS });
+const publicTvDesk = require('./tv-router.cjs').createPublicTvHandler({
+  enabled: process.env.ROBOT_DESK_TV_MODE === 'public-demo',
+  fixtureFile: '/etc/secrets/robot-desk-tv.html',
+  fixtureSha256: process.env.ROBOT_DESK_TV_SHA256
+});
 const GITHUB_COUNTS_PATH = '/hub/github-reader/counts';
 const GITHUB_COUNTS_HEADERS = { 'Cache-Control': 'no-store, private', 'Vary': 'Authorization', 'X-Content-Type-Options': 'nosniff' };
 // Test hook only. Production leaves fetch null so the reader uses global fetch. Never a token.
@@ -220,6 +225,7 @@ const server = http.createServer(async (req, res) => {
     if (path === START_AGENTS_PATH) return handleStartAgents(req, res);
     if (path.startsWith('/hub/mira-feed') && await miraFeed.route({ req, res, path, send, readJson, CORS })) return;
     if (await tracesCtl.route({ req, res, path, url, identify, send, readJson, CORS })) return;
+    if (publicTvDesk(req, res, path, url)) return;
     if (await hubRoute(req, res, path, url)) return;
     if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {
       const id = identify(req);

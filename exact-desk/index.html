@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mars Control agent desk preview</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b090d;--panel:#14111a;--ink:#f4eff2;--soft:#b9aeb8;--orange:#ff8a4c;--pink:#f06ad0;--line:#3a2c38}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:600;line-height:1.05;margin:0}
+main,header{max-width:1280px;margin:auto;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><style>.skip-link{position:absolute;left:1rem;top:-100vh;padding:12px 16px;z-index:100;background:#fff;color:#111;border-radius:6px}.skip-link:focus{top:1rem;outline:3px solid #ff8a4c}.classic-controls{min-height:44px;padding:10px 16px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);text-decoration:none}.classic-controls:focus-visible{outline:2px solid #fff;outline-offset:2px}</style></head><body>
+<a class="skip-link" href="#desk-status">Skip to desk status</a>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+h1{font-size:32px}.sim{background:#ffd23f;color:#1b1400;font-weight:600;padding:6px 12px;border-radius:4px}
+.modes{display:flex;flex-wrap:wrap;gap:8px}button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--orange);color:var(--orange)}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.desk{position:relative;max-width:1280px;margin:auto;container-type:inline-size}.desk img{display:block;width:100%;height:auto}
+.st{position:absolute;display:flex;align-items:center;gap:.55cqw;padding-left:.2cqw;background:#0c1016;font-size:1.13cqw;line-height:1;white-space:nowrap}
+.st i{width:.9cqw;height:.9cqw;border-radius:50%;background:var(--c)}.st.live i{animation:beat 2.4s ease-in-out infinite}@keyframes beat{50%{opacity:.35}}
+.tag{position:absolute;left:50%;top:1.6%;transform:translateX(-50%);background:#ffd23f;color:#1b1400;font-weight:600;font-size:max(11px,1.1cqw);padding:.3em .8em;border-radius:3px;white-space:nowrap}
+</style>
+<header><h1>Agent desk preview</h1><span class="sim" id="sim" hidden>Private preview</span>
+<div class="modes" role="group" aria-label="Live data status"><button type="button" aria-pressed="true" disabled>Live status unavailable</button><a class="classic-controls" href="/hub/dashboard?view=classic">Existing controls</a></div></header>
+<div class="desk"><img src="approved-desk.png" width="1280" height="720" alt="Approved Mars Control desk: a chief at a holographic table, with three station cards on each side."><div id="over" aria-live="polite"></div><span class="tag" id="tag" hidden>Private preview</span></div>
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px;padding-top:24px}
+[hidden]{display:none!important}.cols{align-items:start}h2{font-size:26px;margin-bottom:10px}#say{font-size:18px;margin:0}.nums{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0 0 12px}.nums b{display:block;font:600 40px/1 "Barlow Condensed",sans-serif;color:var(--orange)}.nums span{color:var(--soft)}
+ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--line)}li small{color:var(--soft);font-size:14px;grid-column:1/-1}li em{font-style:normal;color:var(--c)}
+.none{color:var(--soft)}
+</style>
+<main id="desk-status" tabindex="-1"><p id="say" role="status">Live data is unavailable. All stations remain Unknown; no private task records are exposed.</p><div class="cols">
+<section><h2 id="qh">Work queue</h2><div class="nums" id="nums"><span><b>?</b>active</span><span><b>?</b>visible</span><span><b>?</b>waiting</span></div><ul id="tasks"><li class="none">Queue unknown</li></ul></section>
+<section><h2>Agents</h2><ul id="agents"><li class="none">Agents unknown</li></ul></section>
+<section id="allbox"><h2>All task records</h2><p class="none">Task records unavailable without an approved private data source.</p><ul id="records"><li class="none">Records unknown</li></ul></section>
+</div></main>
+</body></html>

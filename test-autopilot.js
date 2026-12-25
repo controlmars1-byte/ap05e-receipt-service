@@ -105,11 +105,13 @@ const ap = require('./autopilot'); const rq = require('./rollingQueue');
     assert.equal(ap.canClaim('grok'), false); assert.equal(ap.canClaim('dot'), false); assert.equal(ap.canClaim('astra'), true);
     await new Promise((r) => setTimeout(r, 20)); assert.ok(queries.some((q) => /INSERT INTO chief_watchdog/.test(q[0])));
     ap.set('grok', true); await new Promise((r) => setTimeout(r, 20)); const last = queries.filter((q) => /INSERT INTO chief_watchdog/.test(q[0]) && q[1][0] === 'grok').pop(); assert.equal(last[1][1], true); assert.equal(last[1][2], false);
-    ap.set('grok', false); await new Promise((r) => setTimeout(r, 20)); const l2 = queries.filter((q) => /INSERT/.test(q[0]) && q[1][0] === 'grok').pop(); assert.equal(l2[1][1], false); assert.equal(l2[1][2], true);
+    ap.set('grok', false); await new Promise((r) => setTimeout(r, 20)); const l2 = queries.filter((q) => /INSERT INTO chief_watchdog/.test(q[0]) && q[1][0] === 'grok').pop(); assert.equal(l2[1][1], false); assert.equal(l2[1][2], true);
     await ap.loadDb(() => null);
   }
   // 15. Watchdog turned ON -> immediate three-channel watchdog.armed ping (COB-GROK-76); OFF and no-op ON do not ping
   {
+    // Drain alerts queued by earlier cases before measuring this case's alerts.
+    await Promise.all(ap._armedPings);
     ap._init(); armedEv.length = 0; armedNotes.length = 0;
     ap.configure({ forceClaim: () => null, inProgressTask: () => [], notify: async (n) => { if (/Watchdog is now ON/.test(n.title)) armedNotes.push(n); return { ok: true }; } });
     ap.set('grok', false); await new Promise((r) => setTimeout(r, 20)); assert.equal(armedEv.length, 0);

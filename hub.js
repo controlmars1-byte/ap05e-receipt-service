@@ -1555,4 +1555,4 @@ async function laneQueueView() {
   return { lanes, rules: { same_lane_help_only: true, cross_lane: '403 CROSS_LANE_FORBIDDEN', chief_boards: '403 CHIEF_ONLY_FORBIDDEN', auto_reassign_on_lease_expiry: true, dispatch: 'event-driven (no polling)' } };
 }
 
-module.exports = { laneRules, dispatchAll, dispatchLane, laneQueueView, laneRejections, RULES, BLOCK_QUEUE_MAX, LANES, laneFor, CONTROL_AGENTS, getControls, init, close, migrate, makeRouter, claim, complete, fail, review, heartbeat, createTask, requeue, unpark, releaseClaim, parkedList, refreshLease, startSweeper, stopSweeper, sweepNow, podium, deadLetter, state, publicDb, _hbMemo: hbMemo, _pool: () => pool };
+module.exports = { laneRules, dispatchAll, dispatchLane, laneQueueView, laneRejections, RULES, BLOCK_QUEUE_MAX, LANES, laneFor, CONTROL_AGENTS, getControls, init, close, migrate, makeRouter, claim, complete, fail, review, heartbeat, createTask, requeue, unpark, releaseClaim, parkedList, refreshLease, startSweeper, stopSweeper, sweepNow, podium, deadLetter, state, publicDb, HOOK_LANES, _hbMemo: hbMemo, _pool: () => pool };

@@ -46,6 +46,6 @@ const tk = w => 'test-token-' + w + '-0123456789';
   // legacy endpoints unchanged
   [c, j] = await call('POST', '/hub/sleep', tk('DOT_CHIEF'), { agent: 'DOT_THREE' }); assert.strictEqual(c, 200); assert.strictEqual(j.sleeping, true);
   [c, j] = await call('POST', '/hub/wake', tk('DOT_CHIEF'), { agent: 'DOT_THREE' }); assert.strictEqual(c, 200); assert.strictEqual(j.sleeping, false);
-  const html = await (await fetch(base + '/hub/dashboard')).text(); assert.ok(html.includes('id="swap-grid"') && html.includes('id="sleep-grid"'));
+  const html = await (await fetch(base + '/hub/dashboard?view=classic')).text(); assert.ok(html.includes('id="swap-grid"') && html.includes('id="sleep-grid"'));
   console.log('agent swap HTTP tests passed'); server.close(); await hub.close(); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

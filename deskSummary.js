@@ -1,9 +1,22 @@
 'use strict';
 // Owner-only, read-only projection. Never call hub.state(): it can sweep expired leases.
-const LANES=Object.freeze([
- ['DOT_CHIEF',1,120],['DOT_TWO',2,60],['DOT_TWO_THREE',3,60],['DOT_THREE',4,60],
- ['GEMINI',5,60],['MASTER_GROK',6,120],['GROK_BUILD',7,60],['GROK_AGENT_3',8,60]
-]);
+// Canonical UI display lane labels and separate hook-transport positions are
+// intentionally distinct in the existing Hub. Do not renumber or alias records.
+const {LANES:DISPLAY_LANES, HOOK_LANES} = require('./hub');
+const laneNumber=label=>{const m=typeof label==='string'&&/^Lane (\d+(?:\.\d+)?)\b/.exec(label);return m?Number(m[1]):null;};
+// The classic dashboard ORDER starts with ASTRA, not DOT_CHIEF. This dimension
+// is visual metadata only; never use it to select a heartbeat or claim.
+const classicOrder=Object.freeze(['ASTRA',...HOOK_LANES.filter(h=>h.agent!=='DOT_CHIEF').map(h=>h.agent)]);
+const classicDisplaySlot=id => {const i=classicOrder.indexOf(id);return i<0?null:i+1;};
+const LANES=Object.freeze(HOOK_LANES.map(hook=>Object.freeze({
+ agentId:hook.agent, laneNumber:laneNumber(DISPLAY_LANES[hook.agent]),
+ laneLabel:DISPLAY_LANES[hook.agent]||null, hookPosition:hook.lane, classicDisplaySlot:classicDisplaySlot(hook.agent),
+ fallback:['DOT_CHIEF','MASTER_GROK'].includes(hook.agent)?120:60
+})));
+// ASTRA is a distinct registered Chief owner, not DOT_CHIEF's heartbeat.
+// No canonical hub.LANES label or hook position for ASTRA: don't guess one.
+const ADDITIONAL_CHIEFS=Object.freeze([{agentId:'ASTRA',laneNumber:null,laneLabel:null,hookPosition:null,classicDisplaySlot:classicDisplaySlot('ASTRA'),fallback:120}]);
+const identities=Object.freeze([...LANES,...ADDITIONAL_CHIEFS]);
 const HEADERS=Object.freeze({'Cache-Control':'no-store, private','Vary':'Authorization','X-Content-Type-Options':'nosniff'});
 const iso=t=>((typeof t==='string'||t instanceof Date)&&Number.isFinite(Date.parse(t)))?new Date(t).toISOString():null;
 const time=t=>t instanceof Date?t.getTime():t?Date.parse(t):NaN;
@@ -14,8 +27,8 @@ function project(snapshot,nowMs=Date.now(),threshold=(id, fallback)=>fallback) {
  const hb=new Map((snapshot.heartbeats||[]).map(r=>[r.agent,r]));
  const ctrl=new Map((snapshot.controls||[]).map(r=>[r.agent,r]));
  const tasks=(snapshot.tasks||[]).filter(r=>validID(r.task_id)&&taskStates.has(r.status));
- const allowed=new Set(LANES.map(r=>r[0]));
- const lanes=LANES.map(([agentId,laneNumber,fallback])=>{
+ const allowed=new Set(identities.map(r=>r.agentId));
+ const row=({agentId,laneNumber,laneLabel,hookPosition,classicDisplaySlot,fallback})=>{
   const h=hb.get(agentId),c=ctrl.get(agentId);
   const checked=iso(h?.last_persisted_at), age=checked&&time(checked)<=nowMs?Math.floor((nowMs-time(checked))/1000):null;
   const limit=threshold(agentId,fallback);
@@ -25,17 +38,18 @@ function project(snapshot,nowMs=Date.now(),threshold=(id, fallback)=>fallback) {
   const blocked=(snapshot.blockedAgents||[]).includes(agentId);
   // Deliberately separate transport heartbeat from work. Missing control record is unknown.
   const state=!c?'unknown':c.sleeping?'sleeping':c.paused?'paused':blocked?'blocked':heartbeatState==='fresh'&&claim?'working':heartbeatState==='fresh'?'checked_in':heartbeatState==='stale'?'stale':'unknown';
-  return {agentId,laneNumber,lastHeartbeatAt:age===null?null:checked,heartbeatAgeSeconds:age,heartbeatState,state,
+  return {agentId,laneNumber,laneLabel,hookPosition,classicDisplaySlot,lastHeartbeatAt:age===null?null:checked,heartbeatAgeSeconds:age,heartbeatState,state,
     taskId:state==='working'?claim.task_id:null,claimGeneration:state==='working'?claim.claim_generation:null,leaseExpiresAt:state==='working'?iso(claim.lease_expires_at):null,
     progressPct:null,progressUpdatedAt:null,usage:null};
- });
+ };
+ const lanes=LANES.map(row), additionalChiefs=ADDITIONAL_CHIEFS.map(row);
  // Owner UI task list intentionally omits titles, notes, secret data, text payloads and noncanonical workers.
  const taskRows=tasks.filter(t=>allowed.has(t.assigned_to)||allowed.has(t.claimed_by)).slice(0,200).map(t=>({
    taskId:t.task_id,status:t.status,assignedTo:allowed.has(t.assigned_to)?t.assigned_to:null,
    claimedBy:allowed.has(t.claimed_by)?t.claimed_by:null,updatedAt:iso(t.updated_at)
  }));
  const counts=Object.fromEntries([...taskStates].map(k=>[k,count(snapshot.counts?.[k])]));
- return {ok:true,observedAt:new Date(nowMs).toISOString(),sourceVersion:snapshot.sourceVersion&&/^[0-9a-f]{40}$/.test(snapshot.sourceVersion)?snapshot.sourceVersion:null,lanes,taskRows,counts};
+ return {ok:true,observedAt:new Date(nowMs).toISOString(),sourceVersion:snapshot.sourceVersion&&/^[0-9a-f]{40}$/.test(snapshot.sourceVersion)?snapshot.sourceVersion:null,lanes,additionalChiefs,taskRows,counts};
 }
 async function readOwnerDesk(req,{authorizeOwner,readSnapshot,threshold}){
  // The server supplies its existing owner gate; never accept worker or sync tokens here.
@@ -53,13 +67,13 @@ async function readSnapshot(pool,sourceVersion) {
  const c=await pool.connect();
  try{
   await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-  const ids=LANES.map(row=>row[0]);
+  const ids=identities.map(row=>row.agentId);
   const {rows:[clock]}=await c.query('SELECT now() AS observed_at');
   const {rows:heartbeats}=await c.query('SELECT agent,last_persisted_at,last_task_id FROM hub_heartbeats WHERE agent = ANY($1::text[])',[ids]);
   const {rows:rawControls}=await c.query('SELECT role_key,mode FROM hub_role_controls WHERE role_key = ANY($1::text[])',[ids.map(id=>'agent_run:'+id)]);
   const byMode=new Map(rawControls.map(row=>[row.role_key,row.mode]));
   // Matches Hub's existing defaults for a successful control query.
-  const controls=ids.map(agent=>{const mode=byMode.get('agent_run:'+agent);return {agent,paused:mode==='paused'||mode==='sleeping',sleeping:mode==='sleeping'};});
+  const controls=ids.filter(agent=>agent!=='ASTRA'||byMode.has('agent_run:ASTRA')).map(agent=>{const mode=byMode.get('agent_run:'+agent);return {agent,paused:mode==='paused'||mode==='sleeping',sleeping:mode==='sleeping'};});
   const {rows:claims}=await c.query(`SELECT t.task_id,t.status,t.claimed_by,t.claim_generation,t.claimed_at,t.lease_expires_at
     FROM hub_tasks t JOIN hub_heartbeats h ON h.agent=t.claimed_by AND h.last_task_id=t.task_id
     WHERE h.agent = ANY($1::text[]) AND t.status='claimed' AND t.claim_generation>0

@@ -23,6 +23,7 @@ test('only owner can read; denied/unconfigured/POST never execute readSnapshot a
 test('owner response has only 8 known lanes, bounded safe rows and explicit unknown metrics',async()=>{
  const result=await readOwnerDesk({method:'GET'},{authorizeOwner:()=> 'ok',readSnapshot:async()=>fixture()});
  assert.equal(result.status,200);assert.equal(result.body.lanes.length,8);
+ assert.equal(result.body.additionalChiefs.length,1);assert.equal(result.body.additionalChiefs[0].agentId,'ASTRA');assert.equal(result.body.additionalChiefs[0].state,'unknown');
  assert.doesNotMatch(JSON.stringify(result.body),/PRIVATE_MARKER|OUTSIDE|token|title|note/);
  assert.equal(lane(result.body,'DOT_TWO').progressPct,null);assert.equal(lane(result.body,'DOT_TWO').usage,null);
  assert.equal(result.body.counts.dead_letter,null);
@@ -101,4 +102,32 @@ test('real server routes guest, worker, invalid and query credentials fail close
   if(server.listening){server.closeAllConnections?.();await new Promise(res=>server.close(res));}
   for(const [i,key] of ['CHIEF_TASK_OWNER_TOKEN','TOKEN_DOT_CHIEF'].entries())if(old[i]===undefined)delete env[key];else env[key]=old[i];
  }
+});
+
+test('canonical display lanes are exact and independent of hook positions; ASTRA never aliases DOT_CHIEF',()=>{
+ const hub=require('./hub');
+ const p=project(fixture(),now);
+ assert.deepEqual(p.lanes.map(r=>[r.agentId,r.laneNumber,r.hookPosition]),[
+  ['DOT_CHIEF',1,1],['DOT_TWO',2,2],['DOT_TWO_THREE',2.3,3],['DOT_THREE',3,4],['GEMINI',4,5],['MASTER_GROK',5,6],['GROK_BUILD',7,7],['GROK_AGENT_3',8,8]]);
+ for(const r of p.lanes) {
+  assert.equal(r.laneLabel,hub.LANES[r.agentId]);
+  assert.equal(r.hookPosition,hub.HOOK_LANES.find(h=>h.agent===r.agentId).lane);
+  assert.equal(r.classicDisplaySlot,r.agentId==='DOT_CHIEF'?null:r.hookPosition);
+ }
+ const f=fixture();
+ f.heartbeats=f.heartbeats.filter(h=>h.agent!=='DOT_CHIEF');
+ f.heartbeats.push({agent:'ASTRA',last_persisted_at:at(-10),last_task_id:'ASTRA-ONLY'});
+ f.controls.push({agent:'ASTRA',paused:false,sleeping:false});
+ f.claims.push({task_id:'ASTRA-ONLY',status:'claimed',claimed_by:'ASTRA',claimed_at:at(-30),lease_expires_at:at(30),claim_generation:1});
+ const separate=project(f,now);
+ assert.equal(lane(separate,'DOT_CHIEF').state,'unknown');
+ assert.equal(lane(separate,'DOT_CHIEF').lastHeartbeatAt,null);
+ const chief=separate.additionalChiefs[0];
+ assert.equal(chief.agentId,'ASTRA');assert.equal(chief.laneNumber,null);assert.equal(chief.hookPosition,null);assert.equal(chief.classicDisplaySlot,1);
+ const classic=require('node:fs').readFileSync(require.resolve('./dashboard.html'),'utf8');
+ const actual=classic.match(/var ORDER=\[(.*?)\];/)[1].match(/'[^']+'/g).map(s=>s.slice(1,-1));
+ assert.deepEqual([...separate.lanes,...separate.additionalChiefs].filter(r=>r.classicDisplaySlot!==null).sort((a,b)=>a.classicDisplaySlot-b.classicDisplaySlot).map(r=>r.agentId),actual);
+ assert.equal(chief.state,'working');assert.equal(chief.taskId,'ASTRA-ONLY');
+ f.controls=f.controls.filter(c=>c.agent!=='ASTRA');
+ assert.equal(project(f,now).additionalChiefs[0].state,'unknown');
 });

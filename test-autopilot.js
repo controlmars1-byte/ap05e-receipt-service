@@ -110,6 +110,8 @@ const ap = require('./autopilot'); const rq = require('./rollingQueue');
   }
   // 15. Watchdog turned ON -> immediate three-channel watchdog.armed ping (COB-GROK-76); OFF and no-op ON do not ping
   {
+    // Drain alerts queued by earlier cases before measuring this case's alerts.
+    await Promise.all(ap._armedPings);
     ap._init(); armedEv.length = 0; armedNotes.length = 0;
     ap.configure({ forceClaim: () => null, inProgressTask: () => [], notify: async (n) => { if (/Watchdog is now ON/.test(n.title)) armedNotes.push(n); return { ok: true }; } });
     ap.set('grok', false); await new Promise((r) => setTimeout(r, 20)); assert.equal(armedEv.length, 0);

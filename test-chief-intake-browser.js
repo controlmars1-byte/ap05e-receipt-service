@@ -5,7 +5,7 @@ module.exports = async function ({ B, W, O, DB, ok, call, wr, snap }) {
   const { chromium } = require(process.env.PLAYWRIGHT_PATH);
   const PORT = Number(new URL(B).port);
   const srv = spawn('node', ['server.js'], { env: Object.assign({}, process.env, { PORT: String(PORT), DATABASE_URL: DB, CHIEF_INTAKE_ENABLED: 'true', CHIEF_INTAKE_WRITE_TOKEN: W, CHIEF_INTAKE_OWNER_TOKEN: O, CHIEF_TASK_FEED_ENABLED: 'true', CHIEF_TASK_SYNC_TOKEN_ASTRA: 'a'.repeat(40), CHIEF_TASK_SYNC_TOKEN_DOT: 'd'.repeat(40), CHIEF_TASK_SYNC_TOKEN_GROK: 'g'.repeat(40) }), stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { if ((await fetch(B + '/hub/dashboard')).status) break; } catch {} await new Promise(r => setTimeout(r, 250)); }
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(B + '/hub/dashboard?view=classic')).status) break; } catch {} await new Promise(r => setTimeout(r, 250)); }
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', headless: true });
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const until = async (fn, ms = 6000) => { const t0 = Date.now(); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('timeout: ' + fn); await sleep(100); } };
@@ -13,7 +13,7 @@ module.exports = async function ({ B, W, O, DB, ok, call, wr, snap }) {
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 1200 } });
     await ctx.addInitScript(tok => { try { localStorage.setItem('chiefIntakeOwner', tok); } catch {} }, O);
     const page = await ctx.newPage(); const reqs = []; page.on('request', r => reqs.push(r.url()));
-    await page.goto(B + '/hub/dashboard', { waitUntil: 'load' });
+    await page.goto(B + '/hub/dashboard?view=classic', { waitUntil: 'load' });
     await page.evaluate(() => { window.__marker = 'no-reload'; });
     const slotText = n => page.evaluate(n => { const b = document.querySelector('#grok-chief .mc-ask-box[data-slot="' + n + '"]'); return b ? b.textContent : null; }, n);
     const rendered = async (chief, key) => ((await snap(chief)).slots.concat((await snap(chief)).current || []).find(c => c.request_key === key) || {}).rendered;
@@ -79,19 +79,19 @@ module.exports = async function ({ B, W, O, DB, ok, call, wr, snap }) {
     const mk = (n, p) => Array.from({ length: n }, (_, i) => ({ id: p + (i + 1), ask: p + ' task ' + (i + 1), status: 'queued', slot: i + 1, display_status: 'queued' }));
     await pp.route('**/hub/chief-tasks', r => r.request().url().endsWith('/hub/chief-tasks') ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, version: '1', queues: { dot: mk(20, 'Q'), astra: [], grok: [] }, backlog: { dot: { items: mk(7, 'B') }, astra: { items: [] }, grok: { items: [] } }, direct_asks: {}, rolling: {} }) }) : r.continue());
     await pp.route('**/hub/chief-tasks/changes**', r => new Promise(() => {}));
-    await pp.goto(B + '/hub/dashboard', { waitUntil: 'load' });
+    await pp.goto(B + '/hub/dashboard?view=classic', { waitUntil: 'load' });
     await until(async () => (await pp.evaluate(() => document.getElementById('chief-overflow-sum').textContent)) === 'Older tasks (7)');
     await pp.click('#chief-overflow-sum');
     assert.equal(await pp.evaluate(() => document.querySelectorAll('#chief-overflow-list li').length), 7);
     ok('browser overflow area (signed out / public feed): 20 queued on the board, 7 backlog items listed under "Older tasks (7)"');
     // 5. signed-out browser
     const anon = await (await browser.newContext({ viewport: { width: 1600, height: 1200 } })).newPage(); const areqs = []; anon.on('request', r => areqs.push(r.url()));
-    await anon.goto(B + '/hub/dashboard', { waitUntil: 'load' }); await sleep(2500);
+    await anon.goto(B + '/hub/dashboard?view=classic', { waitUntil: 'load' }); await sleep(2500);
     const txt = await anon.evaluate(() => document.body.innerText);
     for (const s of ['Gate test card', 'Live push card', 'Astra hidden-tab card', 'Overflow request', 'Panel 3 Chief']) assert.ok(!txt.includes(s), 'leak: ' + s);
     assert.ok(!areqs.some(u => u.includes('chief-intake')));
     const bad = await (await browser.newContext()).newPage(); await bad.addInitScript(() => localStorage.setItem('chiefIntakeOwner', 'z'.repeat(40)));
-    await bad.goto(B + '/hub/dashboard', { waitUntil: 'load' }); await sleep(2500);
+    await bad.goto(B + '/hub/dashboard?view=classic', { waitUntil: 'load' }); await sleep(2500);
     const txt2 = await bad.evaluate(() => document.body.innerText + [...document.querySelectorAll('[title]')].map(e => e.title).join(' '));
     for (const s of ['Gate test card', 'Live push card', 'Overflow request']) assert.ok(!txt2.includes(s), 'leak with wrong token: ' + s);
     ok('browser signed-out: no token -> zero /hub/chief-intake requests and no private titles anywhere in the page; wrong token -> stream 401, no private titles');

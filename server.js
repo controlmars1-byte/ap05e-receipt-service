@@ -119,6 +119,7 @@ function handleReceipt(res, id, body, forceFast) {
 }
 
 const hubRoute = hub.makeRouter({ identify, send, readJson, CORS, WORKERS });
+const exactDesk = require('./exact-desk-router.cjs').createExactDeskHandler();
 const publicTvDesk = require('./tv-router.cjs').createPublicTvHandler({
   enabled: process.env.ROBOT_DESK_TV_MODE === 'public-demo',
   fixtureFile: '/etc/secrets/robot-desk-tv.html',
@@ -225,6 +226,7 @@ const server = http.createServer(async (req, res) => {
     if (path === START_AGENTS_PATH) return handleStartAgents(req, res);
     if (path.startsWith('/hub/mira-feed') && await miraFeed.route({ req, res, path, send, readJson, CORS })) return;
     if (await tracesCtl.route({ req, res, path, url, identify, send, readJson, CORS })) return;
+    if (exactDesk(req, res, path, url)) return;
     if (publicTvDesk(req, res, path, url)) return;
     if (await hubRoute(req, res, path, url)) return;
     if (req.method === 'POST' && (path === '/receipt' || path === '/receipt/emergency')) {

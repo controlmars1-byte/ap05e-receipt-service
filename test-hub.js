@@ -391,7 +391,7 @@ async function test(name, fn) { try { await fn(); results.push(['PASS', name]); 
   });
 
   await test('CTL: dashboard UI /hub/dashboard returns 200 HTML with no secrets; /hub/state + /hub/reports auth still intact', async () => {
-    for (const p of ['/hub/dashboard', '/hub/ui', '/hub/overnight']) {
+    for (const p of ['/hub/dashboard?view=classic', '/hub/ui', '/hub/overnight']) {
       const r = await fetch(base + p); const body = await r.text();
       assert.strictEqual(r.status, 200, p); assert.ok(/text\/html/.test(r.headers.get('content-type'))); assert.ok(body.includes('Overnight Control Panel') && body.includes('Resume All'));
       for (const w of WK) assert.ok(!body.includes(tok(w)), 'no token in html');

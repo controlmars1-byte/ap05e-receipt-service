@@ -11,7 +11,7 @@ test('compressed dashboard and matching cached Three.js engine', async t => {
   t.after(() => { server.close(); server.closeAllConnections(); });
   const base = 'http://127.0.0.1:' + server.address().port;
   const get = (path, encoding) => fetch(base + path, {headers:{'Accept-Encoding':encoding}});
-  const response = await get('/hub/dashboard', 'gzip');
+  const response = await get('/hub/dashboard?view=classic', 'gzip');
   assert.equal(response.headers.get('content-encoding'), 'gzip');
   const html = await response.text();
   assert.ok(html.length < 400000);

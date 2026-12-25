@@ -97,7 +97,7 @@ const sink = http.createServer((req, res) => { let b = ''; req.on('data', d => b
     const [s, j] = await call('POST', '/hub/agent-queues/complete', 'DOT_THREE', { agent: 'DOT_THREE', task_number: top.task_number });
     assert.strictEqual(s, 200); assert.strictEqual(j.queue_count, 50); assert.ok(/^Follow-on #\d+/.test(j.refill_added[0].title));
   });
-  await t('dashboard contains #queue-push-feed', async () => { const r = await fetch(base + '/hub/dashboard'); assert.ok((await r.text()).includes('id="queue-push-feed"')); });
+  await t('dashboard contains #queue-push-feed', async () => { const r = await fetch(base + '/hub/dashboard?view=classic'); assert.ok((await r.text()).includes('id="queue-push-feed"')); });
   await t('bad agent / task rejected', async () => {
     assert.strictEqual((await call('POST', '/hub/agent-queues/add', 'MASTER_GROK', { agent: 'NOPE', title: 'x' }))[0], 400);
     assert.strictEqual((await call('POST', '/hub/agent-queues/complete', 'MASTER_GROK', { agent: 'GEMINI', task_number: 99999 }))[0], 404);

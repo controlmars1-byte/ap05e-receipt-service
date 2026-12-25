@@ -126,6 +126,8 @@ const publicTvDesk = require('./tv-router.cjs').createPublicTvHandler({
   fixtureSha256: process.env.ROBOT_DESK_TV_SHA256
 });
 const GITHUB_COUNTS_PATH = '/hub/github-reader/counts';
+const DESK_SUMMARY_PATH = '/hub/desk-summary';
+const deskSummary = require('./deskSummary');
 const GITHUB_COUNTS_HEADERS = { 'Cache-Control': 'no-store, private', 'Vary': 'Authorization', 'X-Content-Type-Options': 'nosniff' };
 // Test hook only. Production leaves fetch null so the reader uses global fetch. Never a token.
 const githubReaderRuntime = { fetch: null };
@@ -205,6 +207,16 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname.replace(/\/+$/, '') || '/';
   try {
+    if (path === DESK_SUMMARY_PATH) {
+      const out = await deskSummary.readOwnerDesk(req, {
+        authorizeOwner: request => authorizeOwner(request, process.env),
+        readSnapshot: () => hub.publicDb().connected && hub.publicDb().migrated
+          ? deskSummary.readSnapshot(hub._pool(), process.env.RENDER_GIT_COMMIT)
+          : null,
+        threshold: agent => hub.laneRules.heartbeatThreshold(agent, hub.RULES.GREEN_WITHIN_SECONDS)
+      });
+      return send(res, out.status, out.body, out.headers);
+    }
     if (req.method === 'OPTIONS') { res.writeHead(204, CORS); return res.end(); }
     if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, service: SERVICE, ts: new Date().toISOString() }, CORS);
     if (req.method === 'GET' && path === '/status') {

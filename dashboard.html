@@ -699,6 +699,31 @@ html.black-desk-map-open #rm-milestones .rm-ms{min-width:0;overflow-wrap:anywher
         <details id="owner-controls-details"><summary>Owner controls</summary>
         <label>Owner token <input type="password" autocomplete="off" id="desk-owner"></label>
         <button type="button" id="desk-clear">Clear</button>
+        <details id="lolnba-message-mode"><summary>Game Development: message speed</summary>
+        <button type="button" data-read>Read current speed</button>
+        <label>Message speed <select data-mode disabled><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <button type="button" data-write disabled>Save speed</button>
+        <span data-status role="status">Not loaded. Does not start jobs.</span></details>
+        <script>
+        (function(){
+          const panel=document.getElementById('lolnba-message-mode'), mode=panel.querySelector('[data-mode]'),
+            status=panel.querySelector('[data-status]'), save=panel.querySelector('[data-write]'), read=panel.querySelector('[data-read]');
+          let rev=null;
+          async function request(write){
+            const token=document.getElementById('desk-owner').value; if(!token){status.textContent='Enter the existing owner token.';return;}
+            save.disabled=mode.disabled=read.disabled=true;
+            try {
+              const opts={method:write?'PUT':'GET',redirect:'error',cache:'no-store',headers:{Authorization:'Bearer '+token}};
+              if(write){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify({mode:mode.value,revision:rev});}
+              const res=await fetch('/hub/lolnba/message-speed',opts);
+              if(!res.ok) throw new Error(res.status===409?'Changed elsewhere. Read the current speed again.':'Unavailable or not authorized.');
+              const result=await res.json();if(!['low','medium','high'].includes(result.mode)||!Number.isSafeInteger(result.revision))throw new Error('Unverified response.');
+              rev=result.revision;mode.value=result.mode;save.disabled=mode.disabled=false;status.textContent='Current: '+result.mode+'. No jobs started.';
+            } catch(e){rev=null;status.textContent=e.message;}finally{read.disabled=false;}
+          }
+          read.onclick=()=>request(false);save.onclick=()=>request(true);
+        })();
+        </script>
         </details>
         <span id="desk-feedback" role="status"></span>
       </div>

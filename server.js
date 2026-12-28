@@ -207,6 +207,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const path = url.pathname.replace(/\/+$/, '') || '/';
   try {
+    if (path === '/hub/lolnba/message-speed') return require('./lolnba-message-speed').route({
+      req,res,send,authorizeOwner,getPool:()=>hub.publicDb().connected ? hub._pool() : null,readJson,
+      enabled:process.env.LOLNBA_ENABLE_MESSAGE_SPEED === 'true'
+    });
     if (path === DESK_SUMMARY_PATH) {
       const out = await deskSummary.readOwnerDesk(req, {
         authorizeOwner: request => authorizeOwner(request, process.env),
